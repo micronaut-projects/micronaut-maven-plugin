@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * goal finished, in a Maven host that outlives it, such as mvnd or an embedded Maven.
  *
  * @author graemerocher
- * @since 5.1.0
+ * @since 5.2.0
  */
 public final class BuildToolWatcher implements AutoCloseable {
 
