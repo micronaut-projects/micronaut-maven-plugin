@@ -14,9 +14,8 @@ assert log.text.contains("BUILD SUCCESS")
 File mvnw = new File(base, '../../../mvnw').canonicalFile
 assert mvnw.exists()
 String testsRepo = new File(base, '../../../target/local-repo').canonicalPath
-// mn:dev resolves into a repository of its own: the plugin under test from the tests' repository, Micronaut Core
-// 5.3.0-SNAPSHOT from the Central Portal snapshots repository, as the scenario's own build did, and everything else
-// from Maven Central, which the super POM declares
+// mn:dev resolves into a repository of its own: the plugin under test from the tests' repository, and everything else,
+// Micronaut Core 5.3 with micronaut-dev included, from Maven Central, which the super POM declares
 String localRepo = new File(base, 'target/dev-reload-repo').path
 File settings = new File(base, 'target/dev-reload-settings.xml')
 def repository = { String id, File directory ->
@@ -33,12 +32,6 @@ settings.text = """<settings>
       <id>dev-reload</id>
       <repositories>
 ${repository('tests', new File(testsRepo))}
-        <repository>
-          <id>central-portal-snapshots</id>
-          <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-          <releases><enabled>false</enabled></releases>
-          <snapshots><enabled>true</enabled></snapshots>
-        </repository>
       </repositories>
       <pluginRepositories>
 ${repository('tests', new File(testsRepo)).replace('repository>', 'pluginRepository>')}
