@@ -51,7 +51,7 @@ import java.util.stream.Stream;
  * lowest precedence, so that whatever the application configures, in a configuration file, a system property or an
  * environment variable, wins.</p>
  *
- * @since 5.1.0
+ * @since 5.2.0
  */
 public final class ControlPanel {
 
