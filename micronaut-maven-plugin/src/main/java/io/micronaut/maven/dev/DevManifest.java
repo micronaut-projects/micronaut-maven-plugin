@@ -51,7 +51,7 @@ import java.util.Set;
  * of the {@code mn:dev} goal. Written as a properties file beside argument files holding the long
  * classpaths, under {@code target/micronaut-dev}.
  *
- * @since 5.1.0
+ * @since 5.2.0
  */
 public final class DevManifest {
 
