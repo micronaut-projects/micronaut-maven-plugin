@@ -402,6 +402,8 @@ public class RunMojo extends AbstractTestResourcesMojo {
         if (mojoExecution == null || configurator == null) {
             return;
         }
+        // a new mojo carries the field initialisers' values; its constructor also looks the Java executable up again,
+        // through the toolchain, which costs a little once per run and changes nothing here
         var pristine = new RunMojo(mavenSession, null, projectBuilder, toolchainManager, compilerService,
             executorService, dependencyResolutionService, configurator);
         try {
