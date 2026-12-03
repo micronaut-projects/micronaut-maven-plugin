@@ -16,7 +16,6 @@
 package io.micronaut.maven;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.lifecycle.internal.MojoDescriptorCreator;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
 import org.apache.maven.plugin.Mojo;
@@ -28,6 +27,7 @@ import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.classworlds.realm.ClassRealm;
 import org.codehaus.plexus.component.configurator.ComponentConfigurationException;
 import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.codehaus.plexus.configuration.PlexusConfiguration;
 import org.codehaus.plexus.configuration.xml.XmlPlexusConfiguration;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 
@@ -72,10 +72,39 @@ final class RunnableProjectConfiguration {
                       MavenProject project,
                       ComponentConfigurator configurator) throws ComponentConfigurationException {
         MojoDescriptor descriptor = execution.getMojoDescriptor();
-        Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(declaredConfiguration(project, descriptor, execution.getExecutionId()), MojoDescriptorCreator.convert(descriptor));
+        Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(declaredConfiguration(project, descriptor, execution.getExecutionId()), defaultConfiguration(descriptor));
         resetParameters(goal, pristine, descriptor);
         ClassRealm realm = descriptor.getPluginDescriptor().getClassRealm();
         configurator.configureComponent(goal, new XmlPlexusConfiguration(configuration), evaluator, realm);
+    }
+
+    /**
+     * The goal's defaults and property expressions, as its descriptor declares them: one element per parameter with
+     * an expression as its value and a {@code default-value} attribute. It is what Maven merges a mojo's configuration
+     * over, built here from the descriptor's public API rather than with Maven's internal {@code MojoDescriptorCreator}.
+     *
+     * @param descriptor the goal's descriptor
+     * @return the default configuration
+     */
+    static Xpp3Dom defaultConfiguration(MojoDescriptor descriptor) {
+        var configuration = new Xpp3Dom("configuration");
+        PlexusConfiguration mojoConfiguration = descriptor.getMojoConfiguration();
+        if (mojoConfiguration == null) {
+            return configuration;
+        }
+        for (PlexusConfiguration parameter : mojoConfiguration.getChildren()) {
+            String value = parameter.getValue(null);
+            String defaultValue = parameter.getAttribute("default-value", null);
+            if (value != null || defaultValue != null) {
+                var element = new Xpp3Dom(parameter.getName());
+                element.setValue(value);
+                if (defaultValue != null) {
+                    element.setAttribute("default-value", defaultValue);
+                }
+                configuration.addChild(element);
+            }
+        }
+        return configuration;
     }
 
     /**
