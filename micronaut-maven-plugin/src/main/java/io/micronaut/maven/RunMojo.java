@@ -86,7 +86,7 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
  * @since 1.0.0
  * @deprecated {@code mn:run} will be removed in Micronaut 6: use {@code mn:dev} instead.
  */
-@Deprecated(forRemoval = true, since = "5.1.0")
+@Deprecated(forRemoval = true, since = "5.2.0")
 @SuppressWarnings("unused")
 @Mojo(name = "run", requiresDependencyResolution = ResolutionScope.COMPILE_PLUS_RUNTIME, defaultPhase = LifecyclePhase.PREPARE_PACKAGE, aggregator = true)
 @Execute(phase = LifecyclePhase.PROCESS_CLASSES)
