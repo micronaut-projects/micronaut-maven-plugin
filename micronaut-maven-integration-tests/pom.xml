@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.micronaut.maven</groupId>
         <artifactId>micronaut-maven-plugin-parent</artifactId>
-        <version>5.1.0-SNAPSHOT</version>
+        <version>5.2.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>micronaut-maven-integration-tests</artifactId>
@@ -20,13 +20,12 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <maven.javadoc.skip>true</maven.javadoc.skip>
 
-        <it.micronaut.core.version>5.0.0</it.micronaut.core.version>
+        <it.micronaut.core.version>${micronaut.version}</it.micronaut.core.version>
         <it.micronaut.version>5.0.0-RC1</it.micronaut.version>
         <!--
-          The Micronaut Core whose BOM manages micronaut-dev, for the scenarios of mn:dev and mn:test that launch it. A
-          snapshot resolves from the Central Portal snapshots repository, which src/it/settings.xml declares.
+          The Micronaut Core whose BOM manages micronaut-dev, for the scenarios of mn:dev and mn:test that launch it.
         -->
-        <it.micronaut.core.dev.version>5.3.0-SNAPSHOT</it.micronaut.core.dev.version>
+        <it.micronaut.core.dev.version>5.3.0</it.micronaut.core.dev.version>
         <!--
           A Micronaut core version that has micronaut.application.training.mode (micronaut-projects/micronaut-core#13402,
           merged into micronaut-core 5.3.x, ships with Micronaut Core 5.3.0), for the *-jdk-aot-cache-load projects, which
@@ -39,7 +38,7 @@
           itself has the mode, remove the property, the selector.groovy files and the micronaut.core.version of these
           projects instead.
         -->
-        <it.micronaut.core.trainingMode.version/>
+        <it.micronaut.core.trainingMode.version />
         <!--
           A Micronaut version without the training-run switch (micronaut.application.training.enabled), for the projects
           that cover the JDK AOT cache training of such a version, where the plugin's script warms the application up,
