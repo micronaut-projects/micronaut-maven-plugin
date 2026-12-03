@@ -88,7 +88,7 @@ import static io.micronaut.maven.core.MojoUtils.hasMicronautMavenPlugin;
  * nothing: this goal watches the sources, compiles through Maven as {@code mn:run} does, and touches
  * the trigger file the launcher watches.</p>
  *
- * @since 5.1.0
+ * @since 5.2.0
  */
 @SuppressWarnings("unused")
 @Mojo(name = DevMojo.MOJO_NAME, requiresDependencyResolution = ResolutionScope.COMPILE_PLUS_RUNTIME, defaultPhase = LifecyclePhase.PREPARE_PACKAGE, aggregator = true)

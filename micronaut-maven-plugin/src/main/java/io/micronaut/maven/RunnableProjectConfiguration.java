@@ -42,7 +42,7 @@ import static io.micronaut.maven.core.MojoUtils.THIS_PLUGIN;
  * goal runs from an aggregator that does not declare the plugin, so a property-backed parameter, such as
  * {@code micronaut.test.resources.enabled}, and the plugin's configuration came from the root.
  *
- * @since 5.1.0
+ * @since 5.2.0
  */
 final class RunnableProjectConfiguration {
 

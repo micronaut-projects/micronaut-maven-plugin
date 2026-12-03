@@ -58,7 +58,7 @@ import java.util.function.Supplier;
  * {@code f} the failures, {@code w} turns watching on or off and {@code q} quits. The build fails when the last
  * run did not pass.</p>
  *
- * @since 5.1.0
+ * @since 5.2.0
  */
 @SuppressWarnings("unused")
 @Mojo(name = TestMojo.MOJO_NAME, requiresDependencyResolution = ResolutionScope.TEST, defaultPhase = LifecyclePhase.TEST, aggregator = true)

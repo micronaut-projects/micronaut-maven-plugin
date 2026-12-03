@@ -47,7 +47,7 @@ import java.util.function.Consumer;
  * one Maven host, such as mvnd, wait for each other instead of failing.</p>
  *
  * @author graemerocher
- * @since 5.1.0
+ * @since 5.2.0
  */
 public final class OutputLock {
 
