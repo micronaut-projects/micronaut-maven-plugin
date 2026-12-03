@@ -43,7 +43,7 @@ import java.util.Set;
  * {@link MavenSession#getGoals()} holds just the phase of a bound one.
  *
  * @author graemerocher
- * @since 5.1.0
+ * @since 5.2.0
  */
 public class ForkedCompilationLock extends AbstractMavenLifecycleParticipant {
 
