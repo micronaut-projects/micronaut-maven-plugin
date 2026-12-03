@@ -29,7 +29,6 @@ import io.micronaut.maven.testresources.TestResourcesHelper;
 import io.micronaut.testresources.buildtools.ServerSettings;
 import io.micronaut.testresources.buildtools.ServerUtils;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.lifecycle.internal.MojoDescriptorCreator;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.FileSet;
 import org.apache.maven.model.Plugin;
@@ -53,6 +52,7 @@ import org.apache.maven.toolchain.ToolchainManager;
 import org.codehaus.plexus.classworlds.realm.ClassRealm;
 import org.codehaus.plexus.component.configurator.ComponentConfigurationException;
 import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.codehaus.plexus.configuration.PlexusConfiguration;
 import org.codehaus.plexus.configuration.xml.XmlPlexusConfiguration;
 import org.codehaus.plexus.util.AbstractScanner;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
@@ -407,7 +407,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
         }
         MojoDescriptor descriptor = mojoExecution.getMojoDescriptor();
         Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(runnableProjectConfiguration(runnableProject, descriptor),
-            MojoDescriptorCreator.convert(descriptor));
+            defaultConfiguration(descriptor));
         resetParameters(descriptor);
         MavenSession runnableSession = mavenSession.clone();
         runnableSession.setCurrentProject(runnableProject);
@@ -421,6 +421,35 @@ public class RunMojo extends AbstractTestResourcesMojo {
     }
 
     /**
+     * The goal's defaults and property expressions, as its descriptor declares them: one element per parameter with
+     * an expression as its value and a {@code default-value} attribute. It is what Maven merges a mojo's configuration
+     * over, built here from the descriptor's public API rather than with Maven's internal {@code MojoDescriptorCreator}.
+     *
+     * @param descriptor the goal's descriptor
+     * @return the default configuration
+     */
+    private static Xpp3Dom defaultConfiguration(MojoDescriptor descriptor) {
+        var configuration = new Xpp3Dom("configuration");
+        PlexusConfiguration mojoConfiguration = descriptor.getMojoConfiguration();
+        if (mojoConfiguration == null) {
+            return configuration;
+        }
+        for (PlexusConfiguration parameter : mojoConfiguration.getChildren()) {
+            String value = parameter.getValue(null);
+            String defaultValue = parameter.getAttribute("default-value", null);
+            if (value != null || defaultValue != null) {
+                var element = new Xpp3Dom(parameter.getName());
+                element.setValue(value);
+                if (defaultValue != null) {
+                    element.setAttribute("default-value", defaultValue);
+                }
+                configuration.addChild(element);
+            }
+        }
+        return configuration;
+    }
+
+    /**
      * Resets the goal's parameters to the values a new mojo starts with, so that a value Maven resolved against the
      * reactor root, which the application's configuration leaves unresolved, does not remain: Maven's configurator
      * does not assign an expression that resolves to nothing.
@@ -431,6 +460,8 @@ public class RunMojo extends AbstractTestResourcesMojo {
         if (descriptor.getParameters() == null) {
             return;
         }
+        // a new mojo carries the field initialisers' values; its constructor also looks the Java executable up again,
+        // through the toolchain, which costs a little once per run and changes nothing here
         var pristine = new RunMojo(mavenSession, null, projectBuilder, toolchainManager, compilerService,
             executorService, dependencyResolutionService, configurator);
         for (org.apache.maven.plugin.descriptor.Parameter parameter : descriptor.getParameters()) {
