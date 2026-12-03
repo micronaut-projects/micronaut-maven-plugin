@@ -116,8 +116,7 @@ class OutputLockTest {
             """);
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         Process process = new ProcessBuilder(java, holder.toString(), file.toString()).redirectErrorStream(true).start();
-        try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             assertEquals("locked", reader.readLine());
             AtomicBoolean waited = new AtomicBoolean();
             CountDownLatch locked = new CountDownLatch(1);
@@ -168,8 +167,7 @@ class OutputLockTest {
             """);
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         Process process = new ProcessBuilder(java, holder.toString(), file.toString()).redirectErrorStream(true).start();
-        try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             assertEquals("locked", reader.readLine());
             AtomicBoolean waited = new AtomicBoolean();
             AtomicBoolean present = new AtomicBoolean();
