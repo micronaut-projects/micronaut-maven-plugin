@@ -649,7 +649,8 @@ class DevMojoTest {
         File runtimeJar = Files.createFile(directory.resolve("runtime.jar")).toFile();
         when(mavenSession.getCurrentProject()).thenReturn(app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
         when(repositorySystem.resolveDependencies(any(), any())).thenAnswer(invocation -> resolve(invocation.getArgument(1)));
         managed(app, ControlPanel.PLATFORM_GROUP, "micronaut-parent", "5.2.4");
         managed(app, ControlPanel.GROUP, "micronaut-control-panel-ui", "2.2.0");
@@ -674,7 +675,7 @@ class DevMojoTest {
     @Test
     void theControlPanelAddsWhatTheRuntimeClasspathDoesNotHoldOnce() throws Exception {
         File runtimeJar = directory.resolve("runtime.jar").toFile();
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
         File shared = directory.resolve("shared.jar").toFile();
         List<String> requested = controlPanelOn("5.2.4", module -> switch (module) {
             // the application's own version of a module wins over the one a panel brings
@@ -697,7 +698,7 @@ class DevMojoTest {
 
     @Test
     void thePanelsOfTheModulesTheApplicationUsesAreAdded() throws Exception {
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(module("io.micronaut.kafka", "micronaut-kafka")));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(module("io.micronaut.kafka", "micronaut-kafka")));
         List<String> requested = controlPanelOn("5.2.4", module -> List.of(panel(module)));
 
         assertTrue(controlPanelClasspath().contains(jar("micronaut-control-panel-kafka")));
@@ -708,8 +709,9 @@ class DevMojoTest {
     void theRuntimeAndTheLauncherShareOneResolutionOfTheControlPanel() throws Exception {
         File runtimeJar = Files.createFile(directory.resolve("runtime.jar")).toFile();
         File launcherJar = directory.resolve("micronaut-dev-5.3.0.jar").toFile();
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
         List<String> requested = controlPanelOn("5.2.4", module -> "micronaut-dev".equals(module)
             ? List.of(result(new DefaultArtifact("io.micronaut", "micronaut-dev", "jar", "5.3.0"), launcherJar))
             : List.of(panel(module)));
@@ -724,15 +726,16 @@ class DevMojoTest {
         assertEquals(runtime, Files.readAllLines(manifestDirectory.resolve("runtime.argfile")));
         assertEquals(5, runtime.size());
         runtime.add(launcherJar.getAbsolutePath());
-        assertEquals(String.join(File.pathSeparator, runtime), args.get(args.indexOf("-classpath") + 1),
-            "the runtime classpath, then the Control Panel, then the launcher");
+        assertEquals("@" + manifestDirectory.resolve("launcher.argfile"), args.get(args.indexOf(DevMojo.LAUNCHER_MAIN_CLASS) - 1));
+        assertEquals(List.of("-classpath", DevMojo.quoteArgument(String.join(File.pathSeparator, runtime))),
+            Files.readAllLines(manifestDirectory.resolve("launcher.argfile")), "the runtime classpath, then the Control Panel, then the launcher");
         assertEquals(ControlPanel.BASE_MODULES, requested.subList(0, 3));
         assertEquals(1, requested.stream().filter("micronaut-control-panel-ui"::equals).count());
     }
 
     @Test
     void aModuleTheApplicationDeclaresIsNotResolvedAgainAndGetsTheSettings() throws Exception {
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(ControlPanel.BASE_MODULES.stream()
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(ControlPanel.BASE_MODULES.stream()
             .map(module -> module(ControlPanel.GROUP, module))
             .toList());
         List<String> requested = controlPanelOn("5.2.4", module -> {
@@ -748,7 +751,7 @@ class DevMojoTest {
 
     @Test
     void theApplicationsSecurityKeepsDecidingWhoOpensThePanels() throws Exception {
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(module("io.micronaut.security", "micronaut-security")));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(module("io.micronaut.security", "micronaut-security")));
         controlPanelOn("5.2.4", module -> List.of(panel(module)));
 
         controlPanelClasspath();
@@ -864,6 +867,7 @@ class DevMojoTest {
     @Test
     void theManifestSaysWhetherTheApplicationListensOnLocalhost() throws Exception {
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
         setField("runnableProject", app);
         Path manifestDirectory = directory.resolve("app/target/micronaut-dev");
 
