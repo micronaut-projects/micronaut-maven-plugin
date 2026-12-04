@@ -368,7 +368,11 @@ class DevMojoTest {
         File launcherJar = directory.resolve("micronaut-dev-5.3.0.jar").toFile();
         File liveReloadJar = directory.resolve("micronaut-dev-livereload-5.3.0.jar").toFile();
         DependencyResolutionService resolution = mock(DependencyResolutionService.class);
-        when(resolution.artifactResultsFor(any(), eq(true))).thenReturn(List.of(result(liveReloadJar), result(launcherJar), result(runtimeJar)));
+        when(resolution.artifactResultsFor(any(), eq(true))).thenReturn(List.of(
+            result(new DefaultArtifact("io.micronaut", "micronaut-dev-livereload", "jar", "5.3.0"), liveReloadJar),
+            result(new DefaultArtifact("io.micronaut", "micronaut-dev", "jar", "5.3.0"), launcherJar),
+            result(runtimeJar)
+        ));
         setField("dependencyResolutionService", resolution);
         when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
         Properties userProperties = new Properties();
@@ -452,10 +456,8 @@ class DevMojoTest {
             .thenReturn(List.of(dependency("example:lib:1.0", libJar), dependency("example:other:1.0", otherJar)));
 
         @SuppressWarnings("unchecked")
-        List<MavenProject> reloadable = (List<MavenProject>) invoke("reloadableProjects");
-        @SuppressWarnings("unchecked")
-        List<File> runtime = (List<File>) invoke("classpath", new Class<?>[] {List.class, String[].class}, reloadable,
-            new String[] {JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME});
+        List<MavenProject> reloadable = (List<MavenProject>) invoke("reactorDependencies");
+        List<File> runtime = DevMojo.files(mojo.runtimeDependencies());
 
         assertEquals(List.of(app), reloadable);
         assertEquals(List.of(libJar, otherJar), runtime);
@@ -463,7 +465,7 @@ class DevMojoTest {
         lib.setVersion("1.0");
         when(mavenSession.getProjects()).thenReturn(List.of(app, lib, other));
         @SuppressWarnings("unchecked")
-        List<MavenProject> selected = (List<MavenProject>) invoke("reloadableProjects");
+        List<MavenProject> selected = (List<MavenProject>) invoke("reactorDependencies");
         assertEquals(List.of(app, lib, other), selected);
     }
 
@@ -610,9 +612,8 @@ class DevMojoTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private List<String> launcherArtifactIds() throws Exception {
-        return ((java.util.stream.Stream<Artifact>) invoke("launcherArtifacts")).map(Artifact::getArtifactId).toList();
+    private List<String> launcherArtifactIds() {
+        return mojo.launcherArtifacts().stream().map(Artifact::getArtifactId).toList();
     }
 
     private static String javaExecutable() {
@@ -727,7 +728,7 @@ class DevMojoTest {
         List<ArtifactResult> results = new ArrayList<>();
         for (Dependency dependency : request.getCollectRequest().getDependencies()) {
             Artifact artifact = dependency.getArtifact();
-            results.add(result(directory.resolve(artifact.getArtifactId() + "-" + artifact.getVersion() + ".jar").toFile()));
+            results.add(result(artifact, directory.resolve(artifact.getArtifactId() + "-" + artifact.getVersion() + ".jar").toFile()));
         }
         DependencyResult result = new DependencyResult(request);
         result.setArtifactResults(results);
@@ -735,8 +736,15 @@ class DevMojoTest {
     }
 
     private static ArtifactResult result(File file) {
+        return result(new DefaultArtifact("example", file.getName(), "jar", "1.0"), file);
+    }
+
+    /**
+     * The result of resolving an artifact, with its coordinates: the launcher is found among the results by them.
+     */
+    private static ArtifactResult result(Artifact artifact, File file) {
         ArtifactResult result = new ArtifactResult(new ArtifactRequest());
-        result.setArtifact(new DefaultArtifact("example", file.getName(), "jar", "1.0").setFile(file));
+        result.setArtifact(artifact.setFile(file));
         return result;
     }
 
