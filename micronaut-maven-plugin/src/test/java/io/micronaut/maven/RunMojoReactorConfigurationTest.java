@@ -35,6 +35,7 @@ import static io.micronaut.maven.core.MojoUtils.THIS_PLUGIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -68,6 +69,25 @@ class RunMojoReactorConfigurationTest {
         List<?> testResourcesDependencies = (List<?>) get(mojo, "testResourcesDependencies");
         assertEquals(1, testResourcesDependencies.size());
         assertEquals("resolver", ((Dependency) testResourcesDependencies.get(0)).getArtifactId());
+    }
+
+    @Test
+    void theTestResourcesServiceResolvesWithTheApplicationsDependencyManagement() throws Exception {
+        MavenProject root = project("root", Map.of());
+        MavenProject app = project("app", Map.of(ENABLED, "true"));
+        app.getBuild().addPlugin(thisPlugin(new Xpp3Dom("configuration"), null));
+        RunMojo mojo = mojo(root, app, new Properties());
+        DependencyResolutionService rootResolution = (DependencyResolutionService) get(mojo, "dependencyResolutionService");
+        // a resolver whose version only the application's BOM manages is found by the application's resolution only
+        DependencyResolutionService appResolution = mock(DependencyResolutionService.class);
+        when(rootResolution.forProject(app)).thenReturn(appResolution);
+
+        mojo.initialize();
+
+        Object helper = get(mojo, "testResourcesHelper");
+        Field field = helper.getClass().getDeclaredField("dependencyResolutionService");
+        field.setAccessible(true);
+        assertSame(appResolution, field.get(helper));
     }
 
     @Test
