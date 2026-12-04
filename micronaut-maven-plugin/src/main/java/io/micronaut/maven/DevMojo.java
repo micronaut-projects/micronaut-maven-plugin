@@ -365,12 +365,18 @@ public class DevMojo extends AbstractTestResourcesMojo {
     /**
      * The compile mode a system property of the launch names, which overrides the manifest's entry in the launcher:
      * the goal then follows it too, so that in build-tool mode it compiles and touches the trigger the launcher waits for.
+     * The launch passes the JVM arguments and then the user properties, the last of which the JVM keeps, so a user
+     * property wins over the JVM arguments here too.
      *
      * @return the mode, or null when no system property of the launch names one
      * @throws MojoExecutionException if the JVM arguments cannot be parsed
      */
     private String compileModeOverride() throws MojoExecutionException {
-        String override = mavenSession.getUserProperties().getProperty(COMPILE_MODE_PROPERTY);
+        String userProperty = mavenSession.getUserProperties().getProperty(COMPILE_MODE_PROPERTY);
+        if (userProperty != null) {
+            return userProperty;
+        }
+        String override = null;
         String prefix = "-D" + COMPILE_MODE_PROPERTY + "=";
         for (String argument : translateArguments(jvmArguments)) {
             if (argument.startsWith(prefix)) {
