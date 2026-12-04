@@ -431,6 +431,11 @@ class DevMojoTest {
         setField("jvmArguments", "-Xmx1g -Dmicronaut.dev.compile.mode=EMBEDDED");
         mojo.validateSettings();
         assertEquals("embedded", getField("compile"));
+
+        // the launch passes the user properties after the JVM arguments, so the JVM keeps the user property
+        when(mavenSession.getUserProperties()).thenReturn(userProperties);
+        mojo.validateSettings();
+        assertEquals("build-tool", getField("compile"));
     }
 
     @Test
