@@ -75,6 +75,18 @@ public class DependencyResolutionService {
             .map(Artifact::getFile);
     }
 
+    /**
+     * A service that resolves for another project of the session: with its dependency management and its
+     * repositories, rather than those of the project this one is bound to.
+     *
+     * @param project the project
+     * @return the service
+     * @since 5.1.1
+     */
+    public DependencyResolutionService forProject(MavenProject project) {
+        return project == mavenProject ? this : new DependencyResolutionService(mavenSession, project, repositorySystem);
+    }
+
     public static List<String> toClasspath(List<ArtifactResult> resolutionResult) {
         return streamClasspath(resolutionResult)
             .map(File::getAbsolutePath)

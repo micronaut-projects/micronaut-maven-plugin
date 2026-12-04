@@ -97,6 +97,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     public static final String RESOURCES_DIR = "src/main/resources";
     static final String DEPRECATION_WARNING = "mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead";
 
+    private static final String CONFIGURATION = "configuration";
     private static final List<String> RELEVANT_SRC_DIRS = List.of("resources", "java", "groovy");
     private static final int LAST_COMPILATION_THRESHOLD = 500;
     private static final List<String> DEFAULT_EXCLUDES;
@@ -237,6 +238,29 @@ public class RunMojo extends AbstractTestResourcesMojo {
     private TestResourcesHelper testResourcesHelper;
     private ClassDataSharingSupport classDataSharingSupport;
 
+    /**
+     * The constructor of earlier versions. Without Maven's configurator, the configuration of an application the goal
+     * selects from a reactor is not applied: the goal keeps the configuration Maven gave it.
+     *
+     * @param mavenSession the session
+     * @param pluginManager the plugin manager
+     * @param projectBuilder the project builder
+     * @param toolchainManager the toolchain manager
+     * @param compilerService the compiler service
+     * @param executorService the executor service
+     * @param dependencyResolutionService the dependency resolution service
+     */
+    public RunMojo(MavenSession mavenSession,
+                   BuildPluginManager pluginManager,
+                   ProjectBuilder projectBuilder,
+                   ToolchainManager toolchainManager,
+                   CompilerService compilerService,
+                   ExecutorService executorService,
+                   DependencyResolutionService dependencyResolutionService) {
+        this(mavenSession, pluginManager, projectBuilder, toolchainManager, compilerService, executorService,
+            dependencyResolutionService, null);
+    }
+
     @SuppressWarnings("CdiInjectionPointsInspection")
     @Inject
     public RunMojo(MavenSession mavenSession,
@@ -360,7 +384,9 @@ public class RunMojo extends AbstractTestResourcesMojo {
                 targetDirectory.toPath().resolve(ClassDataSharingSupport.DIRECTORY_NAME), javaExecutable, System.getenv());
         }
         this.testResourcesHelper = new TestResourcesHelper(testResourcesEnabled, shared, buildDirectory, explicitPort,
-                clientTimeout, serverIdleTimeoutMinutes, runnableProject, mavenSession, dependencyResolutionService,
+                clientTimeout, serverIdleTimeoutMinutes, runnableProject, mavenSession,
+                // resolved with the application's dependency management and repositories, not the reactor root's
+                dependencyResolutionService.forProject(runnableProject),
                 toolchainManager, testResourcesVersion, classpathInference, testResourcesDependencies,
                 sharedServerNamespace, debugServer, false, testResourcesSystemProperties);
         resolveDependencies();
@@ -694,7 +720,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     }
 
     private Xpp3Dom aotAnalysisConfiguration() {
-        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);
         Xpp3Dom enabled = new Xpp3Dom("enabled");
         enabled.setValue(Boolean.TRUE.toString());
         configuration.addChild(enabled);
@@ -702,7 +728,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     }
 
     private Xpp3Dom configurationValidationConfiguration() {
-        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);
         var plugin = runnableProject.getPlugin(THIS_PLUGIN);
         if (plugin == null) {
             return configuration;
