@@ -226,7 +226,7 @@ class DevManifestTest {
     }
 
     @Test
-    void aProcessorPathWithoutAVersionIsManaged() throws Exception {
+    void aProcessorPathWithoutAVersionLeavesWhatItDependsOnUnmanaged() throws Exception {
         MavenProject project = project(directory, "app");
         Xpp3Dom paths = new Xpp3Dom("annotationProcessorPaths");
         paths.addChild(path("io.micronaut", "micronaut-inject-java", null, null));
@@ -236,8 +236,62 @@ class DevManifestTest {
 
         DevManifest.ProcessorPaths processorPaths = DevManifest.processorPaths(project, evaluator(Map.of()), types());
 
-        assertTrue(processorPaths.managed());
+        // its own version comes from the dependency management; only annotationProcessorPathsUseDepMgmt manages the rest
+        assertFalse(processorPaths.managed());
         assertEquals("", processorPaths.dependencies().get(0).getArtifact().getVersion());
+        assertEquals("io.micronaut:micronaut-inject-java:jar:", DevManifest.managementKey(processorPaths.dependencies().get(0)));
+    }
+
+    @Test
+    void aProcessorPathIsVersionedByItsDeclaredTypeAndClassifier() throws Exception {
+        MavenProject project = project(directory, "app");
+        Xpp3Dom paths = new Xpp3Dom("annotationProcessorPaths");
+        paths.addChild(path("example", "processor", null, "processor"));
+        Xpp3Dom testJar = path("example", "processor", null, null);
+        testJar.addChild(value("type", "test-jar"));
+        paths.addChild(testJar);
+        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        configuration.addChild(paths);
+        project.getBuild().addPlugin(compilerPlugin(configuration));
+
+        DevManifest.ProcessorPaths processorPaths = DevManifest.processorPaths(project, evaluator(Map.of()), types());
+
+        assertEquals(DevManifest.managementKey("example", "processor", null, "processor"), DevManifest.managementKey(processorPaths.dependencies().get(0)));
+        assertEquals(DevManifest.managementKey("example", "processor", "test-jar", null), DevManifest.managementKey(processorPaths.dependencies().get(1)));
+        assertEquals("tests", processorPaths.dependencies().get(1).getArtifact().getClassifier());
+    }
+
+    @Test
+    void theReleaseOfTheCommandLineIsTheFallbackBeforeTheProjectProperties() throws Exception {
+        MavenProject project = project(directory, "app");
+        project.getProperties().setProperty("maven.compiler.release", "17");
+
+        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of("${maven.compiler.release}", "21")));
+
+        assertEquals(List.of("--release", "21"), options);
+    }
+
+    @Test
+    void aResourceThatSelectsFilesOrHasATargetPathIsReadFromTheOutput() throws Exception {
+        MavenProject app = project(directory.resolve("app"), "app");
+        Path plain = Files.createDirectories(directory.resolve("app/src/main/resources"));
+        Path selected = Files.createDirectories(directory.resolve("app/src/main/selected"));
+        Path excluded = Files.createDirectories(directory.resolve("app/src/main/excluded"));
+        Path moved = Files.createDirectories(directory.resolve("app/src/main/moved"));
+        app.addResource(resource(plain, false));
+        Resource includes = resource(selected, false);
+        includes.addInclude("**/*.yml");
+        app.addResource(includes);
+        Resource excludes = resource(excluded, false);
+        excludes.addExclude("drafts/**");
+        app.addResource(excludes);
+        Resource targetPath = resource(moved, false);
+        targetPath.setTargetPath("META-INF/moved");
+        app.addResource(targetPath);
+
+        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of())).entries();
+
+        assertEquals(plain.toString(), entries.get(PREFIX + "resources.config"));
     }
 
     @Test
