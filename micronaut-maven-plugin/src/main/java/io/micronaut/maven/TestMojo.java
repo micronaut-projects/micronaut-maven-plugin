@@ -259,7 +259,8 @@ public class TestMojo extends DevMojo {
             }
             for (MavenProject project : reactorDependencies()) {
                 if (!project.equals(runnableProject()) && project.getGroupId().equals(artifact.getGroupId())
-                    && project.getArtifactId().equals(artifact.getArtifactId()) && !projects.contains(project)) {
+                    && project.getArtifactId().equals(artifact.getArtifactId()) && project.getVersion().equals(artifact.getBaseVersion())
+                    && !projects.contains(project)) {
                     projects.add(project);
                 }
             }
