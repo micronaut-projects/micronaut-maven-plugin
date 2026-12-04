@@ -90,6 +90,9 @@ public final class DevManifest {
 
     private static final String PREFIX = "micronaut.dev.";
     private static final String EMBEDDED = "embedded";
+    // the type and classifier a processor path declares, which the dependency management keys a version by
+    private static final String DECLARED_TYPE = "micronaut.maven.declaredType";
+    private static final String DECLARED_CLASSIFIER = "micronaut.maven.declaredClassifier";
     private static final String COMPILER_PLUGIN = "org.apache.maven.plugins:maven-compiler-plugin";
     private static final String DEFAULT_COMPILE_EXECUTION = "default-compile";
     private static final String DEFAULT_TEST_COMPILE_EXECUTION = "default-testCompile";
@@ -366,9 +369,9 @@ public final class DevManifest {
             for (Xpp3Dom path : paths.getChildren()) {
                 Dependency dependency = processorPath(path, evaluator, types);
                 if (dependency != null) {
+                    // a path without a version takes its own from the dependency management, which manages what
+                    // the paths depend on only with annotationProcessorPathsUseDepMgmt
                     dependencies.add(dependency);
-                    // a path without a version takes it from the dependency management
-                    managed |= dependency.getArtifact().getVersion().isEmpty();
                 }
             }
         }
@@ -392,8 +395,34 @@ public final class DevManifest {
         ArtifactType artifactType = types.get(typeId);
         // the type gives the extension and, unless the path names one, the classifier: test-jar is a jar classified tests
         Artifact artifact = new DefaultArtifact(groupId, artifactId, classifier, null, version == null ? "" : version,
+            Map.of(DECLARED_TYPE, typeId, DECLARED_CLASSIFIER, classifier == null ? "" : classifier),
             artifactType == null ? new DefaultArtifactType(typeId) : artifactType);
         return new Dependency(artifact, JavaScopes.RUNTIME, false, exclusions(path, evaluator));
+    }
+
+    /**
+     * The key the dependency management versions a processor path entry by: its group, artifact, type and classifier
+     * as the path declares them, as Maven keys a managed dependency.
+     *
+     * @param dependency the processor path entry, from {@link #processorPaths}
+     * @return the key
+     */
+    public static String managementKey(Dependency dependency) {
+        Artifact artifact = dependency.getArtifact();
+        return managementKey(artifact.getGroupId(), artifact.getArtifactId(), artifact.getProperty(DECLARED_TYPE, "jar"), artifact.getProperty(DECLARED_CLASSIFIER, ""));
+    }
+
+    /**
+     * The key the dependency management versions a dependency by.
+     *
+     * @param groupId the group
+     * @param artifactId the artifact
+     * @param type the type, {@code jar} when null
+     * @param classifier the classifier, none when null
+     * @return the key
+     */
+    public static String managementKey(String groupId, String artifactId, String type, String classifier) {
+        return groupId + ":" + artifactId + ":" + (type == null ? "jar" : type) + ":" + (classifier == null ? "" : classifier);
     }
 
     /**
@@ -562,12 +591,12 @@ public final class DevManifest {
     }
 
     /**
-     * The test resource roots read live, a filtered one excepted, as for the main resources.
+     * The test resource roots read live, by the same rule as the main resources.
      */
     private static List<String> liveTestResourceRoots(MavenProject project) {
         List<String> roots = new ArrayList<>();
         for (Resource resource : project.getTestResources()) {
-            if (!resource.isFiltering() && new File(resource.getDirectory()).isDirectory()) {
+            if (isLive(resource) && new File(resource.getDirectory()).isDirectory()) {
                 roots.add(new File(resource.getDirectory()).getAbsolutePath());
             }
         }
@@ -575,15 +604,25 @@ public final class DevManifest {
     }
 
     /**
-     * The resource roots read live: a filtered one is not, since the build expands it and its copy is in the output.
+     * The resource roots read live: a filtered one is not, since the build expands it and its copy is in the output,
+     * nor one that selects files or copies them under a target path, whose copies are where the build put them.
      */
     private static List<String> liveResourceRoots(MavenProject project) {
         return project.getResources().stream()
-            .filter(resource -> !resource.isFiltering())
+            .filter(DevManifest::isLive)
             .map(resource -> new File(resource.getDirectory()))
             .filter(File::isDirectory)
             .map(File::getAbsolutePath)
             .toList();
+    }
+
+    /**
+     * Whether a resource root is read live: not when filtered, nor when it selects files or copies them under a
+     * target path, as its copies in the output differ from the directory.
+     */
+    private static boolean isLive(Resource resource) {
+        return !resource.isFiltering() && resource.getIncludes().isEmpty() && resource.getExcludes().isEmpty()
+            && (resource.getTargetPath() == null || resource.getTargetPath().isBlank());
     }
 
     /**
@@ -605,10 +644,18 @@ public final class DevManifest {
         return configuration;
     }
 
+    /**
+     * A setting of the compiler plugin: its configuration, then the property its parameter defaults to, as Maven
+     * evaluates it, a user property such as {@code -Dmaven.compiler.release=21} before the project's.
+     */
     private static String setting(Xpp3Dom configuration, String child, String property, MavenProject project, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
         String value = configuration == null ? null : childValue(configuration, child, evaluator);
         if (value == null) {
-            value = project.getProperties().getProperty(property);
+            String expression = "${" + property + "}";
+            value = evaluate(expression, evaluator);
+            if (value == null || value.equals(expression)) {
+                value = project.getProperties().getProperty(property);
+            }
         }
         return value;
     }
