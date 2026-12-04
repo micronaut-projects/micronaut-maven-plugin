@@ -114,8 +114,9 @@ class DevMojoTest {
         File compileJar = Files.createFile(directory.resolve("compile.jar")).toFile();
         when(mavenSession.getCurrentProject()).thenReturn(app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar), new Dependency(new DefaultArtifact("example:unresolved:1.0"), JavaScopes.RUNTIME)));
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE)).thenReturn(List.of(dependency(compileJar)));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar), new Dependency(new DefaultArtifact("example:unresolved:1.0"), JavaScopes.RUNTIME)));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE)).thenReturn(List.of(dependency(compileJar)));
         setField("manifestOnly", true);
         setField("retain", " example.Pool, ,example.Client ");
 
@@ -138,6 +139,7 @@ class DevMojoTest {
     void aMissingMainClassFailsTheGoal() throws Exception {
         when(mavenSession.getCurrentProject()).thenReturn(app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
         setField("mainClass", null);
 
         MojoExecutionException failure = assertThrows(MojoExecutionException.class, mojo::execute);
@@ -148,6 +150,7 @@ class DevMojoTest {
     void anUnknownCompileModeFailsTheGoalBeforeAnythingStarts() throws Exception {
         when(mavenSession.getCurrentProject()).thenReturn(app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
         setField("compile", "buildtool");
 
         MojoExecutionException failure = assertThrows(MojoExecutionException.class, mojo::execute);
@@ -161,6 +164,7 @@ class DevMojoTest {
     void anUnknownStrategyFailsTheGoalBeforeAnythingStarts() throws Exception {
         when(mavenSession.getCurrentProject()).thenReturn(app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
         setField("strategy", "resart");
 
         MojoExecutionException failure = assertThrows(MojoExecutionException.class, mojo::execute);
@@ -370,7 +374,7 @@ class DevMojoTest {
             result(runtimeJar)
         ));
         setField("dependencyResolutionService", resolution);
-        when(compilerService.resolveDependencies(app, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
         Properties userProperties = new Properties();
         userProperties.setProperty("micronaut.environments", "dev");
         when(mavenSession.getUserProperties()).thenReturn(userProperties);
@@ -395,14 +399,69 @@ class DevMojoTest {
             "-Dgreeting=hello world",
             "-Dmicronaut.environments=dev",
             "-javaagent:" + launcherJar.getAbsolutePath(),
-            "-classpath",
-            String.join(File.pathSeparator, runtimeJar.getAbsolutePath(), liveReloadJar.getAbsolutePath(), launcherJar.getAbsolutePath()),
+            "@" + directory.resolve("launcher.argfile"),
             DevMojo.LAUNCHER_MAIN_CLASS,
             "--manifest",
             manifest.toString(),
             "--port",
             "8080"
         ), args.subList(1, args.size()));
+        // the classpath is in an argument file, quoted as the java launcher reads it
+        assertEquals(List.of("-classpath", DevMojo.quoteArgument(String.join(File.pathSeparator,
+            runtimeJar.getAbsolutePath(), liveReloadJar.getAbsolutePath(), launcherJar.getAbsolutePath()))),
+            Files.readAllLines(directory.resolve("launcher.argfile")));
+    }
+
+    @Test
+    void anArgumentFileArgumentIsQuotedWithItsBackslashesAndQuotesEscaped() {
+        assertEquals("\"C:\\\\app dir\\\\lib.jar;\\\"q\\\"\"", DevMojo.quoteArgument("C:\\app dir\\lib.jar;\"q\""));
+    }
+
+    @Test
+    void aCompileModeSystemPropertyOfTheLaunchIsTheGoalsModeToo() throws Exception {
+        Properties userProperties = new Properties();
+        userProperties.setProperty("micronaut.dev.compile.mode", "build-tool");
+        when(mavenSession.getUserProperties()).thenReturn(userProperties);
+
+        mojo.validateSettings();
+        assertEquals("build-tool", getField("compile"));
+
+        when(mavenSession.getUserProperties()).thenReturn(new Properties());
+        setField("compile", "build-tool");
+        setField("jvmArguments", "-Xmx1g -Dmicronaut.dev.compile.mode=EMBEDDED");
+        mojo.validateSettings();
+        assertEquals("embedded", getField("compile"));
+    }
+
+    @Test
+    void aReactorProjectIsReloadableOnlyAtTheVersionTheApplicationResolvedAndWhenTheBuildSelectedIt() throws Exception {
+        setField("runnableProject", app);
+        MavenProject lib = project(directory.resolve("lib"), "lib", false);
+        lib.setVersion("2.0");
+        MavenProject other = project(directory.resolve("other"), "other", false);
+        // the application depends on the released lib 1.0 and on other 1.0, which the build did not select (-pl app)
+        org.apache.maven.artifact.Artifact libArtifact = new org.apache.maven.artifact.DefaultArtifact("example", "lib", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar"));
+        org.apache.maven.artifact.Artifact otherArtifact = new org.apache.maven.artifact.DefaultArtifact("example", "other", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar"));
+        app.setArtifacts(new java.util.LinkedHashSet<>(List.of(libArtifact, otherArtifact)));
+        when(mavenSession.getProjects()).thenReturn(List.of(app, lib));
+        when(mavenSession.getAllProjects()).thenReturn(List.of(app, lib, other));
+        File libJar = directory.resolve("lib-1.0.jar").toFile();
+        File otherJar = directory.resolve("other-1.0.jar").toFile();
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME))
+            .thenReturn(List.of(dependency("example:lib:1.0", libJar), dependency("example:other:1.0", otherJar)));
+
+        @SuppressWarnings("unchecked")
+        List<MavenProject> reloadable = (List<MavenProject>) invoke("reactorDependencies");
+        List<File> runtime = DevMojo.files(mojo.runtimeDependencies());
+
+        assertEquals(List.of(app), reloadable);
+        assertEquals(List.of(libJar, otherJar), runtime);
+
+        lib.setVersion("1.0");
+        when(mavenSession.getProjects()).thenReturn(List.of(app, lib, other));
+        @SuppressWarnings("unchecked")
+        List<MavenProject> selected = (List<MavenProject>) invoke("reactorDependencies");
+        assertEquals(List.of(app, lib, other), selected);
     }
 
     @Test
@@ -441,6 +500,7 @@ class DevMojoTest {
         // the first of what -pl selected, when the execution root is not among them
         when(mavenSession.getTopLevelProject()).thenReturn(app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(root, app));
+        when(mavenSession.getProjects()).thenReturn(List.of(root, app));
         InvocationResult result = mock(InvocationResult.class);
         when(result.getExitCode()).thenReturn(0);
         when(executorService.invokeGoals(root, app, "compile")).thenReturn(result);
@@ -483,6 +543,7 @@ class DevMojoTest {
     void theWatcherWatchesTheExistingRootsOfTheRunnableProject() throws Exception {
         setField("runnableProject", app);
         when(mavenSession.getAllProjects()).thenReturn(List.of(app, project(directory.resolve("unrelated"), "unrelated", false)));
+        when(mavenSession.getProjects()).thenReturn(List.of(app, project(directory.resolve("unrelated"), "unrelated", false)));
 
         assertNull(invoke("watchAndCompile", new Class<?>[] {Path.class}, directory.resolve("reload")), "nothing to watch");
 
@@ -680,6 +741,10 @@ class DevMojoTest {
         ArtifactResult result = new ArtifactResult(new ArtifactRequest());
         result.setArtifact(artifact.setFile(file));
         return result;
+    }
+
+    private static Dependency dependency(String coordinates, File file) {
+        return new Dependency(new DefaultArtifact(coordinates).setFile(file), JavaScopes.RUNTIME);
     }
 
     private static Dependency dependency(File file) {

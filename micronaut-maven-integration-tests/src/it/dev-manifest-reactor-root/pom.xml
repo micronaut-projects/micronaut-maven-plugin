@@ -8,8 +8,6 @@
   <version>0.1</version>
   <packaging>pom</packaging>
   <properties>
-    <!-- what Maven checks a required parameter of the goal against, on the project it was invoked on -->
-    <micronaut.test.resources.version>@micronaut.test.resources.version@</micronaut.test.resources.version>
     <mn.dev.retain>devroot.OnlyInTheRoot</mn.dev.retain>
     <mn.dev.strategy>restart</mn.dev.strategy>
   </properties>
