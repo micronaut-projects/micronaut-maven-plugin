@@ -156,7 +156,9 @@ class TestMojoTest {
 
     @Test
     void anUnknownSelectionFailsTheGoal() throws Exception {
-        TestMojo mojo = new TestMojo(mock(MavenSession.class), mock(ToolchainManager.class), mock(CompilerService.class),
+        MavenSession session = mock(MavenSession.class);
+        when(session.getUserProperties()).thenReturn(new Properties());
+        TestMojo mojo = new TestMojo(session, mock(ToolchainManager.class), mock(CompilerService.class),
             mock(ExecutorService.class), mock(RepositorySystem.class), mock(ComponentConfigurator.class));
         set(DevMojo.class, mojo, "strategy", "auto");
         set(DevMojo.class, mojo, "compile", "embedded");
