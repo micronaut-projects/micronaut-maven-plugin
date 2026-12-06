@@ -273,6 +273,7 @@ class DevManifestTest {
                 new org.apache.maven.model.building.ModelProblemCollector() {
                     @Override
                     public void add(org.apache.maven.model.building.ModelProblemCollectorRequest request) {
+                        // the expansion reports no problem the tests check: what it would collect is ignored
                     }
                 });
     }
