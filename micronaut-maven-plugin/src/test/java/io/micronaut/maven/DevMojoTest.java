@@ -56,6 +56,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -390,6 +391,38 @@ class DevMojoTest {
     }
 
     @Test
+    void aClassifiedJarOfTheRuntimeClasspathDoesNotStandForTheMainJarTheTestResourcesClientNeeds() throws Exception {
+        setField("runnableProject", app);
+        setField("testResourcesEnabled", true);
+        setField("testResourcesVersion", "3.0.0");
+        File clientTests = directory.resolve("client-tests.jar").toFile();
+        File coreTests = directory.resolve("core-tests.jar").toFile();
+        File core = directory.resolve("core.jar").toFile();
+        // the application has the client's and a module's tests JARs, and the module's main JAR
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(
+            dependency("io.micronaut.testresources:micronaut-test-resources-client:jar:tests:3.0.0", clientTests),
+            dependency("io.micronaut:micronaut-core:jar:tests:5.3.0", coreTests),
+            dependency("io.micronaut:micronaut-core:jar:5.3.0", core)
+        ));
+        File clientJar = directory.resolve("client.jar").toFile();
+        File resolvedCore = directory.resolve("resolved-core.jar").toFile();
+        File http = directory.resolve("http.jar").toFile();
+        DependencyResolutionService resolution = mock(DependencyResolutionService.class);
+        when(resolution.artifactResultsFor(any(), eq(true))).thenReturn(List.of(
+            result(new DefaultArtifact("io.micronaut.testresources:micronaut-test-resources-client:jar:3.0.0"), clientJar),
+            result(new DefaultArtifact("io.micronaut:micronaut-core:jar:5.2.0"), resolvedCore),
+            result(new DefaultArtifact("io.micronaut:micronaut-http:jar:5.2.0"), http)
+        ));
+        setField("dependencyResolutionService", resolution);
+
+        @SuppressWarnings("unchecked")
+        List<File> client = (List<File>) invoke("testResourcesClient");
+
+        // the client's main JAR is added, and of its modules only the one the application lacks
+        assertEquals(List.of(clientJar, http), client);
+    }
+
+    @Test
     void theLaunchArgumentsRunTheLauncherWithTheManifest() throws Exception {
         setField("runnableProject", app);
         File runtimeJar = directory.resolve("runtime.jar").toFile();
@@ -605,6 +638,37 @@ class DevMojoTest {
         assertFalse(other.get().isAlive());
         assertTrue(waited.get());
         assertTrue(Files.isRegularFile(directory.resolve("micronaut-dev/reload")));
+    }
+
+    @Test
+    void theCompilationLocksTheOutputOfEveryProjectItCompiles() throws Exception {
+        setField("runnableProject", app);
+        when(mavenSession.getTopLevelProject()).thenReturn(app);
+        MavenProject lib = project(directory.resolve("lib"), "lib", false);
+        app.setArtifacts(new java.util.LinkedHashSet<>(List.of(
+            new org.apache.maven.artifact.DefaultArtifact("example", "lib", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar")))));
+        when(mavenSession.getProjects()).thenReturn(List.of(lib, app));
+        InvocationResult result = mock(InvocationResult.class);
+        when(result.getExitCode()).thenReturn(0);
+        Path libLock = directory.resolve("lib/target/classes.micronaut-dev.lock");
+        AtomicBoolean libHeld = new AtomicBoolean();
+        when(executorService.invokeGoals(app, List.of(lib, app), "compile")).thenAnswer(invocation -> {
+            // another goal's compilation of the library, here a thread of this JVM, waits for this one
+            CountDownLatch waiting = new CountDownLatch(1);
+            Thread thread = new Thread(() -> OutputLock.lock(List.of(libLock), message -> waiting.countDown()).close());
+            thread.setDaemon(true);
+            thread.start();
+            libHeld.set(waiting.await(30, java.util.concurrent.TimeUnit.SECONDS));
+            return result;
+        });
+
+        invoke("compileAndTouch", new Class<?>[] {Path.class}, directory.resolve("micronaut-dev/reload"));
+
+        assertTrue(libHeld.get(), "the library's output was locked during the compilation");
+        // released once it ended
+        OutputLock.lock(List.of(libLock, directory.resolve("app/target/classes.micronaut-dev.lock")), message -> {
+            throw new AssertionError("waited");
+        }).close();
     }
 
     @Test

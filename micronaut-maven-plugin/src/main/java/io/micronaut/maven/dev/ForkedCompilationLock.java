@@ -39,8 +39,10 @@ import java.util.Set;
  * around the lifecycle Maven forks before running it, so this participant, active when the plugin is declared with
  * {@code extensions} set to true, as the Micronaut parent POM declares it, wraps the build's execution listener
  * and takes the lock when such a fork starts, releasing it when the fork ends.
- * The goals fail when bound to a lifecycle phase, so that a command line goal is the only case to recognise:
- * {@link MavenSession#getGoals()} holds just the phase of a bound one.
+ * The goals fail when bound to a lifecycle phase, so that a goal of the command line, or the default goal of the
+ * project the build started from when the command line names none, is the only case to recognise:
+ * {@link MavenSession#getGoals()} holds just the phase of a bound one. A bound one whose fork starts within such a
+ * goal's fails then, before it takes the lock the goal's fork holds.
  *
  * @author graemerocher
  * @since 5.2.0
@@ -53,12 +55,31 @@ public class ForkedCompilationLock extends AbstractMavenLifecycleParticipant {
 
     @Override
     public void afterProjectsRead(MavenSession session) {
-        if (session.getGoals().stream().anyMatch(ForkedCompilationLock::isDevelopmentGoal)) {
+        if (goals(session).stream().anyMatch(ForkedCompilationLock::isDevelopmentGoal)) {
             ExecutionListener listener = session.getRequest().getExecutionListener();
             if (!(listener instanceof Listener)) {
                 session.getRequest().setExecutionListener(new Listener(listener));
             }
         }
+    }
+
+    /**
+     * The goals the build runs: those of the command line, else the default goal of the project it started from.
+     *
+     * @param session the session
+     * @return the goals
+     */
+    static List<String> goals(MavenSession session) {
+        List<String> goals = session.getGoals();
+        if (goals != null && !goals.isEmpty()) {
+            return goals;
+        }
+        MavenProject topLevel = session.getTopLevelProject();
+        String defaultGoal = topLevel == null ? null : topLevel.getDefaultGoal();
+        if (defaultGoal == null || defaultGoal.isBlank()) {
+            return List.of();
+        }
+        return List.of(defaultGoal.trim().split("\\s+"));
     }
 
     /**
@@ -96,8 +117,9 @@ public class ForkedCompilationLock extends AbstractMavenLifecycleParticipant {
     }
 
     /**
-     * The lock files of a fork: those of each project of the build that declares the plugin, among which the goal
-     * selects the application, with the tests' output for {@code mn:test}.
+     * The lock files of a fork: those of each project of the build, which the fork compiles, among them the
+     * application the goal selects and the projects it reloads, with the tests' outputs for {@code mn:test}.
+     * {@link OutputLock#lock} takes them in the order of their paths, as every other holder does.
      *
      * @param session the session
      * @param execution the execution whose lifecycle forks
@@ -106,11 +128,8 @@ public class ForkedCompilationLock extends AbstractMavenLifecycleParticipant {
     static Set<Path> lockFiles(MavenSession session, MojoExecution execution) {
         boolean tests = TEST_GOAL.equals(execution.getGoal());
         Set<Path> files = new LinkedHashSet<>();
-        List<MavenProject> projects = session.getProjects();
-        for (MavenProject project : projects) {
-            if (MojoUtils.hasMicronautMavenPlugin(project)) {
-                files.addAll(OutputLock.files(project, tests));
-            }
+        for (MavenProject project : session.getProjects()) {
+            files.addAll(OutputLock.files(project, tests));
         }
         return files;
     }
@@ -131,6 +150,13 @@ public class ForkedCompilationLock extends AbstractMavenLifecycleParticipant {
         public void forkStarted(ExecutionEvent event) {
             MojoExecution execution = event.getMojoExecution();
             if (isDevelopmentExecution(execution)) {
+                String phase = execution.getLifecyclePhase();
+                if (phase != null) {
+                    // a bound goal, in the fork of the command line's, whose lock it would wait for forever: it fails
+                    // when it runs anyway
+                    throw new IllegalStateException("mn:%s cannot be bound to a lifecycle phase, as it is here to %s: remove the execution and run it from the command line, mvn mn:%s"
+                        .formatted(execution.getGoal(), phase, execution.getGoal()));
+                }
                 Set<Path> files = lockFiles(event.getSession(), execution);
                 if (!files.isEmpty()) {
                     OutputLock.Hold hold = OutputLock.lock(files, LOG::info);

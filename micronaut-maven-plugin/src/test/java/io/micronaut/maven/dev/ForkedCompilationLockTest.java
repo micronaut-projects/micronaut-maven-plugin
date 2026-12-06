@@ -23,8 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,6 +66,49 @@ class ForkedCompilationLockTest {
     }
 
     @Test
+    void theDefaultGoalOfTheProjectTheBuildStartedFromCountsWhenTheCommandLineNamesNone() throws Exception {
+        ExecutionListener original = mock(ExecutionListener.class);
+        MavenProject app = project("app", true);
+        app.getBuild().setDefaultGoal("clean mn:dev");
+        MavenSession session = session(List.of(), original, List.of(app));
+        when(session.getTopLevelProject()).thenReturn(app);
+
+        new ForkedCompilationLock().afterProjectsRead(session);
+
+        assertInstanceOf(ForkedCompilationLock.Listener.class, session.getRequest().getExecutionListener());
+
+        app.getBuild().setDefaultGoal("install");
+        MavenSession install = session(List.of(), original, List.of(app));
+        when(install.getTopLevelProject()).thenReturn(app);
+        new ForkedCompilationLock().afterProjectsRead(install);
+        assertSame(original, install.getRequest().getExecutionListener());
+    }
+
+    @Test
+    void aBoundGoalWhoseForkStartsWithinTheCommandLinesFailsBeforeTakingTheLock() throws Exception {
+        MavenProject app = project("app", true);
+        ExecutionListener original = mock(ExecutionListener.class);
+        MavenSession session = session(List.of("mn:dev"), original, List.of(app));
+        ForkedCompilationLock.Listener listener = new ForkedCompilationLock.Listener(original);
+        MojoExecution dev = execution("io.micronaut.maven", "micronaut-maven-plugin", "dev");
+        listener.forkStarted(event(session, dev));
+        // mn:test bound to compile, which the fork of mn:dev runs
+        MojoExecution bound = execution("io.micronaut.maven", "micronaut-maven-plugin", "test");
+        bound.setLifecyclePhase("compile");
+        ExecutionEvent boundEvent = event(session, bound);
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () -> listener.forkStarted(boundEvent));
+
+        assertEquals("mn:test cannot be bound to a lifecycle phase, as it is here to compile: remove the execution and run it from the command line, mvn mn:test", failure.getMessage());
+        verify(original, never()).forkStarted(boundEvent);
+        listener.forkSucceeded(event(session, dev));
+        // nothing left held
+        OutputLock.lock(List.of(directory.resolve("app/target/classes.micronaut-dev.lock"), directory.resolve("app/target/test-classes.micronaut-dev.lock")), message -> {
+            throw new AssertionError("waited");
+        }).close();
+    }
+
+    @Test
     void theForkOfTheTestGoalHoldsTheLocksOfTheApplicationsProjectUntilItEnds() throws Exception {
         MavenProject app = project("app", true);
         MavenProject library = project("library", false);
@@ -71,7 +116,9 @@ class ForkedCompilationLockTest {
         MavenSession session = session(List.of("mn:test"), original, List.of(library, app));
         MojoExecution execution = execution("io.micronaut.maven", "micronaut-maven-plugin", "test");
 
-        assertEquals(Set.of(directory.resolve("app/target/classes.micronaut-dev.lock"), directory.resolve("app/target/test-classes.micronaut-dev.lock")),
+        // the fork compiles every project of the build, the library the application reloads included
+        assertEquals(Set.of(directory.resolve("app/target/classes.micronaut-dev.lock"), directory.resolve("app/target/test-classes.micronaut-dev.lock"),
+                directory.resolve("library/target/classes.micronaut-dev.lock"), directory.resolve("library/target/test-classes.micronaut-dev.lock")),
             ForkedCompilationLock.lockFiles(session, execution));
 
         ForkedCompilationLock.Listener listener = new ForkedCompilationLock.Listener(original);
@@ -80,14 +127,16 @@ class ForkedCompilationLockTest {
         verify(original).forkStarted(event);
 
         Path lockFile = directory.resolve("app/target/classes.micronaut-dev.lock");
+        CountDownLatch waiting = new CountDownLatch(1);
         CountDownLatch locked = new CountDownLatch(1);
         Thread launcher = new Thread(() -> {
-            try (OutputLock.Hold hold = OutputLock.lock(List.of(lockFile), message -> { })) {
+            try (OutputLock.Hold hold = OutputLock.lock(List.of(lockFile), message -> waiting.countDown())) {
                 locked.countDown();
             }
         });
         launcher.start();
-        assertFalse(locked.await(200, TimeUnit.MILLISECONDS));
+        assertTrue(waiting.await(30, TimeUnit.SECONDS));
+        assertEquals(1, locked.getCount());
 
         listener.forkSucceeded(event);
         verify(original).forkSucceeded(event);
