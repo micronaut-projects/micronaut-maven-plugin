@@ -13,34 +13,11 @@ assert log.text.contains("BUILD SUCCESS")
 
 File mvnw = new File(base, '../../../mvnw').canonicalFile
 assert mvnw.exists()
+// mn:dev resolves into a repository of its own, which falls back to the tests' repository for the plugin under test;
+// everything else, Micronaut Core 5.3 with micronaut-dev included, comes from the repositories the user's settings name,
+// their mirrors and proxies included
 String testsRepo = new File(base, '../../../target/local-repo').canonicalPath
-// mn:dev resolves into a repository of its own: the plugin under test from the tests' repository, and everything else,
-// Micronaut Core 5.3 with micronaut-dev included, from Maven Central, which the super POM declares
 String localRepo = new File(base, 'target/dev-control-panel-repo').path
-File settings = new File(base, 'target/dev-control-panel-settings.xml')
-def repository = { String id, File directory ->
-    """        <repository>
-          <id>$id</id>
-          <url>${directory.toURI()}</url>
-          <releases><enabled>true</enabled><checksumPolicy>ignore</checksumPolicy></releases>
-          <snapshots><enabled>true</enabled><checksumPolicy>ignore</checksumPolicy></snapshots>
-        </repository>"""
-}
-settings.text = """<settings>
-  <profiles>
-    <profile>
-      <id>dev-control-panel</id>
-      <repositories>
-${repository('tests', new File(testsRepo))}
-      </repositories>
-      <pluginRepositories>
-${repository('tests', new File(testsRepo)).replace('repository>', 'pluginRepository>')}
-      </pluginRepositories>
-    </profile>
-  </profiles>
-  <activeProfiles><activeProfile>dev-control-panel</activeProfile></activeProfiles>
-</settings>
-"""
 
 int port = new ServerSocket(0).withCloseable { it.localPort }
 File devLog = new File(base, 'dev.log')
@@ -57,7 +34,7 @@ def status = { HttpClient client, String url ->
     }
 }
 
-Process mvn = new ProcessBuilder(mvnw.path, '-ntp', '-B', "-Dmaven.repo.local=$localRepo", '-s', settings.path,
+Process mvn = new ProcessBuilder(mvnw.path, '-ntp', '-B', "-Dmaven.repo.local=$localRepo", "-Dmaven.repo.local.tail=$testsRepo",
         'mn:dev', '-Dmn.dev.livereload=false', "-Dmn.jvmArgs=-Dmicronaut.server.port=$port")
         .directory(base)
         .redirectErrorStream(true)
