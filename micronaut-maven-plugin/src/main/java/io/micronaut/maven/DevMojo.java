@@ -627,7 +627,9 @@ public class DevMojo extends AbstractTestResourcesMojo {
         boolean compiled;
         try {
             MavenProject root = executionRoot();
-            InvocationResult result = executorService.invokeGoals(root, runnableProject, "compile");
+            // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
+            // application runs with, rather than its checkout, whose API may differ
+            InvocationResult result = executorService.invokeGoals(root, reloadableProjects(), "compile");
             compiled = result.getExitCode() == 0 && result.getExecutionException() == null;
             if (!compiled) {
                 getLog().warn("The compilation failed: the running application keeps the previous classes");
@@ -685,14 +687,19 @@ public class DevMojo extends AbstractTestResourcesMojo {
     }
 
     /**
-     * The resolved classpath of the runnable project without the reloadable projects, whose outputs the launcher
-     * reads from the reloadable tier.
+     * The resolved classpath of the runnable project without the main artifacts of the reloadable projects, whose
+     * outputs the launcher reads from the reloadable tier. An artifact with a classifier, such as a test-jar, stays:
+     * the manifest supplies only a project's main output.
      */
     private List<File> classpath(List<MavenProject> reloadable, String... scopes) {
         return files(compilerService.resolveDependencies(runnableProject, false, scopes).stream()
-            .filter(dependency -> reloadable.stream().noneMatch(project -> isProjectArtifact(project,
-                dependency.getArtifact().getGroupId(), dependency.getArtifact().getArtifactId(), dependency.getArtifact().getBaseVersion())))
+            .filter(dependency -> !isSuppliedOutput(dependency.getArtifact(), reloadable))
             .toList());
+    }
+
+    private static boolean isSuppliedOutput(org.eclipse.aether.artifact.Artifact artifact, List<MavenProject> reloadable) {
+        return (artifact.getClassifier() == null || artifact.getClassifier().isEmpty())
+            && reloadable.stream().anyMatch(project -> isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
     }
 
     private static List<File> files(List<Dependency> dependencies) {

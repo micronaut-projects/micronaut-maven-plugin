@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -52,7 +53,10 @@ class ExecutorServiceTest {
         when(session.getRequest().getInactiveProfiles()).thenReturn(List.of("baz"));
         when(invoker.execute(any(InvocationRequest.class))).thenReturn(mock(InvocationResult.class));
 
-        new ExecutorService(root, session, mock(BuildPluginManager.class), invoker).invokeGoals(root, app, "compile");
+        MavenProject lib = new MavenProject();
+        lib.setGroupId("example");
+        lib.setArtifactId("lib");
+        new ExecutorService(root, session, mock(BuildPluginManager.class), invoker).invokeGoals(root, List.of(lib, app), "compile");
 
         ArgumentCaptor<InvocationRequest> requestCaptor = ArgumentCaptor.forClass(InvocationRequest.class);
         verify(invoker).execute(requestCaptor.capture());
@@ -61,8 +65,8 @@ class ExecutorServiceTest {
         assertEquals("1.2.3", request.getProperties().getProperty("revision"));
         assertEquals("false", request.getProperties().getProperty("micronaut.test.resources.enabled"));
         assertEquals(List.of("foo", "bar", "!baz"), request.getProfiles());
-        assertEquals(List.of("example:app"), request.getProjects());
-        assertTrue(request.isAlsoMake());
+        assertEquals(List.of("example:lib", "example:app"), request.getProjects());
+        assertFalse(request.isAlsoMake(), "a reactor project the build did not select resolves from the repository, as in the build");
         assertEquals(List.of("compile"), request.getArgs());
         assertEquals("true", userProperties.getProperty("micronaut.test.resources.enabled"), "the session's own properties are left alone");
     }
