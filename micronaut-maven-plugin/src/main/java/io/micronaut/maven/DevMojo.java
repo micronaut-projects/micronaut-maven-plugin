@@ -25,6 +25,7 @@ import io.micronaut.maven.testresources.AbstractTestResourcesMojo;
 import io.micronaut.testresources.buildtools.ServerSettings;
 import io.micronaut.testresources.buildtools.ServerUtils;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.execution.ProjectDependencyGraph;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
@@ -59,10 +60,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -602,7 +605,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
      */
     private BuildToolWatcher watchAndCompile(Path trigger) throws IOException {
         List<Path> paths = new ArrayList<>();
-        for (MavenProject project : reloadableProjects()) {
+        for (MavenProject project : compiledProjects()) {
             // the roots as configured, a build-helper or a custom resource directory included
             for (String root : DevManifest.sourceRoots(project)) {
                 Path directory = Path.of(root);
@@ -627,9 +630,9 @@ public class DevMojo extends AbstractTestResourcesMojo {
         boolean compiled;
         try {
             MavenProject root = executionRoot();
-            // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
-            // application runs with, rather than its checkout, whose API may differ
-            InvocationResult result = executorService.invokeGoals(root, reloadableProjects(), "compile");
+            // the projects the application is built from, as the build selected them: one it left out stays the JAR
+            // the application runs with, rather than its checkout, whose API may differ
+            InvocationResult result = executorService.invokeGoals(root, compiledProjects(), "compile");
             compiled = result.getExitCode() == 0 && result.getExecutionException() == null;
             if (!compiled) {
                 getLog().warn("The compilation failed: the running application keeps the previous classes");
@@ -660,6 +663,23 @@ public class DevMojo extends AbstractTestResourcesMojo {
             .filter(MavenProject::isExecutionRoot)
             .findFirst()
             .orElseGet(mavenSession::getTopLevelProject);
+    }
+
+    /**
+     * The projects a change compiles and the watcher watches: the reloadable ones, and the projects of the session the
+     * runnable project is built after, transitively, as the reactor's dependency graph has them. A module that only a
+     * dependency's {@code provided} scope needs is not among the application's artifacts, yet the compilation of that
+     * dependency needs it: without {@code -am}, a module the invocation does not name is resolved from the repository,
+     * where it may not be installed.
+     *
+     * @return the projects, in the order of the session
+     */
+    private List<MavenProject> compiledProjects() {
+        ProjectDependencyGraph graph = mavenSession.getProjectDependencyGraph();
+        Set<MavenProject> upstream = graph == null ? Set.of() : new HashSet<>(graph.getUpstreamProjects(runnableProject, true));
+        return mavenSession.getProjects().stream()
+            .filter(project -> upstream.contains(project) || isDependencyOfRunnableProject(project))
+            .toList();
     }
 
     /**
