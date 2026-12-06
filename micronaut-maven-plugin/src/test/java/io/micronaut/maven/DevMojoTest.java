@@ -6,6 +6,7 @@ import io.micronaut.maven.services.CompilerService;
 import io.micronaut.maven.services.DependencyResolutionService;
 import io.micronaut.maven.services.ExecutorService;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.execution.ProjectDependencyGraph;
 import org.apache.maven.model.DependencyManagement;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
@@ -563,6 +564,43 @@ class DevMojoTest {
 
         verify(executorService).invokeGoals(root, List.of(lib, app), "compile");
         assertTrue(Files.isRegularFile(trigger));
+    }
+
+    @Test
+    void aModuleOnlyADependencysProvidedScopeNeedsIsCompiledAndWatchedToo() throws Exception {
+        MavenProject root = project(directory.resolve("root"), "root", false);
+        root.setExecutionRoot(true);
+        setField("runnableProject", app);
+        // app depends on lib, and lib on api in the provided scope: api is not among the application's artifacts, and
+        // it is not installed, so the compilation of lib finds it only when the invocation builds it
+        MavenProject api = project(directory.resolve("api"), "api", false);
+        MavenProject lib = project(directory.resolve("lib"), "lib", false);
+        app.setArtifacts(new java.util.LinkedHashSet<>(List.of(
+            new org.apache.maven.artifact.DefaultArtifact("example", "lib", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar")))));
+        when(mavenSession.getAllProjects()).thenReturn(List.of(root, api, lib, app));
+        when(mavenSession.getProjects()).thenReturn(List.of(root, api, lib, app));
+        ProjectDependencyGraph graph = mock(ProjectDependencyGraph.class);
+        when(graph.getUpstreamProjects(app, true)).thenReturn(List.of(api, lib));
+        when(mavenSession.getProjectDependencyGraph()).thenReturn(graph);
+        InvocationResult result = mock(InvocationResult.class);
+        when(result.getExitCode()).thenReturn(0);
+        when(executorService.invokeGoals(root, List.of(api, lib, app), "compile")).thenReturn(result);
+        Path trigger = directory.resolve("micronaut-dev/reload");
+
+        invoke("compileAndTouch", new Class<?>[] {Path.class}, trigger);
+
+        verify(executorService).invokeGoals(root, List.of(api, lib, app), "compile");
+        assertTrue(Files.isRegularFile(trigger));
+        // a change of api compiles lib against it
+        Path apiSources = Files.createDirectories(directory.resolve("api/src/main/java"));
+        api.addCompileSourceRoot(apiSources.toString());
+        BuildToolWatcher watcher = (BuildToolWatcher) invoke("watchAndCompile", new Class<?>[] {Path.class}, trigger);
+        assertNotNull(watcher, "api's sources are watched");
+        watcher.close();
+        // its output is no reloadable root: the application does not run with api
+        @SuppressWarnings("unchecked")
+        List<MavenProject> reloadable = (List<MavenProject>) invoke("reactorDependencies");
+        assertEquals(List.of(lib, app), reloadable);
     }
 
     @Test
