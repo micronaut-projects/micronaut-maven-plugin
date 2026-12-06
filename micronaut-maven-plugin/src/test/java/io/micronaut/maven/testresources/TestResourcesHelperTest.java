@@ -86,6 +86,15 @@ class TestResourcesHelperTest {
     }
 
     @Test
+    void anEnabledServiceWithoutAVersionFailsSayingWhichPropertySetsIt() {
+        var helper = new TestResourcesHelper(mock(MavenSession.class), true, false, tempDir.toFile());
+
+        var failure = assertThrows(org.apache.maven.plugin.MojoExecutionException.class, helper::start);
+
+        assertTrue(failure.getMessage().contains("micronaut.test.resources.version"), failure.getMessage());
+    }
+
+    @Test
     void testOutputDirectoryUsesMavenBuildConfigurationWhenPresent() {
         MavenProject project = new MavenProject();
         Build build = new Build();
