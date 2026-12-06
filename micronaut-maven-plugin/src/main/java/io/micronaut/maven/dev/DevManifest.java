@@ -210,13 +210,24 @@ public final class DevManifest {
                                  ExpressionEvaluator evaluator) {
         Path build = Path.of(project.getBuild().getDirectory());
         entries.put(PREFIX + "mode", "test");
-        List<String> javaSources = new ArrayList<>(existing(userTestSourceRoots(project)));
-        List<String> groovySources = new ArrayList<>(existing(List.of(groovyTestRoot(project))));
-        List<String> resources = new ArrayList<>(liveTestResourceRoots(project));
-        for (MavenProject reactorProject : reactorTestProjects) {
-            javaSources.addAll(existing(userTestSourceRoots(reactorProject)));
-            groovySources.addAll(existing(List.of(groovyTestRoot(reactorProject))));
-            resources.addAll(liveTestResourceRoots(reactorProject));
+        List<String> javaSources = new ArrayList<>();
+        List<String> groovySources = new ArrayList<>();
+        List<String> resources = new ArrayList<>();
+        List<MavenProject> testProjects = new ArrayList<>();
+        testProjects.add(project);
+        testProjects.addAll(reactorTestProjects);
+        for (MavenProject testProject : testProjects) {
+            List<String> java = existing(userTestSourceRoots(testProject));
+            List<String> groovy = existing(List.of(groovyTestRoot(testProject)));
+            if (java.isEmpty() && groovy.isEmpty()) {
+                // every test source of the project is generated under its build directory: the runtime finds the
+                // tests to run in the outputs of the test source roots, so those the build compiled them from stand
+                // for them
+                java = existing(generatedTestSourceRoots(testProject));
+            }
+            javaSources.addAll(java);
+            groovySources.addAll(groovy);
+            resources.addAll(liveTestResourceRoots(testProject));
         }
         if (!javaSources.isEmpty()) {
             entries.put(PREFIX + "test.sources.java", String.join(File.pathSeparator, javaSources));
@@ -480,9 +491,15 @@ public final class DevManifest {
         }
         if (compilerArguments != null) {
             for (Xpp3Dom argument : compilerArguments.getChildren()) {
-                String name = argument.getName();
-                arguments.add(name.startsWith("-") ? name : "-" + name);
-                addArgument(arguments, evaluate(argument.getValue(), evaluator));
+                String name = argument.getName().startsWith("-") ? argument.getName() : "-" + argument.getName();
+                String value = evaluate(argument.getValue(), evaluator);
+                if (name.startsWith("-A") && isPresent(value)) {
+                    // an annotation processor option is one argument, -Akey=value, as the compiler plugin passes it
+                    arguments.add(name + "=" + value);
+                } else {
+                    arguments.add(name);
+                    addArgument(arguments, value);
+                }
             }
         }
         return arguments;
@@ -567,6 +584,24 @@ public final class DevManifest {
         return roots;
     }
 
+    /**
+     * The test compile source roots under the build directory, a generator's, without the one the annotation
+     * processors write to, an output of the embedded compilation, nor one holding it.
+     */
+    private static List<String> generatedTestSourceRoots(MavenProject project) {
+        Path build = Path.of(project.getBuild().getDirectory()).toAbsolutePath().normalize();
+        // where the embedded compilation of the tests writes what the processors generate, as below
+        Path processorOutput = build.resolve(GENERATED_TEST_SOURCES);
+        List<String> roots = new ArrayList<>();
+        for (String root : project.getTestCompileSourceRoots()) {
+            Path path = Path.of(root).toAbsolutePath().normalize();
+            if (path.startsWith(build) && !processorOutput.startsWith(path)) {
+                roots.add(root);
+            }
+        }
+        return roots;
+    }
+
     private static String groovyTestRoot(MavenProject project) {
         return new File(project.getBasedir(), "src/test/groovy").getAbsolutePath();
     }
@@ -607,9 +642,10 @@ public final class DevManifest {
     }
 
     /**
-     * The compiler plugin's configuration as a compilation sees it: the plugin-level configuration with the
-     * execution's, {@code default-compile} or {@code default-testCompile}, merged over it, where a build
-     * commonly puts the processor paths, the release or the compiler arguments.
+     * The compiler plugin's configuration as a compilation sees it: the execution's, {@code default-compile} or
+     * {@code default-testCompile}, where a build commonly puts the processor paths, the release or the compiler
+     * arguments, which the effective model holds with the plugin-level configuration merged in already; else the
+     * plugin-level configuration.
      */
     private static Xpp3Dom compilerConfiguration(MavenProject project, String executionId) {
         Plugin plugin = project.getPlugin(COMPILER_PLUGIN);
@@ -619,7 +655,8 @@ public final class DevManifest {
         Xpp3Dom configuration = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;
         for (PluginExecution execution : plugin.getExecutions()) {
             if (executionId.equals(execution.getId()) && execution.getConfiguration() instanceof Xpp3Dom executionDom) {
-                configuration = configuration == null ? executionDom : Xpp3Dom.mergeXpp3Dom(new Xpp3Dom(executionDom), configuration);
+                // merging the plugin-level configuration again would repeat the arguments of a list it appends to
+                configuration = executionDom;
             }
         }
         return configuration;

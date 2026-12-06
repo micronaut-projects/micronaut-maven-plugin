@@ -63,6 +63,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -631,6 +632,15 @@ public class DevMojo extends AbstractTestResourcesMojo {
         return exit;
     }
 
+    /**
+     * The JVM arguments this goal adds, ahead of {@code jvmArguments}, which can override them.
+     *
+     * @return the arguments, none for {@code mn:dev}
+     */
+    protected List<String> goalJvmArguments() {
+        return List.of();
+    }
+
     private List<String> launchArguments(Path manifestFile) throws MojoExecutionException, DependencyResolutionException {
         List<ArtifactResult> launcherResults = dependencyResolutionService.artifactResultsFor(launcherArtifacts().stream(), true);
         List<File> launcher = DependencyResolutionService.toClasspathFiles(launcherResults);
@@ -657,6 +667,8 @@ public class DevMojo extends AbstractTestResourcesMojo {
             args.add("-agentlib:jdwp=transport=dt_socket,server=y,suspend=" + (debugSuspend ? "y" : "n") + ",address=" + debugHost + ":" + debugPort);
         }
         addTestResourcesArguments(args);
+        // before the user's arguments, which can override them
+        args.addAll(goalJvmArguments());
         args.addAll(translatedJvmArguments);
         mavenSession.getUserProperties().forEach((key, value) -> args.add("-D" + key + "=" + value));
         // JNA loads its library for the native macOS watch service, which the JVM warns about otherwise
@@ -865,27 +877,38 @@ public class DevMojo extends AbstractTestResourcesMojo {
         if (!testResourcesEnabled) {
             return List.of();
         }
-        List<String> present = new ArrayList<>();
+        // an artifact is present by its identity without the version: a classified JAR, such as a module's tests,
+        // does not stand for its main JAR
+        Set<String> present = new HashSet<>();
         for (Dependency dependency : runtimeDependencies()) {
-            org.eclipse.aether.artifact.Artifact artifact = dependency.getArtifact();
-            present.add(artifact.getGroupId() + ":" + artifact.getArtifactId());
+            present.add(versionlessKey(dependency.getArtifact()));
         }
         String client = DependencyResolutionService.TEST_RESOURCES_GROUP + ":" + TEST_RESOURCES_CLIENT;
-        if (present.contains(client)) {
+        String version = testResourcesVersion == null ? "" : testResourcesVersion;
+        var clientArtifact = new DefaultArtifact(DependencyResolutionService.TEST_RESOURCES_GROUP, TEST_RESOURCES_CLIENT, "jar", version);
+        if (present.contains(versionlessKey(clientArtifact))) {
             return List.of();
         }
-        String version = testResourcesVersion == null ? "" : testResourcesVersion;
-        List<ArtifactResult> results = dependencyResolutionService.artifactResultsFor(
-            Stream.of(new DefaultArtifact(DependencyResolutionService.TEST_RESOURCES_GROUP, TEST_RESOURCES_CLIENT, "jar", version)), true);
+        List<ArtifactResult> results = dependencyResolutionService.artifactResultsFor(Stream.of(clientArtifact), true);
         List<File> files = new ArrayList<>();
         for (ArtifactResult result : results) {
             org.eclipse.aether.artifact.Artifact artifact = result.getArtifact();
-            if (artifact != null && artifact.getFile() != null && !present.contains(artifact.getGroupId() + ":" + artifact.getArtifactId())) {
+            if (artifact != null && artifact.getFile() != null && !present.contains(versionlessKey(artifact))) {
                 files.add(artifact.getFile());
             }
         }
         getLog().info("Adding " + client + (version.isEmpty() ? "" : ":" + version) + " to the launch classpath: Test Resources is enabled and the application does not declare the client");
         return files;
+    }
+
+    /**
+     * The identity of an artifact without its version: group, artifact, extension and classifier.
+     *
+     * @param artifact the artifact
+     * @return the key
+     */
+    static String versionlessKey(org.eclipse.aether.artifact.Artifact artifact) {
+        return artifact.getGroupId() + ":" + artifact.getArtifactId() + ":" + artifact.getExtension() + ":" + artifact.getClassifier();
     }
 
     private static boolean isMac() {
@@ -970,11 +993,17 @@ public class DevMojo extends AbstractTestResourcesMojo {
         try {
             MavenProject root = executionRoot();
             InvocationResult result;
-            // the launcher of mn:test or mn:dev running beside this goal compiles into the same output: never at once
-            try (OutputLock.Hold hold = OutputLock.lock(OutputLock.files(runnableProject, compilesTests()), getLog()::info)) {
-                // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
-                // application runs with, rather than its checkout, whose API may differ
-                result = executorService.invokeGoals(root, reactorDependencies(), buildToolGoal());
+            // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
+            // application runs with, rather than its checkout, whose API may differ
+            List<MavenProject> projects = reactorDependencies();
+            // the launcher of mn:test or mn:dev running beside this goal compiles into the same outputs, and another
+            // goal's compilation of the same projects too: never at once, the outputs of every project compiled locked
+            List<Path> lockFiles = new ArrayList<>();
+            for (MavenProject project : projects) {
+                lockFiles.addAll(OutputLock.files(project, compilesTests()));
+            }
+            try (OutputLock.Hold hold = OutputLock.lock(lockFiles, getLog()::info)) {
+                result = executorService.invokeGoals(root, projects, buildToolGoal());
             }
             compiled = result.getExitCode() == 0 && result.getExecutionException() == null;
             if (!compiled) {

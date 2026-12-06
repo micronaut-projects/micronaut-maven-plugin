@@ -123,8 +123,9 @@ final class RunnableProjectConfiguration {
     }
 
     /**
-     * The configuration of the goal the project declares: its plugin-level {@code micronaut-maven-plugin} configuration,
-     * with the selected execution's merged over it, restricted to the goal's parameters.
+     * The configuration of the goal the project declares: that of the execution selected on the command line, which the
+     * effective model holds with the plugin-level {@code micronaut-maven-plugin} configuration merged in already, else
+     * the plugin-level configuration, restricted to the goal's parameters.
      *
      * @param project the project
      * @param descriptor the goal's descriptor
@@ -150,10 +151,12 @@ final class RunnableProjectConfiguration {
     }
 
     private static Xpp3Dom effectiveConfiguration(Plugin plugin, String selected) {
-        Xpp3Dom effective = plugin.getConfiguration() instanceof Xpp3Dom dom ? new Xpp3Dom(dom) : null;
+        Xpp3Dom effective = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;
         for (PluginExecution execution : plugin.getExecutions()) {
             if (selected.equals(execution.getId()) && execution.getConfiguration() instanceof Xpp3Dom executionDom) {
-                effective = effective == null ? new Xpp3Dom(executionDom) : Xpp3Dom.mergeXpp3Dom(new Xpp3Dom(executionDom), effective);
+                // Maven merged the plugin-level configuration into it, a list it appends to included: merging it again
+                // would repeat the plugin-level entries
+                effective = executionDom;
             }
         }
         return effective;

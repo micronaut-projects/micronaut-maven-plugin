@@ -13,34 +13,11 @@ assert log.text.contains("BUILD SUCCESS")
 
 File mvnw = new File(base, '../../../mvnw').canonicalFile
 assert mvnw.exists()
+// mn:dev resolves into a repository of its own, which falls back to the tests' repository for the plugin under test;
+// everything else, Micronaut Core 5.3 with micronaut-dev included, comes from the repositories the user's settings name,
+// their mirrors and proxies included
 String testsRepo = new File(base, '../../../target/local-repo').canonicalPath
-// mn:dev resolves into a repository of its own: the plugin under test from the tests' repository, and everything else,
-// Micronaut Core 5.3 with micronaut-dev included, from Maven Central, which the super POM declares
 String localRepo = new File(base, 'target/dev-reload-repo').path
-File settings = new File(base, 'target/dev-reload-settings.xml')
-def repository = { String id, File directory ->
-    """        <repository>
-          <id>$id</id>
-          <url>${directory.toURI()}</url>
-          <releases><enabled>true</enabled><checksumPolicy>ignore</checksumPolicy></releases>
-          <snapshots><enabled>true</enabled><checksumPolicy>ignore</checksumPolicy></snapshots>
-        </repository>"""
-}
-settings.text = """<settings>
-  <profiles>
-    <profile>
-      <id>dev-reload</id>
-      <repositories>
-${repository('tests', new File(testsRepo))}
-      </repositories>
-      <pluginRepositories>
-${repository('tests', new File(testsRepo)).replace('repository>', 'pluginRepository>')}
-      </pluginRepositories>
-    </profile>
-  </profiles>
-  <activeProfiles><activeProfile>dev-reload</activeProfile></activeProfiles>
-</settings>
-"""
 
 int port = new ServerSocket(0).withCloseable { it.localPort }
 File devLog = new File(base, 'dev.log')
@@ -57,17 +34,22 @@ def get = { String path ->
     }
 }
 
-Process mvn = new ProcessBuilder(mvnw.path, '-ntp', '-B', "-Dmaven.repo.local=$localRepo", '-s', settings.path,
+Process mvn = new ProcessBuilder(mvnw.path, '-ntp', '-B', "-Dmaven.repo.local=$localRepo", "-Dmaven.repo.local.tail=$testsRepo",
         'mn:dev', '-Dmn.dev.livereload=false', "-Dmn.jvmArgs=-Dmicronaut.server.port=$port")
         .directory(base)
         .redirectErrorStream(true)
         .redirectOutput(devLog)
         .start()
+ProcessHandle maven = mvn.toHandle()
+// every process the run started, as soon as it is seen: one that outlived its parent is no longer a descendant of Maven
+Set<ProcessHandle> seen = new LinkedHashSet<>([maven])
+def track = { seen.addAll(maven.descendants().toList()) }
 
 def await = { String path, Closure<Boolean> accept, Duration timeout ->
     long deadline = System.nanoTime() + timeout.toNanos()
     String last = null
     while (System.nanoTime() < deadline) {
+        track()
         assert mvn.alive : "mn:dev ended before $path answered:\n" + devLog.text
         last = get(path)
         if (accept(last)) {
@@ -106,13 +88,12 @@ public class $name {
 def seconds = { long since -> String.format('%.1f', (System.nanoTime() - since) / 1e9d) }
 
 Duration reload = Duration.ofSeconds(60)
-ProcessHandle maven = mvn.toHandle()
-List<ProcessHandle> processes = []
 try {
     long started = System.nanoTime()
     await('/hello', { it == 'one' }, Duration.ofMinutes(3))
     long pid = Long.parseLong(await('/pid', { it != null }, reload))
     ProcessHandle launcher = ProcessHandle.of(pid).orElseThrow()
+    seen.add(launcher)
     println "mn:dev answered after ${seconds(started)}s"
 
     long edited = System.nanoTime()
@@ -130,12 +111,12 @@ try {
 
     // Maven is stopped as Ctrl+C would: the JVM running the goal, which launched the launcher, is signalled
     ProcessHandle goal = launcher.parent().orElseThrow()
-    processes = [maven] + maven.descendants().toList()
-    assert processes.contains(goal) && processes.contains(launcher)
+    track()
+    assert seen.contains(goal)
     goal.destroy()
     assert mvn.waitFor(60, TimeUnit.SECONDS) : "Maven did not stop"
     launcher.onExit().get(30, TimeUnit.SECONDS)
-    List<ProcessHandle> leftover = processes.findAll { it.alive }
+    Collection<ProcessHandle> leftover = seen.findAll { it.alive }
     assert leftover.isEmpty() : "processes left running: " + leftover.collect { it.pid() + " " + it.info().command().orElse('') }
     String text = devLog.text
     assert !text.contains("BUILD FAILURE") && !text.contains("Exception in thread")
@@ -144,6 +125,7 @@ try {
     }
     println "mn:dev ran for ${seconds(started)}s"
 } finally {
-    // a failed run leaves nothing behind
-    (processes ?: [maven] + maven.descendants().toList()).reverse().each { it.destroyForcibly() }
+    // a failed run leaves nothing behind, the launcher included once it was seen
+    track()
+    seen.toList().reverse().each { it.destroyForcibly() }
 }

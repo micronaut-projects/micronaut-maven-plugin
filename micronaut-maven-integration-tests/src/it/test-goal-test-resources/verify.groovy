@@ -7,7 +7,7 @@ assert !text.contains("BUILD FAILURE")
 // both goals start the server for the application, selected from the reactor, which enables Test Resources itself
 assert text.count("Starting Micronaut Test Resources service") == 2 : "Test Resources service was not started by both goals"
 // and launch with its client, which the application does not declare
-assert text.count("micronaut-test-resources-client:4") == 2 && text.count("to the launch classpath: Test Resources is enabled") == 2
+assert text.count("Adding io.micronaut.testresources:micronaut-test-resources-client:") == 2 && text.count("to the launch classpath: Test Resources is enabled") == 2
 
 // mn:test: the test reads the property the server resolves
 File report = new File(basedir, 'app/target/surefire-reports/TEST-testtr.app.GreetingTest.xml')
