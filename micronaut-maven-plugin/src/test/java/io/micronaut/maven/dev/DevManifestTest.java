@@ -202,6 +202,16 @@ class DevManifestTest {
         assertEquals(generated.toString(), entries.get(PREFIX + "test.sources.java"));
         assertEquals(app.getBuild().getTestOutputDirectory(), entries.get(PREFIX + "test.compile.java.output"));
 
+        // a reactor test-jar whose tests are generated too
+        MavenProject fixtures = project(directory.resolve("fixtures"), "fixtures");
+        fixtures.getBuild().setTestOutputDirectory(directory.resolve("fixtures/target/test-classes").toString());
+        Path fixturesGenerated = Files.createDirectories(directory.resolve("fixtures/target/generated-test-sources/tests"));
+        fixtures.addTestCompileSourceRoot(fixturesGenerated.toString());
+        entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(fixtures), evaluator(Map.of()))
+            .entries();
+        assertEquals(String.join(File.pathSeparator, generated.toString(), fixturesGenerated.toString()), entries.get(PREFIX + "test.sources.java"));
+
         // with a test source of its own, the generated roots are left to the build
         Path sources = Files.createDirectories(directory.resolve("app/src/test/java"));
         entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))

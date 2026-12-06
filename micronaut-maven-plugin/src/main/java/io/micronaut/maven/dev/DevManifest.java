@@ -214,8 +214,12 @@ public final class DevManifest {
         }
         if (javaSources.isEmpty() && groovySources.isEmpty()) {
             // every test source is generated under the build directory: the runtime finds the tests to run in the
-            // outputs of the test source roots, so those the build compiled the tests from stand for them
+            // outputs of the test source roots, so those the build compiled the tests from stand for them, a reactor
+            // test-jar's too, as its roots do above
             javaSources.addAll(existing(generatedTestSourceRoots(project)));
+            for (MavenProject reactorProject : reactorTestProjects) {
+                javaSources.addAll(existing(generatedTestSourceRoots(reactorProject)));
+            }
         }
         if (!javaSources.isEmpty()) {
             entries.put(PREFIX + "test.sources.java", String.join(File.pathSeparator, javaSources));
