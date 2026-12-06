@@ -83,7 +83,7 @@ class TestMojoTest {
             .orElseThrow();
 
         assertEquals(TestMojo.DEFAULT_JUNIT_PLATFORM_VERSION, launcher.getVersion());
-        assertTrue(launcher.getVersion().matches("\\d+(\\.\\d+)+.*"), "the resource was filtered: " + launcher.getVersion());
+        assertTrue(launcher.getVersion().matches("\\d+\\.\\d+.*"), "the resource was filtered: " + launcher.getVersion());
     }
 
     @Test
