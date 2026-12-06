@@ -31,8 +31,13 @@ import io.micronaut.testresources.buildtools.ServerUtils;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.FileSet;
+import org.apache.maven.model.Plugin;
+import org.apache.maven.model.PluginExecution;
 import org.apache.maven.plugin.BuildPluginManager;
+import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
+import org.apache.maven.plugin.descriptor.MojoDescriptor;
 import org.apache.maven.plugins.annotations.Execute;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -44,6 +49,11 @@ import org.apache.maven.project.ProjectBuildingException;
 import org.apache.maven.project.ProjectBuildingRequest;
 import org.apache.maven.project.ProjectBuildingResult;
 import org.apache.maven.toolchain.ToolchainManager;
+import org.codehaus.plexus.classworlds.realm.ClassRealm;
+import org.codehaus.plexus.component.configurator.ComponentConfigurationException;
+import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.codehaus.plexus.configuration.PlexusConfiguration;
+import org.codehaus.plexus.configuration.xml.XmlPlexusConfiguration;
 import org.codehaus.plexus.util.AbstractScanner;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
@@ -51,7 +61,10 @@ import org.eclipse.aether.graph.Dependency;
 import org.eclipse.aether.util.artifact.JavaScopes;
 
 import javax.inject.Inject;
+import javax.inject.Named;
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -90,8 +103,10 @@ public class RunMojo extends AbstractTestResourcesMojo {
     public static final String EXEC_MAIN_CLASS = "${exec.mainClass}";
     public static final String RESOURCES_DIR = "src/main/resources";
 
+    private static final String CONFIGURATION = "configuration";
     private static final List<String> RELEVANT_SRC_DIRS = List.of("resources", "java", "groovy");
     private static final int LAST_COMPILATION_THRESHOLD = 500;
+    private static final String DEFAULT_CLI_EXECUTION = "default-cli";
     private static final List<String> DEFAULT_EXCLUDES;
 
     static {
@@ -107,6 +122,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     private final DependencyResolutionService dependencyResolutionService;
     private final CompilerService compilerService;
     private final ExecutorService executorService;
+    private final ComponentConfigurator configurator;
 
     /**
      * The project's target directory.
@@ -210,6 +226,9 @@ public class RunMojo extends AbstractTestResourcesMojo {
     @Parameter(property = "mn.classDataSharing", defaultValue = "false")
     private boolean classDataSharing;
 
+    @Parameter(defaultValue = "${mojoExecution}", readonly = true, required = true)
+    private MojoExecution mojoExecution;
+
     // These 2 flags are used in the context of watching for changes
     // the first one makes sure that only one recompilation is processed at a time
     private final AtomicBoolean recompileRequested = new AtomicBoolean();
@@ -226,6 +245,29 @@ public class RunMojo extends AbstractTestResourcesMojo {
     private TestResourcesHelper testResourcesHelper;
     private ClassDataSharingSupport classDataSharingSupport;
 
+    /**
+     * The constructor of earlier versions. Without Maven's configurator, the configuration of an application the goal
+     * selects from a reactor is not applied: the goal keeps the configuration Maven gave it.
+     *
+     * @param mavenSession the session
+     * @param pluginManager the plugin manager
+     * @param projectBuilder the project builder
+     * @param toolchainManager the toolchain manager
+     * @param compilerService the compiler service
+     * @param executorService the executor service
+     * @param dependencyResolutionService the dependency resolution service
+     */
+    public RunMojo(MavenSession mavenSession,
+                   BuildPluginManager pluginManager,
+                   ProjectBuilder projectBuilder,
+                   ToolchainManager toolchainManager,
+                   CompilerService compilerService,
+                   ExecutorService executorService,
+                   DependencyResolutionService dependencyResolutionService) {
+        this(mavenSession, pluginManager, projectBuilder, toolchainManager, compilerService, executorService,
+            dependencyResolutionService, null);
+    }
+
     @SuppressWarnings("CdiInjectionPointsInspection")
     @Inject
     public RunMojo(MavenSession mavenSession,
@@ -234,7 +276,8 @@ public class RunMojo extends AbstractTestResourcesMojo {
                    ToolchainManager toolchainManager,
                    CompilerService compilerService,
                    ExecutorService executorService,
-                   DependencyResolutionService dependencyResolutionService) {
+                   DependencyResolutionService dependencyResolutionService,
+                   @Named("basic") ComponentConfigurator configurator) {
         this.mavenSession = mavenSession;
         this.projectBuilder = projectBuilder;
         this.toolchainManager = toolchainManager;
@@ -242,6 +285,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
         this.executorService = executorService;
         this.javaExecutable = findJavaExecutable(toolchainManager, mavenSession);
         this.dependencyResolutionService = dependencyResolutionService;
+        this.configurator = configurator;
     }
 
     @Override
@@ -329,6 +373,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
                 throw new IllegalStateException("The Micronaut Maven Plugin is declared in the following projects: %s. Please specify the project to run with the -pl option."
                     .formatted(projectsWithPlugin.stream().map(MavenProject::getArtifactId).toList()));
             }
+            applyRunnableProjectConfiguration();
         }
         this.targetDirectory = new File(runnableProject.getBuild().getDirectory());
         if (classDataSharing) {
@@ -336,7 +381,9 @@ public class RunMojo extends AbstractTestResourcesMojo {
                 targetDirectory.toPath().resolve(ClassDataSharingSupport.DIRECTORY_NAME), javaExecutable, System.getenv());
         }
         this.testResourcesHelper = new TestResourcesHelper(testResourcesEnabled, shared, buildDirectory, explicitPort,
-                clientTimeout, serverIdleTimeoutMinutes, runnableProject, mavenSession, dependencyResolutionService,
+                clientTimeout, serverIdleTimeoutMinutes, runnableProject, mavenSession,
+                // resolved with the application's dependency management and repositories, not the reactor root's
+                dependencyResolutionService.forProject(runnableProject),
                 toolchainManager, testResourcesVersion, classpathInference, testResourcesDependencies,
                 sharedServerNamespace, debugServer, false, testResourcesSystemProperties);
         resolveDependencies();
@@ -369,6 +416,155 @@ public class RunMojo extends AbstractTestResourcesMojo {
             });
 
         compileProject();
+    }
+
+    /**
+     * Configures this goal as the selected application declares it. Maven configured the mojo from the project the
+     * goal was invoked on, the reactor root when {@code mn:run} runs from an aggregator that does not declare the
+     * plugin, so a property-backed parameter, such as {@code micronaut.test.resources.enabled}, and the plugin's
+     * configuration, such as {@code testResourcesDependencies}, came from the root. Here the application's
+     * configuration of the execution selected on the command line, {@code default-cli} unless one is named, or else
+     * its plugin-level configuration, restricted to this goal's parameters and merged over the goal's defaults and
+     * property expressions, is applied
+     * with Maven's configurator and evaluated against the application, as Maven would have done had the goal run on it.
+     */
+    private void applyRunnableProjectConfiguration() {
+        if (mojoExecution == null || configurator == null) {
+            return;
+        }
+        MojoDescriptor descriptor = mojoExecution.getMojoDescriptor();
+        Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(runnableProjectConfiguration(runnableProject, descriptor, mojoExecution.getExecutionId()),
+            defaultConfiguration(descriptor));
+        resetParameters(descriptor);
+        MavenSession runnableSession = mavenSession.clone();
+        runnableSession.setCurrentProject(runnableProject);
+        var evaluator = new PluginParameterExpressionEvaluator(runnableSession, mojoExecution);
+        try {
+            ClassRealm realm = descriptor.getPluginDescriptor().getClassRealm();
+            configurator.configureComponent(this, new XmlPlexusConfiguration(configuration), evaluator, realm);
+        } catch (ComponentConfigurationException e) {
+            throw new IllegalStateException("Cannot apply the micronaut-maven-plugin configuration of " + runnableProject.getArtifactId() + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * The goal's defaults and property expressions, as its descriptor declares them: one element per parameter with
+     * an expression as its value and a {@code default-value} attribute. It is what Maven merges a mojo's configuration
+     * over, built here from the descriptor's public API rather than with Maven's internal {@code MojoDescriptorCreator}.
+     *
+     * @param descriptor the goal's descriptor
+     * @return the default configuration
+     */
+    private static Xpp3Dom defaultConfiguration(MojoDescriptor descriptor) {
+        var configuration = new Xpp3Dom(CONFIGURATION);
+        PlexusConfiguration mojoConfiguration = descriptor.getMojoConfiguration();
+        if (mojoConfiguration == null) {
+            return configuration;
+        }
+        for (PlexusConfiguration parameter : mojoConfiguration.getChildren()) {
+            String value = parameter.getValue(null);
+            String defaultValue = parameter.getAttribute("default-value", null);
+            if (value != null || defaultValue != null) {
+                var element = new Xpp3Dom(parameter.getName());
+                element.setValue(value);
+                if (defaultValue != null) {
+                    element.setAttribute("default-value", defaultValue);
+                }
+                configuration.addChild(element);
+            }
+        }
+        return configuration;
+    }
+
+    /**
+     * Resets the goal's parameters to the values a new mojo starts with, so that a value Maven resolved against the
+     * reactor root, which the application's configuration leaves unresolved, does not remain: Maven's configurator
+     * does not assign an expression that resolves to nothing.
+     *
+     * @param descriptor the goal's descriptor
+     */
+    private void resetParameters(MojoDescriptor descriptor) {
+        if (descriptor.getParameters() == null) {
+            return;
+        }
+        // a new mojo carries the field initialisers' values; its constructor also looks the Java executable up again,
+        // through the toolchain, which costs a little once per run and changes nothing here
+        var pristine = new RunMojo(mavenSession, null, projectBuilder, toolchainManager, compilerService,
+            executorService, dependencyResolutionService, configurator);
+        for (org.apache.maven.plugin.descriptor.Parameter parameter : descriptor.getParameters()) {
+            if (!parameter.isEditable()) {
+                // read-only parameters, such as the mojo execution, are the same for every project
+                continue;
+            }
+            Field field = parameterField(parameter.getName());
+            if (field != null) {
+                try {
+                    field.set(this, field.get(pristine));
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException("Cannot reset the parameter " + parameter.getName(), e);
+                }
+            }
+        }
+    }
+
+    private static Field parameterField(String name) {
+        for (Class<?> type = RunMojo.class; type != null && type != Object.class; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
+                    return null;
+                }
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException e) {
+                // declared by a superclass
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The configuration of this goal the project declares: that of the execution selected on the command line, such
+     * as {@code dev} for {@code mn:run@dev}, {@code default-cli} unless one is named, which the effective model holds
+     * with the plugin-level configuration merged in already; else the plugin-level configuration. It is restricted to
+     * the goal's parameters.
+     *
+     * @param project the project
+     * @param descriptor the goal's descriptor
+     * @param executionId the id of the selected execution; {@code default-cli} when null
+     * @return the configuration, empty when the project declares none
+     */
+    static Xpp3Dom runnableProjectConfiguration(MavenProject project, MojoDescriptor descriptor, String executionId) {
+        Xpp3Dom own = new Xpp3Dom(CONFIGURATION);
+        Plugin plugin = project.getPlugin(THIS_PLUGIN);
+        if (plugin == null) {
+            return own;
+        }
+        String selected = executionId == null ? DEFAULT_CLI_EXECUTION : executionId;
+        Xpp3Dom effective = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;
+        for (PluginExecution execution : plugin.getExecutions()) {
+            if (selected.equals(execution.getId()) && execution.getConfiguration() instanceof Xpp3Dom executionDom) {
+                // Maven merged the plugin-level configuration into it, a list it appends to included: merging it again
+                // would repeat the plugin-level entries
+                effective = executionDom;
+            }
+        }
+        if (effective != null) {
+            for (Xpp3Dom child : effective.getChildren()) {
+                // another goal's settings, such as the AOT goals', are not this goal's to apply
+                if (isParameter(descriptor, child.getName())) {
+                    own.addChild(new Xpp3Dom(child));
+                }
+            }
+        }
+        return own;
+    }
+
+    private static boolean isParameter(MojoDescriptor descriptor, String name) {
+        if (descriptor.getParameterMap().containsKey(name)) {
+            return true;
+        }
+        return descriptor.getParameters() != null && descriptor.getParameters().stream().anyMatch(parameter -> name.equals(parameter.getAlias()));
     }
 
     private boolean isDependencyOfRunnableProject(MavenProject mavenProject) {
@@ -651,7 +847,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     }
 
     private Xpp3Dom aotAnalysisConfiguration() {
-        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);
         Xpp3Dom enabled = new Xpp3Dom("enabled");
         enabled.setValue(Boolean.TRUE.toString());
         configuration.addChild(enabled);
@@ -659,7 +855,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     }
 
     private Xpp3Dom configurationValidationConfiguration() {
-        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);
         var plugin = runnableProject.getPlugin(THIS_PLUGIN);
         if (plugin == null) {
             return configuration;
