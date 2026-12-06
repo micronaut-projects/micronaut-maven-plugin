@@ -218,6 +218,11 @@ class DevManifestTest {
             .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
             .entries();
         assertEquals(sources.toString(), entries.get(PREFIX + "test.sources.java"));
+        // a reactor test-jar whose tests are all generated, beside an application with tests of its own
+        entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(fixtures), evaluator(Map.of()))
+            .entries();
+        assertEquals(String.join(File.pathSeparator, sources.toString(), fixturesGenerated.toString()), entries.get(PREFIX + "test.sources.java"));
     }
 
     @Test

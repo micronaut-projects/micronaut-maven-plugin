@@ -204,22 +204,24 @@ public final class DevManifest {
                                  ExpressionEvaluator evaluator) {
         Path build = Path.of(project.getBuild().getDirectory());
         entries.put(PREFIX + "mode", "test");
-        List<String> javaSources = new ArrayList<>(existing(userTestSourceRoots(project)));
-        List<String> groovySources = new ArrayList<>(existing(List.of(groovyTestRoot(project))));
-        List<String> resources = new ArrayList<>(liveTestResourceRoots(project));
-        for (MavenProject reactorProject : reactorTestProjects) {
-            javaSources.addAll(existing(userTestSourceRoots(reactorProject)));
-            groovySources.addAll(existing(List.of(groovyTestRoot(reactorProject))));
-            resources.addAll(liveTestResourceRoots(reactorProject));
-        }
-        if (javaSources.isEmpty() && groovySources.isEmpty()) {
-            // every test source is generated under the build directory: the runtime finds the tests to run in the
-            // outputs of the test source roots, so those the build compiled the tests from stand for them, a reactor
-            // test-jar's too, as its roots do above
-            javaSources.addAll(existing(generatedTestSourceRoots(project)));
-            for (MavenProject reactorProject : reactorTestProjects) {
-                javaSources.addAll(existing(generatedTestSourceRoots(reactorProject)));
+        List<String> javaSources = new ArrayList<>();
+        List<String> groovySources = new ArrayList<>();
+        List<String> resources = new ArrayList<>();
+        List<MavenProject> testProjects = new ArrayList<>();
+        testProjects.add(project);
+        testProjects.addAll(reactorTestProjects);
+        for (MavenProject testProject : testProjects) {
+            List<String> java = existing(userTestSourceRoots(testProject));
+            List<String> groovy = existing(List.of(groovyTestRoot(testProject)));
+            if (java.isEmpty() && groovy.isEmpty()) {
+                // every test source of the project is generated under its build directory: the runtime finds the
+                // tests to run in the outputs of the test source roots, so those the build compiled them from stand
+                // for them
+                java = existing(generatedTestSourceRoots(testProject));
             }
+            javaSources.addAll(java);
+            groovySources.addAll(groovy);
+            resources.addAll(liveTestResourceRoots(testProject));
         }
         if (!javaSources.isEmpty()) {
             entries.put(PREFIX + "test.sources.java", String.join(File.pathSeparator, javaSources));
