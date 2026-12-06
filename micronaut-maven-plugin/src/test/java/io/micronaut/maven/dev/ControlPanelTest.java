@@ -182,7 +182,7 @@ class ControlPanelTest {
         File ui = new File("ui.jar");
         File shared = new File("shared.jar");
         File management = new File("management.jar");
-        ControlPanel.Additions additions = new ControlPanel.Additions(Set.of("example:runtime"));
+        ControlPanel.Additions additions = new ControlPanel.Additions(Set.of(ControlPanel.artifactKey("example", "runtime", "jar", "")));
 
         assertTrue(additions.add("micronaut-control-panel-ui", List.of(
             resolved(ControlPanel.GROUP, "micronaut-control-panel-ui", ui),
@@ -216,7 +216,7 @@ class ControlPanelTest {
 
     @Test
     void aModuleTheRuntimeClasspathHoldsMakesItActiveWithoutAddingAnything() {
-        ControlPanel.Additions additions = new ControlPanel.Additions(Set.of("io.micronaut.controlpanel:micronaut-control-panel-ui"));
+        ControlPanel.Additions additions = new ControlPanel.Additions(Set.of(ControlPanel.artifactKey(ControlPanel.GROUP, "micronaut-control-panel-ui", "jar", "")));
 
         assertFalse(additions.holds("micronaut-control-panel-management"));
         assertFalse(additions.active());
@@ -224,6 +224,23 @@ class ControlPanelTest {
         assertTrue(additions.active());
         assertEquals(List.of(), additions.files());
         assertEquals(List.of(), additions.added());
+    }
+
+    @Test
+    void aTestsJarOfTheRuntimeClasspathDoesNotStandForTheMainJarAPanelNeeds() {
+        File shared = new File("shared.jar");
+        // the application has example:shared's tests JAR only: the panel's main JAR of it is added
+        ControlPanel.Additions additions = new ControlPanel.Additions(Set.of(ControlPanel.artifactKey("example", "shared", "jar", "tests")));
+        ArtifactResult sharedTests = new ArtifactResult(new ArtifactRequest());
+        sharedTests.setArtifact(new DefaultArtifact("example", "shared", "tests", "jar", "2.2.0").setFile(new File("shared-tests.jar")));
+
+        assertFalse(additions.holds("micronaut-control-panel-ui"));
+        assertTrue(additions.add("micronaut-control-panel-ui", List.of(
+            resolved(ControlPanel.GROUP, "micronaut-control-panel-ui", new File("ui.jar")),
+            resolved("example", "shared", shared),
+            sharedTests)));
+
+        assertEquals(List.of(new File("ui.jar"), shared), additions.files());
     }
 
     private static Map<String, String> read(Path resources) throws IOException {

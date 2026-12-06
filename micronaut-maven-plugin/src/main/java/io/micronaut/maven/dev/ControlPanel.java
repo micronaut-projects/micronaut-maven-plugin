@@ -125,6 +125,30 @@ public final class ControlPanel {
     }
 
     /**
+     * The identity of an artifact on a classpath, without its version: group, artifact, extension and classifier, so
+     * that a dependency's {@code tests} JAR and its main JAR are two artifacts.
+     *
+     * @param artifact the artifact
+     * @return the key
+     */
+    public static String artifactKey(org.eclipse.aether.artifact.Artifact artifact) {
+        return artifactKey(artifact.getGroupId(), artifact.getArtifactId(), artifact.getExtension(), artifact.getClassifier());
+    }
+
+    /**
+     * The identity of an artifact on a classpath, without its version.
+     *
+     * @param groupId the group
+     * @param artifactId the artifact id
+     * @param extension the extension, {@code jar} when absent
+     * @param classifier the classifier, if any
+     * @return the key
+     */
+    public static String artifactKey(String groupId, String artifactId, String extension, String classifier) {
+        return groupId + ":" + artifactId + ":" + (extension == null || extension.isEmpty() ? "jar" : extension) + ":" + (classifier == null ? "" : classifier);
+    }
+
+    /**
      * The optional panels, each added when the application depends on one of the modules the panel inspects. Kept
      * in line with Pyronaut's {@code ControlPanelFeature} and the Gradle plugin.
      */
@@ -302,7 +326,8 @@ public final class ControlPanel {
         private boolean active;
 
         /**
-         * @param present the {@code group:artifact} keys of the runtime classpath
+         * @param present the {@link #artifactKey(org.eclipse.aether.artifact.Artifact) keys} of the artifacts of the
+         *                runtime classpath
          */
         public Additions(Collection<String> present) {
             this.present = present;
@@ -316,7 +341,7 @@ public final class ControlPanel {
          * @return whether the runtime classpath holds it
          */
         public boolean holds(String module) {
-            boolean holds = present.contains(GROUP + ":" + module);
+            boolean holds = present.contains(artifactKey(GROUP, module, "jar", ""));
             active |= holds;
             return holds;
         }
@@ -330,12 +355,12 @@ public final class ControlPanel {
          * @return whether the results hold the module
          */
         public boolean add(String module, List<ArtifactResult> results) {
-            String key = GROUP + ":" + module;
+            String key = artifactKey(GROUP, module, "jar", "");
             boolean found = false;
             for (ArtifactResult result : results) {
                 org.eclipse.aether.artifact.Artifact artifact = result.getArtifact();
                 if (artifact != null && artifact.getFile() != null) {
-                    String resolvedKey = artifact.getGroupId() + ":" + artifact.getArtifactId();
+                    String resolvedKey = artifactKey(artifact);
                     found |= resolvedKey.equals(key);
                     if (!present.contains(resolvedKey) && resolved.add(resolvedKey)) {
                         files.add(artifact.getFile());
