@@ -204,17 +204,18 @@ public class ExecutorService {
     }
 
     /**
-     * Executes goals using the Maven shared invoker on one project of a reactor and the reactor projects it
-     * depends on, against the model of the current build: the session's user properties and its active and
-     * inactive profiles, with Test Resources disabled whatever the session sets.
+     * Executes goals using the Maven shared invoker on projects of a reactor, those only, against the model of the
+     * current build: the session's user properties and its active and inactive profiles, with Test Resources
+     * disabled whatever the session sets. A reactor project left out resolves from the repository, as it does in
+     * the current build when it did not select that project.
      *
      * @param root The Maven project whose POM the invocation reads
-     * @param selected The project of the reactor of {@code root} to build, with what it depends on
+     * @param projects The projects of the reactor of {@code root} to build
      * @param goals The goals to execute
      * @return The result of the invocation
      * @throws MavenInvocationException If the goal execution fails
      */
-    public InvocationResult invokeGoals(MavenProject root, MavenProject selected, String... goals) throws MavenInvocationException {
+    public InvocationResult invokeGoals(MavenProject root, List<MavenProject> projects, String... goals) throws MavenInvocationException {
         DefaultInvocationRequest request = newInvocationRequest(root, goals);
         MavenExecutionRequest session = mavenSession.getRequest();
         Properties properties = new Properties();
@@ -225,7 +226,8 @@ public class ExecutorService {
         if (!profiles.isEmpty()) {
             request.setProfiles(profiles);
         }
-        request.setProjects(List.of(selected.getGroupId() + ":" + selected.getArtifactId()));
+        request.setProjects(projects.stream().map(project -> project.getGroupId() + ":" + project.getArtifactId()).toList());
+        request.setAlsoMake(false);
         return invoker.execute(request);
     }
 
