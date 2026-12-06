@@ -165,6 +165,25 @@ class TestMojoManifestTest {
         assertTrue(mojo.launcherArtifacts().stream().noneMatch(artifact -> "junit-platform-launcher".equals(artifact.getArtifactId())));
     }
 
+    @Test
+    void aTestJarOfAReactorProjectWithItsOwnClassifierLeavesTheRuntimeClasspath() throws Exception {
+        set(DevMojo.class, "runnableProject", app);
+        // the library's test-jar, published with a classifier of its own
+        app.setArtifacts(new LinkedHashSet<>(Set.of(
+            artifact("library", "jar", null),
+            artifact("library", "test-jar", "fixtures"))));
+        File fixtures = Files.createFile(directory.resolve("library-fixtures.jar")).toFile();
+        File sources = Files.createFile(directory.resolve("library-sources.jar")).toFile();
+        File other = Files.createFile(directory.resolve("other.jar")).toFile();
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME, JavaScopes.TEST)).thenReturn(List.of(
+            dependency(new DefaultArtifact("example", "library", "fixtures", "jar", "1.0"), fixtures),
+            dependency(new DefaultArtifact("example", "library", "sources", "jar", "1.0"), sources),
+            dependency(new DefaultArtifact("example", "other", "", "jar", "1.0"), other)));
+
+        // its test output stands for it; another classified JAR of the library stays
+        assertEquals(List.of(sources, other), DevMojo.files(mojo.runtimeDependencies()));
+    }
+
     private Artifact launcher() {
         return mojo.launcherArtifacts().stream()
             .filter(artifact -> "junit-platform-launcher".equals(artifact.getArtifactId()))
