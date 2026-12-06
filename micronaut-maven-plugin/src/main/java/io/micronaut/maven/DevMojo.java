@@ -61,10 +61,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -682,27 +684,38 @@ public class DevMojo extends AbstractTestResourcesMojo {
         if (!testResourcesEnabled) {
             return List.of();
         }
-        List<String> present = new ArrayList<>();
+        // an artifact is present by its identity without the version: a classified JAR, such as a module's tests,
+        // does not stand for its main JAR
+        Set<String> present = new HashSet<>();
         for (Dependency dependency : runtimeDependencies()) {
-            org.eclipse.aether.artifact.Artifact artifact = dependency.getArtifact();
-            present.add(artifact.getGroupId() + ":" + artifact.getArtifactId());
+            present.add(versionlessKey(dependency.getArtifact()));
         }
         String client = DependencyResolutionService.TEST_RESOURCES_GROUP + ":" + TEST_RESOURCES_CLIENT;
-        if (present.contains(client)) {
+        String version = testResourcesVersion == null ? "" : testResourcesVersion;
+        var clientArtifact = new DefaultArtifact(DependencyResolutionService.TEST_RESOURCES_GROUP, TEST_RESOURCES_CLIENT, "jar", version);
+        if (present.contains(versionlessKey(clientArtifact))) {
             return List.of();
         }
-        String version = testResourcesVersion == null ? "" : testResourcesVersion;
-        List<ArtifactResult> results = dependencyResolutionService.artifactResultsFor(
-            Stream.of(new DefaultArtifact(DependencyResolutionService.TEST_RESOURCES_GROUP, TEST_RESOURCES_CLIENT, "jar", version)), true);
+        List<ArtifactResult> results = dependencyResolutionService.artifactResultsFor(Stream.of(clientArtifact), true);
         List<File> files = new ArrayList<>();
         for (ArtifactResult result : results) {
             org.eclipse.aether.artifact.Artifact artifact = result.getArtifact();
-            if (artifact != null && artifact.getFile() != null && !present.contains(artifact.getGroupId() + ":" + artifact.getArtifactId())) {
+            if (artifact != null && artifact.getFile() != null && !present.contains(versionlessKey(artifact))) {
                 files.add(artifact.getFile());
             }
         }
         getLog().info("Adding " + client + (version.isEmpty() ? "" : ":" + version) + " to the launch classpath: Test Resources is enabled and the application does not declare the client");
         return files;
+    }
+
+    /**
+     * The identity of an artifact without its version: group, artifact, extension and classifier.
+     *
+     * @param artifact the artifact
+     * @return the key
+     */
+    static String versionlessKey(org.eclipse.aether.artifact.Artifact artifact) {
+        return artifact.getGroupId() + ":" + artifact.getArtifactId() + ":" + artifact.getExtension() + ":" + artifact.getClassifier();
     }
 
     private static boolean isMac() {
