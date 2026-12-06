@@ -182,6 +182,53 @@ class DevManifestTest {
         assertEquals(List.of("-Xlint:all", "-Amicronaut.processing.group=example"), options);
     }
 
+    @Test
+    void testsGeneratedUnderTheBuildDirectoryAloneAreFoundInTheTestOutput() throws Exception {
+        MavenProject app = project(directory.resolve("app"), "app");
+        app.getBuild().setTestOutputDirectory(directory.resolve("app/target/test-classes").toString());
+        Path generated = Files.createDirectories(directory.resolve("app/target/generated-test-sources/tests"));
+        // the compiler plugin registers what the processors generated once it ran: an output, not a source
+        Path processorOutput = Files.createDirectories(directory.resolve("app/target/generated-test-sources/test-annotations"));
+        app.addTestCompileSourceRoot(directory.resolve("app/src/test/java").toString());
+        app.addTestCompileSourceRoot(generated.toString());
+        app.addTestCompileSourceRoot(processorOutput.toString());
+        DevManifest.TestSettings settings = new DevManifest.TestSettings("junit-platform", "affected", true, true,
+            directory.resolve("reports"), directory.resolve("report.html"), "/tests/", List.of(), Map.of());
+
+        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
+            .entries();
+
+        assertEquals(generated.toString(), entries.get(PREFIX + "test.sources.java"));
+        assertEquals(app.getBuild().getTestOutputDirectory(), entries.get(PREFIX + "test.compile.java.output"));
+
+        // with a test source of its own, the generated roots are left to the build
+        Path sources = Files.createDirectories(directory.resolve("app/src/test/java"));
+        entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
+            .entries();
+        assertEquals(sources.toString(), entries.get(PREFIX + "test.sources.java"));
+    }
+
+    @Test
+    void aValuedProcessorOptionOfTheMapFormIsOneArgumentForTheMainAndTheTestCompilation() throws Exception {
+        MavenProject project = project(directory, "app");
+        Xpp3Dom compilerArguments = new Xpp3Dom("compilerArguments");
+        compilerArguments.addChild(value("Amicronaut.processing.group", "${processing.group}"));
+        compilerArguments.addChild(value("Averbose", ""));
+        compilerArguments.addChild(value("Xmaxerrs", "5"));
+        Xpp3Dom testCompilerArguments = new Xpp3Dom("testCompilerArguments");
+        testCompilerArguments.addChild(value("Amicronaut.processing.module", "tests"));
+        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        configuration.addChild(compilerArguments);
+        configuration.addChild(testCompilerArguments);
+        project.getBuild().addPlugin(compilerPlugin(configuration));
+        ExpressionEvaluator evaluator = evaluator(Map.of("${processing.group}", "example"));
+
+        assertEquals(List.of("-Amicronaut.processing.group=example", "-Averbose", "-Xmaxerrs", "5"), DevManifest.javacOptions(project, evaluator, false));
+        assertEquals(List.of("-Amicronaut.processing.module=tests"), DevManifest.javacOptions(project, evaluator, true));
+    }
+
     /**
      * Expands the plugin-level configuration into the executions, as Maven's model builder does for the effective model.
      */

@@ -38,11 +38,15 @@ import org.eclipse.aether.util.artifact.JavaScopes;
 import javax.inject.Inject;
 import javax.inject.Named;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.function.Supplier;
 
 /**
@@ -76,18 +80,21 @@ public class TestMojo extends DevMojo {
      */
     public static final String DIRECTORY_NAME = "test";
 
+    /**
+     * The {@code junit-platform-launcher} version used when the test classpath has no JUnit Platform and the
+     * dependency management names none: the version micronaut-dev is built against, which the build writes into
+     * {@code test-goal.properties} from its {@code junit-platform-launcher.version} property.
+     */
+    static final String DEFAULT_JUNIT_PLATFORM_VERSION = defaultJunitPlatformVersion();
+
     private static final String TEST_REPORT_ARTIFACT = "micronaut-dev-test-report";
     private static final List<String> SELECTIONS = List.of("affected", "all");
     private static final String JUNIT_PLATFORM_RUNNER = "junit-platform";
     private static final String JUNIT_PLATFORM_GROUP = "org.junit.platform";
     private static final String JUNIT_PLATFORM_LAUNCHER = "junit-platform-launcher";
     private static final String JUNIT_PLATFORM_ENGINE = "junit-platform-engine";
-
-    /**
-     * The {@code junit-platform-launcher} version used when the test classpath has no JUnit Platform and the
-     * dependency management names none: the version micronaut-dev is built against.
-     */
-    private static final String DEFAULT_JUNIT_PLATFORM_VERSION = "1.12.2";
+    private static final String DEFAULTS_RESOURCE = "test-goal.properties";
+    private static final String JUNIT_PLATFORM_VERSION_KEY = "junit-platform-launcher.version";
 
     /**
      * Runs the tests once and exits with their status, for CI.
@@ -106,6 +113,13 @@ public class TestMojo extends DevMojo {
      */
     @Parameter(property = "mn.test.initialRun", defaultValue = "true")
     private boolean initialRun;
+
+    /**
+     * Whether the tests run with Java assertions enabled, {@code -ea}, as Surefire runs them by default. A
+     * {@code -da} in {@code jvmArguments} still disables them.
+     */
+    @Parameter(property = "mn.test.enableAssertions", defaultValue = "true")
+    private boolean enableAssertions = true;
 
     /**
      * The test runner, a {@code TestRunner} service of the launcher's classpath.
@@ -400,6 +414,11 @@ public class TestMojo extends DevMojo {
     }
 
     @Override
+    protected List<String> goalJvmArguments() {
+        return enableAssertions ? List.of("-ea") : List.of();
+    }
+
+    @Override
     protected List<Artifact> launcherArtifacts() {
         List<Artifact> artifacts = new ArrayList<>(super.launcherArtifacts());
         if (htmlReport) {
@@ -413,6 +432,23 @@ public class TestMojo extends DevMojo {
             }
         }
         return artifacts;
+    }
+
+    private static String defaultJunitPlatformVersion() {
+        Properties defaults = new Properties();
+        try (InputStream in = TestMojo.class.getResourceAsStream(DEFAULTS_RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException("The plugin's " + DEFAULTS_RESOURCE + " is missing");
+            }
+            defaults.load(in);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read the plugin's " + DEFAULTS_RESOURCE, e);
+        }
+        String version = defaults.getProperty(JUNIT_PLATFORM_VERSION_KEY);
+        if (version == null || version.isBlank() || version.startsWith("${")) {
+            throw new IllegalStateException("The plugin's " + DEFAULTS_RESOURCE + " names no " + JUNIT_PLATFORM_VERSION_KEY);
+        }
+        return version.trim();
     }
 
     /**

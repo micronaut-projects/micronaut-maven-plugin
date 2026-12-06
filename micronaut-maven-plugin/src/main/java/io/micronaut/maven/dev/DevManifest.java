@@ -212,6 +212,11 @@ public final class DevManifest {
             groovySources.addAll(existing(List.of(groovyTestRoot(reactorProject))));
             resources.addAll(liveTestResourceRoots(reactorProject));
         }
+        if (javaSources.isEmpty() && groovySources.isEmpty()) {
+            // every test source is generated under the build directory: the runtime finds the tests to run in the
+            // outputs of the test source roots, so those the build compiled the tests from stand for them
+            javaSources.addAll(existing(generatedTestSourceRoots(project)));
+        }
         if (!javaSources.isEmpty()) {
             entries.put(PREFIX + "test.sources.java", String.join(File.pathSeparator, javaSources));
         }
@@ -461,9 +466,15 @@ public final class DevManifest {
         }
         if (compilerArguments != null) {
             for (Xpp3Dom argument : compilerArguments.getChildren()) {
-                String name = argument.getName();
-                arguments.add(name.startsWith("-") ? name : "-" + name);
-                addArgument(arguments, evaluate(argument.getValue(), evaluator));
+                String name = argument.getName().startsWith("-") ? argument.getName() : "-" + argument.getName();
+                String value = evaluate(argument.getValue(), evaluator);
+                if (name.startsWith("-A") && isPresent(value)) {
+                    // an annotation processor option is one argument, -Akey=value, as the compiler plugin passes it
+                    arguments.add(name + "=" + value);
+                } else {
+                    arguments.add(name);
+                    addArgument(arguments, value);
+                }
             }
         }
         return arguments;
@@ -542,6 +553,24 @@ public final class DevManifest {
         List<String> roots = new ArrayList<>();
         for (String root : project.getTestCompileSourceRoots()) {
             if (!Path.of(root).toAbsolutePath().normalize().startsWith(build)) {
+                roots.add(root);
+            }
+        }
+        return roots;
+    }
+
+    /**
+     * The test compile source roots under the build directory, a generator's, without the one the annotation
+     * processors write to, an output of the embedded compilation, nor one holding it.
+     */
+    private static List<String> generatedTestSourceRoots(MavenProject project) {
+        Path build = Path.of(project.getBuild().getDirectory()).toAbsolutePath().normalize();
+        // where the embedded compilation of the tests writes what the processors generate, as below
+        Path processorOutput = build.resolve(GENERATED_TEST_SOURCES);
+        List<String> roots = new ArrayList<>();
+        for (String root : project.getTestCompileSourceRoots()) {
+            Path path = Path.of(root).toAbsolutePath().normalize();
+            if (path.startsWith(build) && !processorOutput.startsWith(path)) {
                 roots.add(root);
             }
         }

@@ -581,6 +581,15 @@ public class DevMojo extends AbstractTestResourcesMojo {
         return exit;
     }
 
+    /**
+     * The JVM arguments this goal adds, ahead of {@code jvmArguments}, which can override them.
+     *
+     * @return the arguments, none for {@code mn:dev}
+     */
+    protected List<String> goalJvmArguments() {
+        return List.of();
+    }
+
     private List<String> launchArguments(Path manifestFile) throws MojoExecutionException, DependencyResolutionException {
         List<ArtifactResult> launcherResults = dependencyResolutionService.artifactResultsFor(launcherArtifacts().stream(), true);
         List<File> launcher = DependencyResolutionService.toClasspathFiles(launcherResults);
@@ -606,6 +615,8 @@ public class DevMojo extends AbstractTestResourcesMojo {
             args.add("-agentlib:jdwp=transport=dt_socket,server=y,suspend=" + (debugSuspend ? "y" : "n") + ",address=" + debugHost + ":" + debugPort);
         }
         addTestResourcesArguments(args);
+        // before the user's arguments, which can override them
+        args.addAll(goalJvmArguments());
         args.addAll(translatedJvmArguments);
         mavenSession.getUserProperties().forEach((key, value) -> args.add("-D" + key + "=" + value));
         // JNA loads its library for the native macOS watch service, which the JVM warns about otherwise
