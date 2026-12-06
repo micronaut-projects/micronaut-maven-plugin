@@ -167,33 +167,48 @@ public final class OutputLock {
                 Files.createDirectories(parent);
             }
             BasicFileAttributes before = attributes(file);
-            FileChannel channel;
-            try {
-                channel = opener.open(file);
-            } catch (NoSuchFileException e) {
-                // its directory was deleted while it was opened
-                continue;
-            }
-            try {
-                BasicFileAttributes opened = attributes(file);
-                // a file this call created has no earlier identity to compare, so another pass opens it knowing one: it
-                // may already have been replaced, and then the channel holds a deleted file
-                if (opened != null && before != null && sameFile(before, opened)) {
-                    if (channel.tryLock() == null) {
-                        waiting.accept(file);
-                        channel.lock();
-                    }
-                    BasicFileAttributes current = attributes(file);
-                    if (current != null && sameFile(opened, current)) {
-                        return channel;
-                    }
+            FileChannel channel = open(file, opener);
+            // null when its directory was deleted while it was opened
+            if (channel != null) {
+                boolean locked;
+                try {
+                    locked = lockIfCurrent(file, channel, before, waiting);
+                } catch (IOException | RuntimeException e) {
+                    channel.close();
+                    throw e;
                 }
-            } catch (IOException | RuntimeException e) {
+                if (locked) {
+                    return channel;
+                }
                 channel.close();
-                throw e;
             }
-            channel.close();
         }
+    }
+
+    private static FileChannel open(Path file, Opener opener) throws IOException {
+        try {
+            return opener.open(file);
+        } catch (NoSuchFileException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Locks the channel when it holds the file the path names, before and after the lock is taken.
+     */
+    private static boolean lockIfCurrent(Path file, FileChannel channel, BasicFileAttributes before, Consumer<Path> waiting) throws IOException {
+        BasicFileAttributes opened = attributes(file);
+        // a file this call created has no earlier identity to compare, so another pass opens it knowing one: it may
+        // already have been replaced, and then the channel holds a deleted file
+        if (opened == null || before == null || !sameFile(before, opened)) {
+            return false;
+        }
+        if (channel.tryLock() == null) {
+            waiting.accept(file);
+            channel.lock();
+        }
+        BasicFileAttributes current = attributes(file);
+        return current != null && sameFile(opened, current);
     }
 
     private static BasicFileAttributes attributes(Path file) throws IOException {

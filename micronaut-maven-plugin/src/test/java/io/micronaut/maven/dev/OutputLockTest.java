@@ -7,10 +7,12 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.channels.FileChannel;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
@@ -20,7 +22,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -154,6 +158,7 @@ class OutputLockTest {
         Files.writeString(holder, """
             import java.nio.channels.FileChannel;
             import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
             import java.nio.file.Path;
             import java.nio.file.StandardOpenOption;
 
@@ -198,5 +203,85 @@ class OutputLockTest {
             process.destroyForcibly();
             process.waitFor(30, TimeUnit.SECONDS);
         }
+    }
+
+    @Test
+    void aFileWhoseDirectoryWasDeletedWhileItWasOpenedIsOpenedAgain() throws Exception {
+        Path file = directory.resolve("target/classes.micronaut-dev.lock");
+        AtomicInteger opens = new AtomicInteger();
+
+        try (FileChannel channel = OutputLock.lockCurrentFile(file, path -> { }, path -> {
+            if (opens.getAndIncrement() == 0) {
+                throw new NoSuchFileException(path.toString());
+            }
+            return FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        })) {
+            assertTrue(channel.isOpen());
+            // the failed open, the one that created the file, and the one that knew its identity
+            assertEquals(3, opens.get());
+        }
+    }
+
+    @Test
+    void aLockThatCannotBeTakenReleasesThoseTakenBeforeIt() throws Exception {
+        Path first = directory.resolve("a/classes.micronaut-dev.lock");
+        Path second = directory.resolve("b/classes.micronaut-dev.lock");
+        Files.createDirectories(second.getParent());
+        // this JVM holds the second file's lock through a channel of its own
+        try (FileChannel channel = FileChannel.open(second, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            channel.lock();
+            List<Path> both = List.of(second, first);
+
+            assertThrows(OverlappingFileLockException.class, () -> OutputLock.lock(both, message -> { }));
+        }
+
+        assertDoesNotThrow(() -> takeAtOnce(List.of(first, second)));
+    }
+
+    @Test
+    void aLockFileWhoseDirectoryCannotBeCreatedFailsNamingTheFiles() throws Exception {
+        Path first = directory.resolve("a/classes.micronaut-dev.lock");
+        Files.writeString(directory.resolve("target"), "a file, not a directory");
+        Path second = directory.resolve("target/classes.micronaut-dev.lock");
+        List<Path> both = List.of(first, second);
+
+        UncheckedIOException failure = assertThrows(UncheckedIOException.class, () -> OutputLock.lock(both, message -> { }));
+
+        assertTrue(failure.getMessage().startsWith("Cannot lock ["), failure.getMessage());
+        assertDoesNotThrow(() -> takeAtOnce(List.of(first)));
+    }
+
+    @Test
+    void aHolderInterruptedWhileItWaitsFailsAndKeepsTheInterrupt() throws Exception {
+        Path file = directory.resolve("target/classes.micronaut-dev.lock");
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicBoolean interrupted = new AtomicBoolean();
+        CountDownLatch waiting = new CountDownLatch(1);
+        Thread other;
+        try (OutputLock.Hold hold = OutputLock.lock(List.of(file), message -> { })) {
+            other = new Thread(() -> {
+                try {
+                    OutputLock.lock(List.of(file), message -> waiting.countDown()).close();
+                } catch (RuntimeException e) {
+                    failure.set(e);
+                }
+                interrupted.set(Thread.currentThread().isInterrupted());
+            });
+            other.start();
+            assertTrue(waiting.await(30, TimeUnit.SECONDS));
+            other.interrupt();
+            other.join(5000);
+        }
+
+        UncheckedIOException unchecked = assertInstanceOf(UncheckedIOException.class, failure.get());
+        assertEquals("Interrupted waiting for " + file.toAbsolutePath().normalize(), unchecked.getCause().getMessage());
+        assertTrue(interrupted.get());
+        assertDoesNotThrow(() -> takeAtOnce(List.of(file)));
+    }
+
+    private static void takeAtOnce(List<Path> files) {
+        OutputLock.lock(files, message -> {
+            throw new AssertionError(message);
+        }).close();
     }
 }
