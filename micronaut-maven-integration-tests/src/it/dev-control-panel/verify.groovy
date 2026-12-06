@@ -115,9 +115,12 @@ try {
         }
     }
 
-    // Maven is stopped as Ctrl+C would: the JVM running the goal, the deepest process with a child, the launcher, is
-    // signalled
-    ProcessHandle goal = ([maven] + maven.descendants().toList()).findAll { it.children().count() > 0 }.last()
+    // Maven is stopped as Ctrl+C would: the JVM running the goal is signalled, the process whose child, the launcher,
+    // has no child of its own; the wrapper script, when the JVM is not it, is the goal's parent
+    ProcessHandle goal = ([maven] + maven.descendants().toList()).find { process ->
+        process.children().anyMatch { child -> child.children().count() == 0 }
+    }
+    assert goal != null : "no goal process among " + processes.collect { it.pid() }
     goal.destroy()
     assert mvn.waitFor(60, TimeUnit.SECONDS) : "Maven did not stop"
     long stopped = System.nanoTime() + Duration.ofSeconds(30).toNanos()
