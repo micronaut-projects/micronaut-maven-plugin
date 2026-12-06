@@ -373,6 +373,38 @@ class DevMojoTest {
     }
 
     @Test
+    void aClassifiedJarOfTheRuntimeClasspathDoesNotStandForTheMainJarTheTestResourcesClientNeeds() throws Exception {
+        setField("runnableProject", app);
+        setField("testResourcesEnabled", true);
+        setField("testResourcesVersion", "3.0.0");
+        File clientTests = directory.resolve("client-tests.jar").toFile();
+        File coreTests = directory.resolve("core-tests.jar").toFile();
+        File core = directory.resolve("core.jar").toFile();
+        // the application has the client's and a module's tests JARs, and the module's main JAR
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(
+            dependency("io.micronaut.testresources:micronaut-test-resources-client:jar:tests:3.0.0", clientTests),
+            dependency("io.micronaut:micronaut-core:jar:tests:5.3.0", coreTests),
+            dependency("io.micronaut:micronaut-core:jar:5.3.0", core)
+        ));
+        File clientJar = directory.resolve("client.jar").toFile();
+        File resolvedCore = directory.resolve("resolved-core.jar").toFile();
+        File http = directory.resolve("http.jar").toFile();
+        DependencyResolutionService resolution = mock(DependencyResolutionService.class);
+        when(resolution.artifactResultsFor(any(), eq(true))).thenReturn(List.of(
+            result(new DefaultArtifact("io.micronaut.testresources:micronaut-test-resources-client:jar:3.0.0"), clientJar),
+            result(new DefaultArtifact("io.micronaut:micronaut-core:jar:5.2.0"), resolvedCore),
+            result(new DefaultArtifact("io.micronaut:micronaut-http:jar:5.2.0"), http)
+        ));
+        setField("dependencyResolutionService", resolution);
+
+        @SuppressWarnings("unchecked")
+        List<File> client = (List<File>) invoke("testResourcesClient");
+
+        // the client's main JAR is added, and of its modules only the one the application lacks
+        assertEquals(List.of(clientJar, http), client);
+    }
+
+    @Test
     void theLaunchArgumentsRunTheLauncherWithTheManifest() throws Exception {
         setField("runnableProject", app);
         File runtimeJar = directory.resolve("runtime.jar").toFile();
