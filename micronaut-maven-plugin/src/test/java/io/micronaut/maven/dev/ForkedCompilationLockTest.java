@@ -13,12 +13,14 @@ import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -27,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -66,7 +69,7 @@ class ForkedCompilationLockTest {
     }
 
     @Test
-    void theDefaultGoalOfTheProjectTheBuildStartedFromCountsWhenTheCommandLineNamesNone() throws Exception {
+    void theDefaultGoalOfTheProjectTheBuildStartedFromCountsWhenTheCommandLineNamesNone() {
         ExecutionListener original = mock(ExecutionListener.class);
         MavenProject app = project("app", true);
         app.getBuild().setDefaultGoal("clean mn:dev");
@@ -103,9 +106,7 @@ class ForkedCompilationLockTest {
         verify(original, never()).forkStarted(boundEvent);
         listener.forkSucceeded(event(session, dev));
         // nothing left held
-        OutputLock.lock(List.of(directory.resolve("app/target/classes.micronaut-dev.lock"), directory.resolve("app/target/test-classes.micronaut-dev.lock")), message -> {
-            throw new AssertionError("waited");
-        }).close();
+        assertDoesNotThrow(() -> takeAtOnce(directory.resolve("app/target/classes.micronaut-dev.lock"), directory.resolve("app/target/test-classes.micronaut-dev.lock")));
     }
 
     @Test
@@ -145,7 +146,7 @@ class ForkedCompilationLockTest {
     }
 
     @Test
-    void anotherPluginsForkLocksNothing() throws Exception {
+    void anotherPluginsForkLocksNothing() {
         MavenProject app = project("app", true);
         MavenSession session = session(List.of("mn:dev"), null, List.of(app));
         MojoExecution execution = execution("org.apache.maven.plugins", "maven-javadoc-plugin", "test");
@@ -154,14 +155,12 @@ class ForkedCompilationLockTest {
         listener.forkStarted(event(session, execution));
 
         // not held: taken at once
-        OutputLock.lock(List.of(directory.resolve("app/target/classes.micronaut-dev.lock")), message -> {
-            throw new AssertionError("waited");
-        }).close();
+        assertDoesNotThrow(() -> takeAtOnce(directory.resolve("app/target/classes.micronaut-dev.lock")));
         listener.sessionEnded(event(session, execution));
     }
 
     @Test
-    void theEndOfTheSessionReleasesAForkThatNeverEnded() throws Exception {
+    void theEndOfTheSessionReleasesAForkThatNeverEnded() {
         MavenProject app = project("app", true);
         MavenSession session = session(List.of("mn:dev"), null, List.of(app));
         MojoExecution execution = execution("io.micronaut.maven", "micronaut-maven-plugin", "dev");
@@ -170,7 +169,63 @@ class ForkedCompilationLockTest {
         listener.forkStarted(event(session, execution));
         listener.sessionEnded(event(session, null));
 
-        OutputLock.lock(List.of(directory.resolve("app/target/classes.micronaut-dev.lock")), message -> {
+        assertDoesNotThrow(() -> takeAtOnce(directory.resolve("app/target/classes.micronaut-dev.lock")));
+    }
+
+    @Test
+    void noGoalAndNoDefaultGoalMeanNoDevelopmentGoal() {
+        MavenSession none = session(null, null, List.of());
+        assertEquals(List.of(), ForkedCompilationLock.goals(none));
+
+        MavenProject app = project("app", true);
+        app.getBuild().setDefaultGoal("  ");
+        MavenSession blank = session(List.of(), null, List.of(app));
+        when(blank.getTopLevelProject()).thenReturn(app);
+        assertEquals(List.of(), ForkedCompilationLock.goals(blank));
+
+        assertFalse(ForkedCompilationLock.isDevelopmentExecution(null));
+        assertFalse(ForkedCompilationLock.isDevelopmentExecution(execution("io.micronaut.maven", "micronaut-maven-plugin", "run")));
+    }
+
+    @Test
+    void aForkStartedAgainReplacesItsHoldAndABuildOfNoProjectLocksNothing() {
+        MavenProject app = project("app", true);
+        MavenProject library = project("library", false);
+        MojoExecution execution = execution("io.micronaut.maven", "micronaut-maven-plugin", "dev");
+        ForkedCompilationLock.Listener listener = new ForkedCompilationLock.Listener(null);
+
+        listener.forkStarted(event(session(List.of("mn:dev"), null, List.of(app)), execution));
+        listener.forkStarted(event(session(List.of("mn:dev"), null, List.of(library)), execution));
+        // the first hold is released once the second is taken
+        assertDoesNotThrow(() -> takeAtOnce(directory.resolve("app/target/classes.micronaut-dev.lock")));
+        MavenSession session = session(List.of("mn:dev"), null, List.of(library));
+        listener.mojoStarted(event(session, null));
+        listener.mojoFailed(event(session, execution));
+        assertDoesNotThrow(() -> takeAtOnce(directory.resolve("library/target/classes.micronaut-dev.lock")));
+
+        MavenSession empty = session(List.of("mn:dev"), null, List.of());
+        listener.forkStarted(event(empty, execution));
+        listener.forkFailed(event(empty, execution));
+        assertDoesNotThrow(() -> takeAtOnce(directory.resolve("app/target/classes.micronaut-dev.lock")));
+    }
+
+    @Test
+    void everyEventReachesTheListenerOfTheBuild() throws Exception {
+        MavenSession session = session(List.of("mn:dev"), null, List.of());
+        ExecutionEvent event = event(session, execution("org.apache.maven.plugins", "maven-compiler-plugin", "compile"));
+        ExecutionListener original = mock(ExecutionListener.class);
+        ForkedCompilationLock.Listener listener = new ForkedCompilationLock.Listener(original);
+        ForkedCompilationLock.Listener alone = new ForkedCompilationLock.Listener(null);
+
+        for (Method method : ExecutionListener.class.getMethods()) {
+            method.invoke(listener, event);
+            method.invoke(alone, event);
+            method.invoke(verify(original, times(1)), event);
+        }
+    }
+
+    private static void takeAtOnce(Path... files) {
+        OutputLock.lock(List.of(files), message -> {
             throw new AssertionError("waited");
         }).close();
     }
