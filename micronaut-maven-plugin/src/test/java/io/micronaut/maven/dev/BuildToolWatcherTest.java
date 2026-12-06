@@ -8,8 +8,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -65,6 +67,49 @@ class BuildToolWatcherTest {
         }
         assertTrue(watcher.isStopped());
         assertFalse(compilations.tryAcquire(3, TimeUnit.SECONDS), "the pending compilation is cancelled");
+    }
+
+    @Test
+    void anInterruptOfTheClosingThreadWaitsForTheRunningCompilationAndIsRestored() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean finished = new AtomicBoolean();
+        BuildToolWatcher watcher = BuildToolWatcher.start(List.of(sources), QUIET_PERIOD_MILLIS, () -> {
+            started.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException _) {
+                Thread.currentThread().interrupt();
+            }
+            finished.set(true);
+        });
+        long deadline = System.nanoTime() + TIMEOUT_NANOS;
+        while (started.getCount() > 0 && System.nanoTime() < deadline) {
+            touch("Running.java");
+            started.await(QUIET_PERIOD_MILLIS * 3, TimeUnit.MILLISECONDS);
+        }
+        assertTrue(started.getCount() == 0, "a compilation runs");
+
+        AtomicBoolean finishedWhenClosed = new AtomicBoolean();
+        AtomicBoolean interruptRestored = new AtomicBoolean();
+        Thread closing = new Thread(() -> {
+            watcher.close();
+            finishedWhenClosed.set(finished.get());
+            interruptRestored.set(Thread.currentThread().isInterrupted());
+        });
+        closing.start();
+        // the closing thread waits for the compilation, and an interrupt does not end that wait
+        Thread.sleep(QUIET_PERIOD_MILLIS);
+        closing.interrupt();
+        Thread.sleep(QUIET_PERIOD_MILLIS);
+        assertTrue(closing.isAlive(), "close() still waits for the running compilation");
+        release.countDown();
+        closing.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT_NANOS));
+
+        assertFalse(closing.isAlive());
+        assertTrue(finishedWhenClosed.get(), "close() returned after the compilation finished");
+        assertTrue(interruptRestored.get(), "the interrupt is restored once the work stopped");
+        assertTrue(watcher.isStopped());
     }
 
     @Test
