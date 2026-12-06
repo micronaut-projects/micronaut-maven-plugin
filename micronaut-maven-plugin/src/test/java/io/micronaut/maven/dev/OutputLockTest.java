@@ -21,7 +21,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,15 +73,20 @@ class OutputLockTest {
         OutputLock.Hold hold = OutputLock.lock(List.of(file), message -> { });
         assertTrue(Files.isRegularFile(file));
         AtomicReference<String> told = new AtomicReference<>();
+        CountDownLatch waiting = new CountDownLatch(1);
         CountDownLatch locked = new CountDownLatch(1);
         Thread other = new Thread(() -> {
-            try (OutputLock.Hold second = OutputLock.lock(List.of(file), told::set)) {
+            try (OutputLock.Hold second = OutputLock.lock(List.of(file), message -> {
+                told.set(message);
+                waiting.countDown();
+            })) {
                 locked.countDown();
             }
         });
         other.start();
 
-        assertFalse(locked.await(200, TimeUnit.MILLISECONDS));
+        assertTrue(waiting.await(30, TimeUnit.SECONDS));
+        assertEquals(1, locked.getCount());
         hold.close();
         // closed once: a second close releases nothing the other holder took
         hold.close();
@@ -118,17 +122,18 @@ class OutputLockTest {
         Process process = new ProcessBuilder(java, holder.toString(), file.toString()).redirectErrorStream(true).start();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             assertEquals("locked", reader.readLine());
-            AtomicBoolean waited = new AtomicBoolean();
+            CountDownLatch waiting = new CountDownLatch(1);
             CountDownLatch locked = new CountDownLatch(1);
             Thread compilation = new Thread(() -> {
-                try (OutputLock.Hold hold = OutputLock.lock(List.of(file), message -> waited.set(true))) {
+                try (OutputLock.Hold hold = OutputLock.lock(List.of(file), message -> waiting.countDown())) {
                     locked.countDown();
                 }
             });
             compilation.start();
 
-            assertFalse(locked.await(300, TimeUnit.MILLISECONDS));
-            assertTrue(waited.get());
+            // told it waits, and not locked while the other process holds the file
+            assertTrue(waiting.await(30, TimeUnit.SECONDS));
+            assertEquals(1, locked.getCount());
             try (OutputStream in = process.getOutputStream()) {
                 in.write('\n');
             }
@@ -169,11 +174,11 @@ class OutputLockTest {
         Process process = new ProcessBuilder(java, holder.toString(), file.toString()).redirectErrorStream(true).start();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             assertEquals("locked", reader.readLine());
-            AtomicBoolean waited = new AtomicBoolean();
+            CountDownLatch waiting = new CountDownLatch(1);
             AtomicBoolean present = new AtomicBoolean();
             CountDownLatch locked = new CountDownLatch(1);
             Thread compilation = new Thread(() -> {
-                try (OutputLock.Hold hold = OutputLock.lock(List.of(file), message -> waited.set(true))) {
+                try (OutputLock.Hold hold = OutputLock.lock(List.of(file), message -> waiting.countDown())) {
                     // the path names the file locked, which is what another process would lock
                     present.set(Files.isRegularFile(file));
                     locked.countDown();
@@ -181,8 +186,8 @@ class OutputLockTest {
             });
             compilation.start();
 
-            assertFalse(locked.await(300, TimeUnit.MILLISECONDS));
-            assertTrue(waited.get());
+            assertTrue(waiting.await(30, TimeUnit.SECONDS));
+            assertEquals(1, locked.getCount());
             try (OutputStream in = process.getOutputStream()) {
                 in.write('\n');
             }
