@@ -970,11 +970,17 @@ public class DevMojo extends AbstractTestResourcesMojo {
         try {
             MavenProject root = executionRoot();
             InvocationResult result;
-            // the launcher of mn:test or mn:dev running beside this goal compiles into the same output: never at once
-            try (OutputLock.Hold hold = OutputLock.lock(OutputLock.files(runnableProject, compilesTests()), getLog()::info)) {
-                // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
-                // application runs with, rather than its checkout, whose API may differ
-                result = executorService.invokeGoals(root, reactorDependencies(), buildToolGoal());
+            // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
+            // application runs with, rather than its checkout, whose API may differ
+            List<MavenProject> projects = reactorDependencies();
+            // the launcher of mn:test or mn:dev running beside this goal compiles into the same outputs, and another
+            // goal's compilation of the same projects too: never at once, the outputs of every project compiled locked
+            List<Path> lockFiles = new ArrayList<>();
+            for (MavenProject project : projects) {
+                lockFiles.addAll(OutputLock.files(project, compilesTests()));
+            }
+            try (OutputLock.Hold hold = OutputLock.lock(lockFiles, getLog()::info)) {
+                result = executorService.invokeGoals(root, projects, buildToolGoal());
             }
             compiled = result.getExitCode() == 0 && result.getExecutionException() == null;
             if (!compiled) {

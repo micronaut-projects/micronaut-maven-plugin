@@ -56,6 +56,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -605,6 +606,37 @@ class DevMojoTest {
         assertFalse(other.get().isAlive());
         assertTrue(waited.get());
         assertTrue(Files.isRegularFile(directory.resolve("micronaut-dev/reload")));
+    }
+
+    @Test
+    void theCompilationLocksTheOutputOfEveryProjectItCompiles() throws Exception {
+        setField("runnableProject", app);
+        when(mavenSession.getTopLevelProject()).thenReturn(app);
+        MavenProject lib = project(directory.resolve("lib"), "lib", false);
+        app.setArtifacts(new java.util.LinkedHashSet<>(List.of(
+            new org.apache.maven.artifact.DefaultArtifact("example", "lib", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar")))));
+        when(mavenSession.getProjects()).thenReturn(List.of(lib, app));
+        InvocationResult result = mock(InvocationResult.class);
+        when(result.getExitCode()).thenReturn(0);
+        Path libLock = directory.resolve("lib/target/classes.micronaut-dev.lock");
+        AtomicBoolean libHeld = new AtomicBoolean();
+        when(executorService.invokeGoals(app, List.of(lib, app), "compile")).thenAnswer(invocation -> {
+            // another goal's compilation of the library, here a thread of this JVM, waits for this one
+            CountDownLatch waiting = new CountDownLatch(1);
+            Thread thread = new Thread(() -> OutputLock.lock(List.of(libLock), message -> waiting.countDown()).close());
+            thread.setDaemon(true);
+            thread.start();
+            libHeld.set(waiting.await(30, java.util.concurrent.TimeUnit.SECONDS));
+            return result;
+        });
+
+        invoke("compileAndTouch", new Class<?>[] {Path.class}, directory.resolve("micronaut-dev/reload"));
+
+        assertTrue(libHeld.get(), "the library's output was locked during the compilation");
+        // released once it ended
+        OutputLock.lock(List.of(libLock, directory.resolve("app/target/classes.micronaut-dev.lock")), message -> {
+            throw new AssertionError("waited");
+        }).close();
     }
 
     @Test
