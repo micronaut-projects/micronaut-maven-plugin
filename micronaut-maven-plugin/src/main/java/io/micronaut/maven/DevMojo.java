@@ -739,7 +739,9 @@ public class DevMojo extends AbstractTestResourcesMojo {
         boolean compiled;
         try {
             MavenProject root = executionRoot();
-            InvocationResult result = executorService.invokeGoals(root, runnableProject, buildToolGoal());
+            // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
+            // application runs with, rather than its checkout, whose API may differ
+            InvocationResult result = executorService.invokeGoals(root, reactorDependencies(), buildToolGoal());
             compiled = result.getExitCode() == 0 && result.getExecutionException() == null;
             if (!compiled) {
                 getLog().warn("The compilation failed: the running application keeps the previous classes");
@@ -792,19 +794,41 @@ public class DevMojo extends AbstractTestResourcesMojo {
             .anyMatch(artifact -> isProjectArtifact(mavenProject, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
     }
 
-    private static boolean isProjectArtifact(MavenProject project, String groupId, String artifactId, String baseVersion) {
+    /**
+     * Whether an artifact is a project's, at the version the project builds.
+     *
+     * @param project the project
+     * @param groupId the artifact's group
+     * @param artifactId the artifact's id
+     * @param baseVersion the artifact's base version
+     * @return whether the artifact is the project's
+     */
+    protected static boolean isProjectArtifact(MavenProject project, String groupId, String artifactId, String baseVersion) {
         return project.getGroupId().equals(groupId) && project.getArtifactId().equals(artifactId) && project.getVersion().equals(baseVersion);
     }
 
     /**
-     * Resolved dependencies without the reloadable projects, whose outputs the launcher reads from the reloadable
-     * tier.
+     * Resolved dependencies without the main artifacts of the reloadable projects, whose outputs the launcher reads
+     * from the reloadable tier. An artifact with a classifier, such as a test-jar, stays unless the manifest supplies
+     * its output too.
      */
-    private static List<Dependency> withoutReloadable(List<Dependency> dependencies, List<MavenProject> reloadable) {
+    private List<Dependency> withoutReloadable(List<Dependency> dependencies, List<MavenProject> reloadable) {
         return dependencies.stream()
-            .filter(dependency -> reloadable.stream().noneMatch(project -> isProjectArtifact(project,
-                dependency.getArtifact().getGroupId(), dependency.getArtifact().getArtifactId(), dependency.getArtifact().getBaseVersion())))
+            .filter(dependency -> !isSuppliedOutput(dependency.getArtifact(), reloadable))
             .toList();
+    }
+
+    /**
+     * Whether the manifest supplies the output an artifact of the classpath holds: the main artifact of a reloadable
+     * project.
+     *
+     * @param artifact the artifact
+     * @param reloadable the reloadable projects
+     * @return whether the classpath leaves the artifact out
+     */
+    protected boolean isSuppliedOutput(org.eclipse.aether.artifact.Artifact artifact, List<MavenProject> reloadable) {
+        return (artifact.getClassifier() == null || artifact.getClassifier().isEmpty())
+            && reloadable.stream().anyMatch(project -> isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
     }
 
     /**
