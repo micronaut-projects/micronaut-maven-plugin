@@ -727,7 +727,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
             return controlPanelClasspath;
         }
         Set<String> present = runtimeModuleKeys();
-        ControlPanel.Additions additions = new ControlPanel.Additions(present);
+        ControlPanel.Additions additions = new ControlPanel.Additions(runtimeArtifactKeys());
         if (controlPanelEnabled() && platformSupportsControlPanel()) {
             for (String module : ControlPanel.modules(present)) {
                 addControlPanelModule(module, additions);
@@ -747,13 +747,28 @@ public class DevMojo extends AbstractTestResourcesMojo {
     }
 
     /**
-     * @return the {@code group:artifact} keys of the runtime classpath
+     * @return the {@code group:artifact} keys of the main artifacts of the runtime classpath, the modules it holds: a
+     * {@code tests} JAR alone does not hold its module
      */
     private Set<String> runtimeModuleKeys() {
         Set<String> keys = new LinkedHashSet<>();
         for (Dependency dependency : runtimeDependencies()) {
             org.eclipse.aether.artifact.Artifact artifact = dependency.getArtifact();
-            keys.add(artifact.getGroupId() + ":" + artifact.getArtifactId());
+            if (artifact.getClassifier() == null || artifact.getClassifier().isEmpty()) {
+                keys.add(artifact.getGroupId() + ":" + artifact.getArtifactId());
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * @return the {@link ControlPanel#artifactKey(org.eclipse.aether.artifact.Artifact) keys} of the artifacts of the
+     * runtime classpath, which Control Panel does not add again
+     */
+    private Set<String> runtimeArtifactKeys() {
+        Set<String> keys = new LinkedHashSet<>();
+        for (Dependency dependency : runtimeDependencies()) {
+            keys.add(ControlPanel.artifactKey(dependency.getArtifact()));
         }
         return keys;
     }
