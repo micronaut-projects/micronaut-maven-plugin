@@ -130,27 +130,30 @@ public final class BuildToolWatcher implements AutoCloseable {
             // the watch stops with its thread
         }
         // a running compilation finishes, however long it takes, so that it leaves no partial build output: the
-        // pending one is cancelled. An interrupt of the closing thread does not cut the wait short: it is restored
-        // once the work has stopped
+        // pending one is cancelled. An interrupt of the closing thread does not cut the wait short: the flag is
+        // restored when it is caught, cleared, so that the next wait blocks, before each wait, and restored once the
+        // work has stopped
         scheduler.shutdown();
         boolean interrupted = false;
         boolean terminated = false;
         while (!terminated) {
+            interrupted |= Thread.interrupted();
             try {
                 terminated = scheduler.awaitTermination(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            } catch (InterruptedException _) {
-                interrupted = true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(STOP_TIMEOUT_SECONDS);
         while (thread.isAlive() && System.nanoTime() < deadline) {
+            interrupted |= Thread.interrupted();
             try {
                 thread.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
-            } catch (InterruptedException _) {
-                interrupted = true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
-        if (interrupted) {
+        if (interrupted || Thread.interrupted()) {
             Thread.currentThread().interrupt();
         }
     }
