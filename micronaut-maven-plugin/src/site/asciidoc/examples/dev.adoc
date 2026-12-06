@@ -197,8 +197,9 @@ or in the build:
 With link:test-resources.html[Micronaut Test Resources] enabled, `mn:dev` and `mn:test` start the Test Resources
 service before the launch, or connect to a shared one, as `mn:run` and `mvn test` do, and pass its connection settings
 to the launcher's JVM as system properties. The service stays up for the whole session, through every reload and test
-run, and is stopped when the goal ends, unless it is shared or was started with `mn:start-testresources-service`. When
-the application does not declare `micronaut-test-resources-client`, the goals add it to the launch classpath, at the
+run. When the goal ends, a service the goal started is stopped; a shared one is stopped once no other module of the same
+build uses it. A service started with `mn:start-testresources-service` is kept alive: other goals and builds reuse it
+until `mn:stop-testresources-service` stops it. When the application does not declare `micronaut-test-resources-client`, the goals add it to the launch classpath, at the
 version of the service. In a reactor, `micronaut.test.resources.enabled` and the other properties are read from the
 application the goal runs, so an application can enable Test Resources on its own.
 

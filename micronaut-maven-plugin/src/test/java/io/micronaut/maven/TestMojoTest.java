@@ -158,6 +158,33 @@ class TestMojoTest {
     }
 
     @Test
+    void theTestsRunWithAssertionsEnabledUnlessTurnedOff() throws Exception {
+        TestMojo mojo = new TestMojo(mock(MavenSession.class), mock(ToolchainManager.class), mock(CompilerService.class),
+            mock(ExecutorService.class), mock(RepositorySystem.class), mock(ComponentConfigurator.class));
+
+        assertEquals(List.of("-ea"), mojo.goalJvmArguments());
+
+        setField(mojo, "enableAssertions", false);
+        assertEquals(List.of(), mojo.goalJvmArguments());
+    }
+
+    @Test
+    void withoutAJUnitPlatformTheLauncherFallsBackToTheVersionTheBuildWrote() throws Exception {
+        TestMojo mojo = new TestMojo(mock(MavenSession.class), mock(ToolchainManager.class), mock(CompilerService.class),
+            mock(ExecutorService.class), mock(RepositorySystem.class), mock(ComponentConfigurator.class));
+        setField(mojo, "runner", "junit-platform");
+        setField(mojo, "runnableProject", new MavenProject());
+
+        Artifact launcher = mojo.launcherArtifacts().stream()
+            .filter(artifact -> "junit-platform-launcher".equals(artifact.getArtifactId()))
+            .findFirst()
+            .orElseThrow();
+
+        assertEquals(TestMojo.DEFAULT_JUNIT_PLATFORM_VERSION, launcher.getVersion());
+        assertTrue(launcher.getVersion().matches("\\d+(\\.\\d+)+.*"), "the resource was filtered: " + launcher.getVersion());
+    }
+
+    @Test
     void aSettingOfThisGoalResolvedOnlyInTheReactorRootDoesNotRemain() throws Exception {
         MavenProject app = new MavenProject();
         app.setFile(new File("app/pom.xml").getAbsoluteFile());
