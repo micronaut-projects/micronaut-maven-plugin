@@ -13,35 +13,16 @@ assert log.text.contains("BUILD SUCCESS")
 
 File mvnw = new File(base, '../../../mvnw').canonicalFile
 assert mvnw.exists()
+// mn:dev resolves into a repository of its own, which falls back to the tests' repository for the plugin under test;
+// everything else, Micronaut Core 5.3 with micronaut-dev included, comes from the repositories the user's settings name,
+// their mirrors and proxies included
 String testsRepo = new File(base, '../../../target/local-repo').canonicalPath
-// mn:dev resolves into a repository of its own: the plugin under test from the tests' repository, and everything else,
-// Micronaut Core 5.3 with micronaut-dev included, from Maven Central, which the super POM declares
 String localRepo = new File(base, 'target/dev-reload-reactor-repo').path
-File settings = new File(base, 'target/dev-reload-reactor-settings.xml')
-settings.parentFile.mkdirs()
-def repository = { String id, File directory ->
-    """        <repository>
-          <id>$id</id>
-          <url>${directory.toURI()}</url>
-          <releases><enabled>true</enabled><checksumPolicy>ignore</checksumPolicy></releases>
-          <snapshots><enabled>true</enabled><checksumPolicy>ignore</checksumPolicy></snapshots>
-        </repository>"""
+// every process a Maven run started, as soon as it is seen: one that outlived its parent is no longer a descendant
+Map<Process, Set<ProcessHandle>> seen = [:]
+def track = { Process mvn ->
+    seen.computeIfAbsent(mvn) { new LinkedHashSet<>([mvn.toHandle()]) }.addAll(mvn.toHandle().descendants().toList())
 }
-settings.text = """<settings>
-  <profiles>
-    <profile>
-      <id>dev-reload-reactor</id>
-      <repositories>
-${repository('tests', new File(testsRepo))}
-      </repositories>
-      <pluginRepositories>
-${repository('tests', new File(testsRepo)).replace('repository>', 'pluginRepository>')}
-      </pluginRepositories>
-    </profile>
-  </profiles>
-  <activeProfiles><activeProfile>dev-reload-reactor</activeProfile></activeProfiles>
-</settings>
-"""
 
 int port = new ServerSocket(0).withCloseable { it.localPort }
 HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()
@@ -68,7 +49,7 @@ def write = { String greeting ->
 }
 
 def maven = { File output, String... goals ->
-    List<String> command = [mvnw.path, '-ntp', '-B', "-Dmaven.repo.local=$localRepo".toString(), '-s', settings.path]
+    List<String> command = [mvnw.path, '-ntp', '-B', "-Dmaven.repo.local=$localRepo".toString(), "-Dmaven.repo.local.tail=$testsRepo".toString()]
     command.addAll(goals)
     new ProcessBuilder(command).directory(base).redirectErrorStream(true).redirectOutput(output).start()
 }
@@ -79,6 +60,7 @@ def session = { File output ->
         long deadline = System.nanoTime() + timeout.toNanos()
         String last = null
         while (System.nanoTime() < deadline) {
+            track(mvn)
             assert mvn.alive : "mn:dev ended before /hello answered:\n" + output.text
             last = get('/hello')
             if (last == expected) {
@@ -126,7 +108,8 @@ def packaged = { String expected ->
 
 Duration reload = Duration.ofSeconds(60)
 def stopAll = { Process mvn ->
-    List<ProcessHandle> processes = [mvn.toHandle()] + mvn.toHandle().descendants().toList()
+    track(mvn)
+    List<ProcessHandle> processes = seen[mvn].toList()
     processes.reverse().each { it.destroyForcibly() }
     processes.each { it.onExit().get(30, TimeUnit.SECONDS) }
 }
@@ -147,6 +130,7 @@ for (boolean kill : [false, true]) {
         if (kill) {
             stopAll(mvn)
         } else {
+            track(mvn)
             mvn.toHandle().destroy()
             mvn.waitFor(60, TimeUnit.SECONDS)
             stopAll(mvn)
