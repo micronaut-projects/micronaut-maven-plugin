@@ -27,6 +27,7 @@ import io.micronaut.maven.testresources.AbstractTestResourcesMojo;
 import io.micronaut.testresources.buildtools.ServerSettings;
 import io.micronaut.testresources.buildtools.ServerUtils;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.execution.ProjectDependencyGraph;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
@@ -939,7 +940,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
      */
     private BuildToolWatcher watchAndCompile(Path trigger) throws IOException {
         List<Path> paths = new ArrayList<>();
-        for (MavenProject project : reactorDependencies()) {
+        for (MavenProject project : compiledProjects()) {
             // the roots as configured, a build-helper or a custom resource directory included
             for (String root : watchedRoots(project)) {
                 Path directory = Path.of(root);
@@ -993,9 +994,9 @@ public class DevMojo extends AbstractTestResourcesMojo {
         try {
             MavenProject root = executionRoot();
             InvocationResult result;
-            // the projects the launcher reloads, as the build selected them: one it left out stays the JAR the
-            // application runs with, rather than its checkout, whose API may differ
-            List<MavenProject> projects = reactorDependencies();
+            // the projects the application is built from, as the build selected them: one it left out stays the JAR
+            // the application runs with, rather than its checkout, whose API may differ
+            List<MavenProject> projects = compiledProjects();
             // the launcher of mn:test or mn:dev running beside this goal compiles into the same outputs, and another
             // goal's compilation of the same projects too: never at once, the outputs of every project compiled locked
             List<Path> lockFiles = new ArrayList<>();
@@ -1035,6 +1036,23 @@ public class DevMojo extends AbstractTestResourcesMojo {
             .filter(MavenProject::isExecutionRoot)
             .findFirst()
             .orElseGet(mavenSession::getTopLevelProject);
+    }
+
+    /**
+     * The projects a change compiles and the watcher watches: the reloadable ones, and the projects of the session the
+     * runnable project is built after, transitively, as the reactor's dependency graph has them. A module that only a
+     * dependency's {@code provided} scope needs is not among the application's artifacts, yet the compilation of that
+     * dependency needs it: without {@code -am}, a module the invocation does not name is resolved from the repository,
+     * where it may not be installed.
+     *
+     * @return the projects, in the order of the session
+     */
+    private List<MavenProject> compiledProjects() {
+        ProjectDependencyGraph graph = mavenSession.getProjectDependencyGraph();
+        Set<MavenProject> upstream = graph == null ? Set.of() : new HashSet<>(graph.getUpstreamProjects(runnableProject, true));
+        return mavenSession.getProjects().stream()
+            .filter(project -> upstream.contains(project) || isDependencyOfRunnableProject(project))
+            .toList();
     }
 
     /**
