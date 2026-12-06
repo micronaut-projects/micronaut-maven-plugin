@@ -423,8 +423,9 @@ public class RunMojo extends AbstractTestResourcesMojo {
      * goal was invoked on, the reactor root when {@code mn:run} runs from an aggregator that does not declare the
      * plugin, so a property-backed parameter, such as {@code micronaut.test.resources.enabled}, and the plugin's
      * configuration, such as {@code testResourcesDependencies}, came from the root. Here the application's
-     * plugin-level {@code micronaut-maven-plugin} configuration, with its {@code default-cli} execution's merged over
-     * it, restricted to this goal's parameters and merged over the goal's defaults and property expressions, is applied
+     * configuration of the execution selected on the command line, {@code default-cli} unless one is named, or else
+     * its plugin-level configuration, restricted to this goal's parameters and merged over the goal's defaults and
+     * property expressions, is applied
      * with Maven's configurator and evaluated against the application, as Maven would have done had the goal run on it.
      */
     private void applyRunnableProjectConfiguration() {
@@ -432,7 +433,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
             return;
         }
         MojoDescriptor descriptor = mojoExecution.getMojoDescriptor();
-        Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(runnableProjectConfiguration(runnableProject, descriptor),
+        Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(runnableProjectConfiguration(runnableProject, descriptor, mojoExecution.getExecutionId()),
             defaultConfiguration(descriptor));
         resetParameters(descriptor);
         MavenSession runnableSession = mavenSession.clone();
@@ -523,23 +524,29 @@ public class RunMojo extends AbstractTestResourcesMojo {
     }
 
     /**
-     * The configuration of this goal the project declares: its plugin-level {@code micronaut-maven-plugin}
-     * configuration, with the {@code default-cli} execution's merged over it, restricted to the goal's parameters.
+     * The configuration of this goal the project declares: that of the execution selected on the command line, such
+     * as {@code dev} for {@code mn:run@dev}, {@code default-cli} unless one is named, which the effective model holds
+     * with the plugin-level configuration merged in already; else the plugin-level configuration. It is restricted to
+     * the goal's parameters.
      *
      * @param project the project
      * @param descriptor the goal's descriptor
+     * @param executionId the id of the selected execution; {@code default-cli} when null
      * @return the configuration, empty when the project declares none
      */
-    static Xpp3Dom runnableProjectConfiguration(MavenProject project, MojoDescriptor descriptor) {
+    static Xpp3Dom runnableProjectConfiguration(MavenProject project, MojoDescriptor descriptor, String executionId) {
         Xpp3Dom own = new Xpp3Dom(CONFIGURATION);
         Plugin plugin = project.getPlugin(THIS_PLUGIN);
         if (plugin == null) {
             return own;
         }
-        Xpp3Dom effective = plugin.getConfiguration() instanceof Xpp3Dom dom ? new Xpp3Dom(dom) : null;
+        String selected = executionId == null ? DEFAULT_CLI_EXECUTION : executionId;
+        Xpp3Dom effective = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;
         for (PluginExecution execution : plugin.getExecutions()) {
-            if (DEFAULT_CLI_EXECUTION.equals(execution.getId()) && execution.getConfiguration() instanceof Xpp3Dom executionDom) {
-                effective = effective == null ? new Xpp3Dom(executionDom) : Xpp3Dom.mergeXpp3Dom(new Xpp3Dom(executionDom), effective);
+            if (selected.equals(execution.getId()) && execution.getConfiguration() instanceof Xpp3Dom executionDom) {
+                // Maven merged the plugin-level configuration into it, a list it appends to included: merging it again
+                // would repeat the plugin-level entries
+                effective = executionDom;
             }
         }
         if (effective != null) {

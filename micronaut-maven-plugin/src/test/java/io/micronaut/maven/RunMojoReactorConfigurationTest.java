@@ -142,13 +142,73 @@ class RunMojoReactorConfigurationTest {
         executionConfiguration.addChild(value("testResourcesEnabled", "true"));
         MavenProject app = project("app", Map.of());
         app.getBuild().addPlugin(thisPlugin(pluginConfiguration, executionConfiguration));
+        effective(app);
 
-        Xpp3Dom configuration = RunMojo.runnableProjectConfiguration(app, descriptor());
+        Xpp3Dom configuration = RunMojo.runnableProjectConfiguration(app, descriptor(), null);
 
         assertEquals("true", configuration.getChild("testResourcesEnabled").getValue());
         assertEquals("true", configuration.getChild("shared").getValue());
         // appArguments is not a parameter of the descriptor here: another goal's setting
         assertNull(configuration.getChild("appArguments"));
+    }
+
+    @Test
+    void theExecutionNamedOnTheCommandLineIsTheOneApplied() {
+        Xpp3Dom pluginConfiguration = new Xpp3Dom("configuration");
+        pluginConfiguration.addChild(value("shared", "true"));
+        MavenProject app = project("app", Map.of());
+        Plugin plugin = thisPlugin(pluginConfiguration, configuration(value("testResourcesEnabled", "false")));
+        var dev = new PluginExecution();
+        dev.setId("dev");
+        dev.setConfiguration(configuration(value("testResourcesEnabled", "true")));
+        plugin.addExecution(dev);
+        app.getBuild().addPlugin(plugin);
+        effective(app);
+
+        Xpp3Dom configuration = RunMojo.runnableProjectConfiguration(app, descriptor(), "dev");
+
+        assertEquals("true", configuration.getChild("testResourcesEnabled").getValue(), "mn:run@dev applies the dev execution, not default-cli");
+        assertEquals("true", configuration.getChild("shared").getValue());
+        // an execution the project does not declare: the plugin-level configuration
+        assertNull(RunMojo.runnableProjectConfiguration(app, descriptor(), "other").getChild("testResourcesEnabled"));
+    }
+
+    @Test
+    void aListTheExecutionAppendsToHoldsThePluginLevelEntriesOnce() {
+        Xpp3Dom pluginConfiguration = configuration(dependencies("plugin-level"));
+        Xpp3Dom appended = dependencies("execution");
+        appended.setAttribute("combine.children", "append");
+        MavenProject app = project("app", Map.of());
+        app.getBuild().addPlugin(thisPlugin(pluginConfiguration, configuration(appended)));
+        effective(app);
+
+        Xpp3Dom configuration = RunMojo.runnableProjectConfiguration(app, descriptor(), null);
+
+        List<String> artifactIds = java.util.Arrays.stream(configuration.getChild("testResourcesDependencies").getChildren())
+            .map(dependency -> dependency.getChild("artifactId").getValue())
+            .toList();
+        assertEquals(List.of("plugin-level", "execution"), artifactIds);
+    }
+
+    /**
+     * Expands the plugin-level configuration into the executions, as Maven's model builder does for the effective model.
+     */
+    private static void effective(MavenProject project) {
+        new org.apache.maven.model.plugin.DefaultPluginConfigurationExpander()
+            .expandPluginConfiguration(project.getModel(), new org.apache.maven.model.building.DefaultModelBuildingRequest(),
+                new org.apache.maven.model.building.ModelProblemCollector() {
+                    @Override
+                    public void add(org.apache.maven.model.building.ModelProblemCollectorRequest request) {
+                    }
+                });
+    }
+
+    private static Xpp3Dom configuration(Xpp3Dom... children) {
+        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        for (Xpp3Dom child : children) {
+            configuration.addChild(child);
+        }
+        return configuration;
     }
 
     private RunMojo mojo(MavenProject root, MavenProject app, Properties userProperties) throws Exception {

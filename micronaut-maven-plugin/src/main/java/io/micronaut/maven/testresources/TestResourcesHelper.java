@@ -187,6 +187,9 @@ public class TestResourcesHelper {
         if (!enabled) {
             return;
         }
+        if (testResourcesVersion == null || testResourcesVersion.isBlank()) {
+            throw new MojoExecutionException("Test Resources is enabled, but its version is not set: set the micronaut.test.resources.version property, which the Micronaut BOM normally provides");
+        }
         try {
             doStart();
         } catch (Exception e) {
