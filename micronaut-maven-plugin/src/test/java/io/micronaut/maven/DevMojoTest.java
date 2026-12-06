@@ -67,6 +67,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -477,6 +478,13 @@ class DevMojoTest {
         @SuppressWarnings("unchecked")
         List<MavenProject> selected = (List<MavenProject>) invoke("reactorDependencies");
         assertEquals(List.of(app, lib, other), selected);
+
+        // the manifest supplies the main outputs of lib and other, not lib's test-jar, which stays on the classpath
+        File libTestsJar = directory.resolve("lib-1.0-tests.jar").toFile();
+        @SuppressWarnings("unchecked")
+        List<Dependency> compile = (List<Dependency>) invoke("withoutReloadable", new Class<?>[] {List.class, List.class},
+            List.of(dependency("example:lib:1.0", libJar), dependency("example:lib:jar:tests:1.0", libTestsJar), dependency("example:other:1.0", otherJar)), selected);
+        assertEquals(List.of(libTestsJar), DevMojo.files(compile));
     }
 
     @Test
@@ -499,7 +507,8 @@ class DevMojoTest {
         when(mavenSession.getTopLevelProject()).thenReturn(app);
         InvocationResult result = mock(InvocationResult.class);
         when(result.getExitCode()).thenReturn(0);
-        when(executorService.invokeGoals(app, app, "compile")).thenReturn(result);
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
+        when(executorService.invokeGoals(app, List.of(app), "compile")).thenReturn(result);
         Path trigger = directory.resolve("micronaut-dev/reload");
 
         invoke("compileAndTouch", new Class<?>[] {Path.class}, trigger);
@@ -514,16 +523,23 @@ class DevMojoTest {
         setField("runnableProject", app);
         // the first of what -pl selected, when the execution root is not among them
         when(mavenSession.getTopLevelProject()).thenReturn(app);
-        when(mavenSession.getAllProjects()).thenReturn(List.of(root, app));
-        when(mavenSession.getProjects()).thenReturn(List.of(root, app));
+        // the build selected lib, which the application depends on, and not other: other is not compiled, it stays
+        // the JAR the application resolved
+        MavenProject lib = project(directory.resolve("lib"), "lib", false);
+        MavenProject other = project(directory.resolve("other"), "other", false);
+        app.setArtifacts(new java.util.LinkedHashSet<>(List.of(
+            new org.apache.maven.artifact.DefaultArtifact("example", "lib", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar")),
+            new org.apache.maven.artifact.DefaultArtifact("example", "other", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar")))));
+        when(mavenSession.getAllProjects()).thenReturn(List.of(root, lib, other, app));
+        when(mavenSession.getProjects()).thenReturn(List.of(root, lib, app));
         InvocationResult result = mock(InvocationResult.class);
         when(result.getExitCode()).thenReturn(0);
-        when(executorService.invokeGoals(root, app, "compile")).thenReturn(result);
+        when(executorService.invokeGoals(root, List.of(lib, app), "compile")).thenReturn(result);
         Path trigger = directory.resolve("micronaut-dev/reload");
 
         invoke("compileAndTouch", new Class<?>[] {Path.class}, trigger);
 
-        verify(executorService).invokeGoals(root, app, "compile");
+        verify(executorService).invokeGoals(root, List.of(lib, app), "compile");
         assertTrue(Files.isRegularFile(trigger));
     }
 
@@ -533,12 +549,13 @@ class DevMojoTest {
         when(mavenSession.getTopLevelProject()).thenReturn(app);
         InvocationResult result = mock(InvocationResult.class);
         when(result.getExitCode()).thenReturn(1);
-        when(executorService.invokeGoals(app, app, "compile")).thenReturn(result);
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
+        when(executorService.invokeGoals(app, List.of(app), "compile")).thenReturn(result);
         Path trigger = directory.resolve("micronaut-dev/reload");
 
         invoke("compileAndTouch", new Class<?>[] {Path.class}, trigger);
 
-        when(executorService.invokeGoals(app, app, "compile")).thenThrow(new IllegalStateException("no Maven"));
+        when(executorService.invokeGoals(app, List.of(app), "compile")).thenThrow(new IllegalStateException("no Maven"));
         invoke("compileAndTouch", new Class<?>[] {Path.class}, trigger);
 
         assertFalse(Files.exists(trigger));
@@ -550,7 +567,7 @@ class DevMojoTest {
 
         invoke("compileAndTouch", new Class<?>[] {Path.class}, directory.resolve("reload"));
 
-        verify(executorService, never()).invokeGoals(any(MavenProject.class), any(MavenProject.class), any(String[].class));
+        verify(executorService, never()).invokeGoals(any(MavenProject.class), anyList(), any(String[].class));
         assertFalse(Files.exists(directory.resolve("reload")));
     }
 

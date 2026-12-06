@@ -267,6 +267,16 @@ public class TestMojo extends DevMojo {
     }
 
     /**
+     * The test-jars of the reactor projects whose test outputs the manifest supplies leave the classpath too.
+     */
+    @Override
+    protected boolean isSuppliedOutput(Artifact artifact, List<MavenProject> reloadable) {
+        return super.isSuppliedOutput(artifact, reloadable)
+            || "tests".equals(artifact.getClassifier()) && reactorTestProjects().stream()
+                .anyMatch(project -> isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
+    }
+
+    /**
      * The reactor projects whose test-jar the tests depend on: the runtime classpath leaves the reactor projects'
      * artifacts out, and their test classes use their main classes, which are reloadable, so their test outputs are
      * reloadable as well, and their test sources are watched.
