@@ -82,6 +82,7 @@ public final class DevManifest {
     public static final String BIND_LOOPBACK = "micronaut.dev.bind-loopback";
 
     private static final String PREFIX = "micronaut.dev.";
+    private static final String RELOADABLE = PREFIX + "reloadable";
     // the type and classifier a processor path declares, which the dependency management keys a version by
     private static final String DECLARED_TYPE = "micronaut.maven.declaredType";
     private static final String DECLARED_CLASSIFIER = "micronaut.maven.declaredClassifier";
@@ -136,7 +137,7 @@ public final class DevManifest {
                 reloadable.add(reactorProject.getBuild().getOutputDirectory());
             }
         }
-        manifest.entries.put(PREFIX + "reloadable", String.join(File.pathSeparator, reloadable));
+        manifest.entries.put(RELOADABLE, String.join(File.pathSeparator, reloadable));
         manifest.entries.put(PREFIX + "compile-classpath", manifest.argumentFile("compile.argfile", paths(compileClasspath)));
         manifest.entries.put(PREFIX + "processor-path", manifest.argumentFile("processors.argfile", paths(processorPath)));
         // the sources of every reloadable project, the runnable one and the reactor projects it depends on: a
@@ -178,7 +179,8 @@ public final class DevManifest {
         manifest.entries.put(PREFIX + "build-tool", "maven");
         manifest.entries.put(PREFIX + "build-tool.trigger", directory.resolve(TRIGGER_FILE_NAME).toString());
         // the snapshots of the reloadable roots go beside the manifest, under target, never into a build directory
-        manifest.entries.put(PREFIX + "generations", directory.resolve(GENERATIONS_DIRECTORY_NAME).toString());
+        // the key is named after the directory it names
+        manifest.entries.put(PREFIX + GENERATIONS_DIRECTORY_NAME, directory.resolve(GENERATIONS_DIRECTORY_NAME).toString());
         if (!settings.retain().isEmpty()) {
             manifest.entries.put(PREFIX + "retain", String.join(",", settings.retain()));
         }
@@ -244,12 +246,12 @@ public final class DevManifest {
         // test source root is watched: tests generated under the build directory were compiled there by the build
         List<String> reloadable = new ArrayList<>();
         reloadable.add(output);
-        reloadable.add(entries.get(PREFIX + "reloadable"));
+        reloadable.add(entries.get(RELOADABLE));
         // a sibling's test-jar loads from its test output, after the main outputs its classes use
         for (MavenProject reactorProject : reactorTestProjects) {
             reloadable.add(reactorProject.getBuild().getTestOutputDirectory());
         }
-        entries.put(PREFIX + "reloadable", String.join(File.pathSeparator, reloadable));
+        entries.put(RELOADABLE, String.join(File.pathSeparator, reloadable));
         if (!javaSources.isEmpty()) {
             entries.put(PREFIX + "test.compile.java.output", output);
             entries.put(PREFIX + "test.compile.java.generated-sources", build.resolve(GENERATED_TEST_SOURCES).toString());
@@ -490,19 +492,26 @@ public final class DevManifest {
             compilerArguments = configuration.getChild("compilerArguments");
         }
         if (compilerArguments != null) {
-            for (Xpp3Dom argument : compilerArguments.getChildren()) {
-                String name = argument.getName().startsWith("-") ? argument.getName() : "-" + argument.getName();
-                String value = evaluate(argument.getValue(), evaluator);
-                if (name.startsWith("-A") && isPresent(value)) {
-                    // an annotation processor option is one argument, -Akey=value, as the compiler plugin passes it
-                    arguments.add(name + "=" + value);
-                } else {
-                    arguments.add(name);
-                    addArgument(arguments, value);
-                }
-            }
+            addArgumentMap(arguments, compilerArguments, evaluator);
         }
         return arguments;
+    }
+
+    /**
+     * The map form of the compiler arguments: each key an option and each value its argument.
+     */
+    private static void addArgumentMap(List<String> arguments, Xpp3Dom compilerArguments, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+        for (Xpp3Dom argument : compilerArguments.getChildren()) {
+            String name = argument.getName().startsWith("-") ? argument.getName() : "-" + argument.getName();
+            String value = evaluate(argument.getValue(), evaluator);
+            if (name.startsWith("-A") && isPresent(value)) {
+                // an annotation processor option is one argument, -Akey=value, as the compiler plugin passes it
+                arguments.add(name + "=" + value);
+            } else {
+                arguments.add(name);
+                addArgument(arguments, value);
+            }
+        }
     }
 
     private static void addOption(List<String> options, String option, String value) {
