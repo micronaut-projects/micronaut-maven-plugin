@@ -73,7 +73,7 @@ try {
     assert panel.body().contains('Control Panel')
     // without the token the development pages stay closed
     HttpResponse<String> withoutToken = status(stranger, "http://localhost:$port/control-panel")
-    assert withoutToken != null && withoutToken.statusCode() != 200
+    assert withoutToken != null && withoutToken.statusCode() == 401 : "a request without the token was not refused with 401: ${withoutToken?.statusCode()}"
 
     // the server listens on the loopback interface only: the launcher does not warn of other machines, and an address
     // of another interface refuses the connection

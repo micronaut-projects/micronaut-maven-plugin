@@ -759,14 +759,14 @@ public class DevMojo extends AbstractTestResourcesMojo {
     }
 
     /**
-     * @return the {@code group:artifact} keys of the main artifacts of the runtime classpath, the modules it holds: a
-     * {@code tests} JAR alone does not hold its module
+     * @return the {@code group:artifact} keys of the main JARs of the runtime classpath, the modules it holds: a
+     * {@code tests} JAR or a POM alone does not hold its module
      */
     private Set<String> runtimeModuleKeys() {
         Set<String> keys = new LinkedHashSet<>();
         for (Dependency dependency : runtimeDependencies()) {
             org.eclipse.aether.artifact.Artifact artifact = dependency.getArtifact();
-            if (artifact.getClassifier() == null || artifact.getClassifier().isEmpty()) {
+            if ("jar".equals(artifact.getExtension()) && (artifact.getClassifier() == null || artifact.getClassifier().isEmpty())) {
                 keys.add(artifact.getGroupId() + ":" + artifact.getArtifactId());
             }
         }

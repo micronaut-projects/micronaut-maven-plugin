@@ -755,6 +755,18 @@ class DevMojoTest {
     }
 
     @Test
+    void aModuleTheApplicationDependsOnAsAPomOnlyAddsNoPanel() throws Exception {
+        // a POM of the module, without its JAR
+        Dependency pom = new Dependency(new DefaultArtifact("io.micronaut.kafka", "micronaut-kafka", "", "pom", "1.0")
+            .setFile(directory.resolve("micronaut-kafka.pom").toFile()), JavaScopes.RUNTIME);
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(pom));
+        List<String> requested = controlPanelOn("5.2.4", module -> List.of(panel(module)));
+
+        assertFalse(controlPanelClasspath().contains(jar("micronaut-control-panel-kafka")));
+        assertFalse(requested.contains("micronaut-control-panel-kafka"));
+    }
+
+    @Test
     void theRuntimeAndTheLauncherShareOneResolutionOfTheControlPanel() throws Exception {
         File runtimeJar = Files.createFile(directory.resolve("runtime.jar")).toFile();
         File launcherJar = directory.resolve("micronaut-dev-5.3.0.jar").toFile();
