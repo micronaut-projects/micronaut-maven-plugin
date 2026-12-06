@@ -281,13 +281,27 @@ public class TestMojo extends DevMojo {
     }
 
     /**
-     * The test-jars of the reactor projects whose test outputs the manifest supplies leave the classpath too.
+     * The test-jars of the reactor projects whose test outputs the manifest supplies leave the classpath too, whatever
+     * their classifier.
      */
     @Override
     protected boolean isSuppliedOutput(Artifact artifact, List<MavenProject> reloadable) {
-        return super.isSuppliedOutput(artifact, reloadable)
-            || "tests".equals(artifact.getClassifier()) && reactorTestProjects().stream()
-                .anyMatch(project -> isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
+        return super.isSuppliedOutput(artifact, reloadable) || isReactorTestJar(artifact);
+    }
+
+    private boolean isReactorTestJar(Artifact artifact) {
+        String classifier = artifact.getClassifier();
+        if (classifier == null || classifier.isEmpty()
+            || reactorTestProjects().stream().noneMatch(project -> isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()))) {
+            return false;
+        }
+        return runnableProject().getArtifacts().stream()
+            .anyMatch(declared -> isTestJar(declared) && classifier.equals(declared.getClassifier())
+                && declared.getGroupId().equals(artifact.getGroupId()) && declared.getArtifactId().equals(artifact.getArtifactId()));
+    }
+
+    private static boolean isTestJar(org.apache.maven.artifact.Artifact artifact) {
+        return "tests".equals(artifact.getClassifier()) || "test-jar".equals(artifact.getType());
     }
 
     /**
@@ -298,7 +312,7 @@ public class TestMojo extends DevMojo {
     private List<MavenProject> reactorTestProjects() {
         List<MavenProject> projects = new ArrayList<>();
         for (org.apache.maven.artifact.Artifact artifact : runnableProject().getArtifacts()) {
-            if (!"tests".equals(artifact.getClassifier()) && !"test-jar".equals(artifact.getType())) {
+            if (!isTestJar(artifact)) {
                 continue;
             }
             for (MavenProject project : reactorDependencies()) {
