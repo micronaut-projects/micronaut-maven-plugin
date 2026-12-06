@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -190,6 +191,92 @@ class RunMojoReactorConfigurationTest {
         assertEquals(List.of("plugin-level", "execution"), artifactIds);
     }
 
+    @Test
+    void withoutAConfiguratorTheGoalKeepsWhatMavenConfigured() throws Exception {
+        MavenProject root = project("root", Map.of(ENABLED, "true"));
+        MavenProject app = project("app", Map.of(ENABLED, "false"));
+        app.getBuild().addPlugin(thisPlugin(null, null));
+        RunMojo mojo = mojo(root, app, new Properties(), false);
+        set(mojo, "testResourcesEnabled", true);
+
+        mojo.initialize();
+
+        assertTrue((Boolean) get(mojo, "testResourcesEnabled"));
+    }
+
+    @Test
+    void aConfigurationTheGoalCannotTakeFailsNamingTheApplication() throws Exception {
+        MavenProject root = project("root", Map.of());
+        Xpp3Dom dependencies = dependencies("resolver");
+        dependencies.getChild("dependency").addChild(value("unknown", "x"));
+        MavenProject app = project("app", Map.of());
+        app.getBuild().addPlugin(thisPlugin(configuration(dependencies), null));
+        RunMojo mojo = mojo(root, app, new Properties());
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class, mojo::initialize);
+
+        assertTrue(failure.getMessage().startsWith("Cannot apply the micronaut-maven-plugin configuration of app: "), failure.getMessage());
+    }
+
+    @Test
+    void onlyTheEditableParametersOfTheGoalsFieldsAreReset() throws Exception {
+        MavenProject root = project("root", Map.of());
+        MavenProject app = project("app", Map.of());
+        app.getBuild().addPlugin(thisPlugin(null, null));
+        // a descriptor without the goal's configuration in plugin.xml, and parameters that are no field to reset
+        var descriptor = new MojoDescriptor();
+        descriptor.setGoal("run");
+        descriptor.setPluginDescriptor(pluginDescriptor());
+        Parameter readOnly = parameter("mojoExecution", MojoExecution.class.getName(), null, null);
+        readOnly.setEditable(false);
+        descriptor.addParameter(readOnly);
+        descriptor.addParameter(parameter("notAField", String.class.getName(), null, null));
+        descriptor.addParameter(parameter("MN_APP_ARGS", String.class.getName(), null, null));
+        descriptor.addParameter(parameter("jvmArguments", String.class.getName(), null, null));
+        RunMojo mojo = mojo(root, app, new Properties());
+        MojoExecution execution = new MojoExecution(descriptor);
+        set(mojo, "mojoExecution", execution);
+        set(mojo, "jvmArguments", "-Xmx1g");
+
+        mojo.initialize();
+
+        assertNull(get(mojo, "jvmArguments"));
+        assertSame(execution, get(mojo, "mojoExecution"));
+        assertEquals("mn.appArgs", RunMojo.MN_APP_ARGS);
+
+        // and a goal without parameters resets nothing
+        var bare = new MojoDescriptor();
+        bare.setGoal("run");
+        bare.setPluginDescriptor(pluginDescriptor());
+        RunMojo other = mojo(root, app, new Properties());
+        set(other, "mojoExecution", new MojoExecution(bare));
+        set(other, "jvmArguments", "-Xmx1g");
+
+        other.initialize();
+
+        assertEquals("-Xmx1g", get(other, "jvmArguments"));
+    }
+
+    @Test
+    void anApplicationWithoutThePluginOrWithAnEmptyExecutionDeclaresNothingAndAnAliasIsAParameter() {
+        assertEquals(0, RunnableProjectConfiguration.declaredConfiguration(project("app", Map.of()), descriptor(), null).getChildCount());
+
+        MavenProject app = project("app", Map.of());
+        Plugin plugin = thisPlugin(configuration(value("testResourcesOn", "true"), value("other", "x")), null);
+        var empty = new PluginExecution();
+        empty.setId("default-cli");
+        plugin.addExecution(empty);
+        app.getBuild().addPlugin(plugin);
+        MojoDescriptor descriptor = descriptor();
+        descriptor.getParameterMap().get("testResourcesEnabled").setAlias("testResourcesOn");
+
+        Xpp3Dom configuration = RunnableProjectConfiguration.declaredConfiguration(app, descriptor, null);
+
+        // the execution declares no configuration: the plugin-level one
+        assertEquals("true", configuration.getChild("testResourcesOn").getValue());
+        assertNull(configuration.getChild("other"));
+    }
+
     /**
      * Expands the plugin-level configuration into the executions, as Maven's model builder does for the effective model.
      */
@@ -213,6 +300,10 @@ class RunMojoReactorConfigurationTest {
     }
 
     private RunMojo mojo(MavenProject root, MavenProject app, Properties userProperties) throws Exception {
+        return mojo(root, app, userProperties, true);
+    }
+
+    private RunMojo mojo(MavenProject root, MavenProject app, Properties userProperties, boolean withConfigurator) throws Exception {
         MavenSession session = mock(MavenSession.class);
         when(session.getCurrentProject()).thenReturn(root);
         when(session.getTopLevelProject()).thenReturn(root);
@@ -228,9 +319,11 @@ class RunMojoReactorConfigurationTest {
         when(session.clone()).thenReturn(appSession);
         CompilerService compilerService = mock(CompilerService.class);
         when(compilerService.compileProject()).thenReturn(Optional.of(1L));
-        RunMojo mojo = new RunMojo(session, mock(BuildPluginManager.class), mock(ProjectBuilder.class),
-            mock(ToolchainManager.class), compilerService, mock(ExecutorService.class),
-            mock(DependencyResolutionService.class), new BasicComponentConfigurator());
+        RunMojo mojo = withConfigurator
+            ? new RunMojo(session, mock(BuildPluginManager.class), mock(ProjectBuilder.class), mock(ToolchainManager.class),
+                compilerService, mock(ExecutorService.class), mock(DependencyResolutionService.class), new BasicComponentConfigurator())
+            : new RunMojo(session, mock(BuildPluginManager.class), mock(ProjectBuilder.class), mock(ToolchainManager.class),
+                compilerService, mock(ExecutorService.class), mock(DependencyResolutionService.class));
         set(mojo, "mojoExecution", new MojoExecution(descriptor()));
         mojo.setLog(new SystemStreamLog());
         return mojo;
@@ -261,12 +354,20 @@ class RunMojoReactorConfigurationTest {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+        descriptor.setPluginDescriptor(pluginDescriptor());
+        return descriptor;
+    }
+
+    private static PluginDescriptor pluginDescriptor() {
         var plugin = new PluginDescriptor();
         plugin.setGroupId("io.micronaut.maven");
         plugin.setArtifactId("micronaut-maven-plugin");
-        plugin.setClassRealm(new ClassWorld("test", RunMojoReactorConfigurationTest.class.getClassLoader()).getClassRealm("test"));
-        descriptor.setPluginDescriptor(plugin);
-        return descriptor;
+        try {
+            plugin.setClassRealm(new ClassWorld("test", RunMojoReactorConfigurationTest.class.getClassLoader()).getClassRealm("test"));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        return plugin;
     }
 
     private static Parameter parameter(String name, String type, String expression, String defaultValue) {
