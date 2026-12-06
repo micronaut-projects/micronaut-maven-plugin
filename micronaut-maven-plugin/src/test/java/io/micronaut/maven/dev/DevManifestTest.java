@@ -152,10 +152,46 @@ class DevManifestTest {
         plugin.addExecution(execution("default-testCompile", configuration(Map.of("release", "8"))));
         plugin.addExecution(execution("default-compile", configuration(Map.of("release", "${java.release}"))));
         project.getBuild().addPlugin(plugin);
+        effective(project);
 
         List<String> options = DevManifest.javacOptions(project, evaluator(Map.of("${processing.group}", "-Amicronaut.processing.group=example", "${java.release}", "25")));
 
         assertEquals(List.of("--release", "25", "-Amicronaut.processing.group=example", "-Xlint:all"), options);
+    }
+
+    @Test
+    void anArgumentTheDefaultCompileExecutionAppendsToThePluginLevelOnesIsPassedOnce() throws Exception {
+        MavenProject project = project(directory, "app");
+        Xpp3Dom pluginArgs = new Xpp3Dom("compilerArgs");
+        pluginArgs.addChild(value("arg", "-Xlint:all"));
+        Xpp3Dom pluginConfiguration = new Xpp3Dom("configuration");
+        pluginConfiguration.addChild(pluginArgs);
+        Xpp3Dom executionArgs = new Xpp3Dom("compilerArgs");
+        executionArgs.setAttribute("combine.children", "append");
+        executionArgs.addChild(value("arg", "-Amicronaut.processing.group=example"));
+        Xpp3Dom executionConfiguration = new Xpp3Dom("configuration");
+        executionConfiguration.addChild(executionArgs);
+        Plugin plugin = compilerPlugin(pluginConfiguration);
+        plugin.addExecution(execution("default-compile", executionConfiguration));
+        project.getBuild().addPlugin(plugin);
+        effective(project);
+
+        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of()));
+
+        assertEquals(List.of("-Xlint:all", "-Amicronaut.processing.group=example"), options);
+    }
+
+    /**
+     * Expands the plugin-level configuration into the executions, as Maven's model builder does for the effective model.
+     */
+    private static void effective(MavenProject project) {
+        new org.apache.maven.model.plugin.DefaultPluginConfigurationExpander()
+            .expandPluginConfiguration(project.getModel(), new org.apache.maven.model.building.DefaultModelBuildingRequest(),
+                new org.apache.maven.model.building.ModelProblemCollector() {
+                    @Override
+                    public void add(org.apache.maven.model.building.ModelProblemCollectorRequest request) {
+                    }
+                });
     }
 
     @Test

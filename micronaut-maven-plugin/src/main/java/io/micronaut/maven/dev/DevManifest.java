@@ -401,9 +401,9 @@ public final class DevManifest {
     }
 
     /**
-     * The compiler plugin's configuration as the main compilation sees it: the plugin-level configuration
-     * with the {@code default-compile} execution's merged over it, where a build commonly puts the
-     * processor paths, the release or the compiler arguments.
+     * The compiler plugin's configuration as the main compilation sees it: the {@code default-compile} execution's,
+     * where a build commonly puts the processor paths, the release or the compiler arguments, which the effective
+     * model holds with the plugin-level configuration merged in already; else the plugin-level configuration.
      */
     private static Xpp3Dom compilerConfiguration(MavenProject project) {
         Plugin plugin = project.getPlugin(COMPILER_PLUGIN);
@@ -413,7 +413,8 @@ public final class DevManifest {
         Xpp3Dom configuration = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;
         for (PluginExecution execution : plugin.getExecutions()) {
             if (DEFAULT_COMPILE_EXECUTION.equals(execution.getId()) && execution.getConfiguration() instanceof Xpp3Dom executionDom) {
-                configuration = configuration == null ? executionDom : Xpp3Dom.mergeXpp3Dom(new Xpp3Dom(executionDom), configuration);
+                // merging the plugin-level configuration again would repeat the arguments of a list it appends to
+                configuration = executionDom;
             }
         }
         return configuration;
