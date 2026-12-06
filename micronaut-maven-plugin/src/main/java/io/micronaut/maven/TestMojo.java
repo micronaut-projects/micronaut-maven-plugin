@@ -362,36 +362,34 @@ public class TestMojo extends DevMojo {
      */
     static List<String> surefireFilter(String test) {
         List<String> patterns = new ArrayList<>();
-        if (test == null || test.isBlank()) {
-            return patterns;
-        }
-        for (String entry : test.split(",")) {
-            String pattern = entry.trim();
-            if (pattern.isEmpty()) {
-                continue;
-            }
-            if (pattern.startsWith("!") || pattern.startsWith("%regex[")) {
-                patterns.add(pattern);
-                continue;
-            }
-            String methods = null;
-            int hash = pattern.indexOf('#');
-            if (hash >= 0) {
-                methods = pattern.substring(hash + 1);
-                pattern = pattern.substring(0, hash);
-            }
-            pattern = classPattern(pattern);
-            if (methods == null || methods.isEmpty()) {
-                patterns.add(pattern);
-            } else {
-                for (String method : methods.split("\\+")) {
-                    if (!method.isBlank()) {
-                        patterns.add(pattern + "." + method.trim());
-                    }
-                }
+        if (test != null) {
+            for (String entry : test.split(",")) {
+                addSurefirePatterns(patterns, entry.trim());
             }
         }
         return patterns;
+    }
+
+    private static void addSurefirePatterns(List<String> patterns, String pattern) {
+        if (pattern.isEmpty()) {
+            return;
+        }
+        if (pattern.startsWith("!") || pattern.startsWith("%regex[")) {
+            patterns.add(pattern);
+            return;
+        }
+        int hash = pattern.indexOf('#');
+        String type = classPattern(hash >= 0 ? pattern.substring(0, hash) : pattern);
+        String methods = hash >= 0 ? pattern.substring(hash + 1) : "";
+        if (methods.isEmpty()) {
+            patterns.add(type);
+            return;
+        }
+        for (String method : methods.split("\\+")) {
+            if (!method.isBlank()) {
+                patterns.add(type + "." + method.trim());
+            }
+        }
     }
 
     /**
