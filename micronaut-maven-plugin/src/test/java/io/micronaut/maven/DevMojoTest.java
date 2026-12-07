@@ -887,6 +887,52 @@ class DevMojoTest {
     }
 
     @Test
+    void aJarTheApplicationExcludesFromAManagedPanelStaysOffTheRuntimeClasspath() throws Exception {
+        File runtimeJar = Files.createFile(directory.resolve("runtime.jar")).toFile();
+        when(compilerService.resolveDependencies(app, false, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME)).thenReturn(List.of(dependency(runtimeJar)));
+        when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
+        managed(app, ControlPanel.PLATFORM_GROUP, "micronaut-parent", "5.2.4");
+        for (String module : ControlPanel.BASE_MODULES) {
+            managed(app, ControlPanel.GROUP, module, "2.2.0");
+        }
+        // the application excludes a JAR the UI panel depends on
+        org.apache.maven.model.Exclusion exclusion = new org.apache.maven.model.Exclusion();
+        exclusion.setGroupId("example");
+        exclusion.setArtifactId("excluded");
+        app.getDependencyManagement().getDependencies().stream()
+            .filter(managed -> "micronaut-control-panel-ui".equals(managed.getArtifactId()))
+            .findFirst().orElseThrow()
+            .addExclusion(exclusion);
+        setField("runnableProject", app);
+        setField("controlPanel", true);
+        setField("dependencyResolutionService", new DependencyResolutionService(mavenSession, app, repositorySystem));
+        File excluded = directory.resolve("excluded.jar").toFile();
+        // the resolver: each panel, the UI with the JAR it depends on unless the request excludes it
+        when(repositorySystem.resolveDependencies(any(), any())).thenAnswer(invocation -> {
+            DependencyRequest request = invocation.getArgument(1);
+            List<ArtifactResult> results = new ArrayList<>();
+            for (Dependency dependency : request.getCollectRequest().getDependencies()) {
+                results.add(panel(dependency.getArtifact().getArtifactId()));
+                if ("micronaut-control-panel-ui".equals(dependency.getArtifact().getArtifactId())
+                    && dependency.getExclusions().stream().noneMatch(e -> "example".equals(e.getGroupId()) && "excluded".equals(e.getArtifactId()))) {
+                    results.add(result(new DefaultArtifact("example", "excluded", "jar", "1.0"), excluded));
+                }
+            }
+            DependencyResult result = new DependencyResult(request);
+            result.setArtifactResults(results);
+            return result;
+        });
+        Path manifestDirectory = directory.resolve("app/target/micronaut-dev");
+
+        mojo.buildManifest(manifestDirectory).writeTo(manifestDirectory);
+
+        List<String> runtime = Files.readAllLines(manifestDirectory.resolve("runtime.argfile"));
+        assertTrue(runtime.contains(jar("micronaut-control-panel-ui").getAbsolutePath()), runtime.toString());
+        assertFalse(runtime.contains(excluded.getAbsolutePath()), runtime.toString());
+    }
+
+    @Test
     void theRuntimeAndTheLauncherShareOneResolutionOfTheControlPanel() throws Exception {
         File runtimeJar = Files.createFile(directory.resolve("runtime.jar")).toFile();
         File launcherJar = directory.resolve("micronaut-dev-5.3.0.jar").toFile();

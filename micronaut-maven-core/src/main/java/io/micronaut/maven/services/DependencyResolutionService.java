@@ -27,6 +27,7 @@ import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.collection.CollectRequest;
 import org.eclipse.aether.graph.Dependency;
 import org.eclipse.aether.graph.DependencyFilter;
+import org.eclipse.aether.graph.Exclusion;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResolutionException;
@@ -99,7 +100,17 @@ public class DependencyResolutionService {
 
     public static Dependency mavenDependencyToAetherDependency(org.apache.maven.model.Dependency dependency) {
         Artifact artifact = mavenDependencyToAetherArtifact(dependency);
-        return new Dependency(artifact, dependency.getScope(), Boolean.valueOf(dependency.getOptional()));
+        return new Dependency(artifact, dependency.getScope(), Boolean.valueOf(dependency.getOptional()), exclusions(dependency));
+    }
+
+    /**
+     * The exclusions a Maven dependency declares, as the resolver applies them: any classifier and extension of the
+     * excluded artifact.
+     */
+    private static List<Exclusion> exclusions(org.apache.maven.model.Dependency dependency) {
+        return dependency.getExclusions().stream()
+            .map(exclusion -> new Exclusion(exclusion.getGroupId(), exclusion.getArtifactId(), "*", "*"))
+            .toList();
     }
 
     public static Artifact mavenDependencyToAetherArtifact(org.apache.maven.model.Dependency dependency) {
@@ -148,9 +159,13 @@ public class DependencyResolutionService {
             artifacts.forEach(artifact -> {
                 if (StringUtils.isEmpty(artifact.getVersion())) {
                     dependencyMap.computeIfPresent(artifact.getGroupId() + ":" + artifact.getArtifactId(), (coordinates, dependency) -> {
+                        // with the exclusions the dependency management declares for it, as the project's own
+                        // dependency on it would have them
                         collectRequest.addDependency(new Dependency(
                             new DefaultArtifact(artifact.getGroupId(), artifact.getArtifactId(), artifact.getExtension(), dependency.getArtifact().getVersion()),
-                            JavaScopes.RUNTIME
+                            JavaScopes.RUNTIME,
+                            false,
+                            dependency.getExclusions()
                         ));
                         return dependency;
                     });
