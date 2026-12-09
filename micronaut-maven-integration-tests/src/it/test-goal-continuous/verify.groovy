@@ -29,18 +29,25 @@ Set<ProcessHandle> seen = new LinkedHashSet<>([maven])
 def track = { seen.addAll(maven.descendants().toList()) }
 
 File report = new File(base, 'target/surefire-reports/TEST-testcontinuous.CalculatorTest.xml')
-def failures = {
+// the counts of the report's one test, or null while there is none
+def counts = {
     if (!report.exists()) {
         return null
     }
     try {
         def suite = new groovy.xml.XmlSlurper().parse(report)
-        suite.@tests.toInteger() == 1 ? suite.@failures.toInteger() : null
+        if (suite.@tests.toInteger() != 1) {
+            return null
+        }
+        [failures: suite.@failures.toInteger(), errors: suite.@errors.toInteger(), skipped: suite.@skipped.toInteger()]
     } catch (Exception ignored) {
         // written while read
         null
     }
 }
+// the test ran and passed: no failure, and no error or skip, which also leave the failures at zero
+def passed = { def c = counts(); c != null && c.failures == 0 && c.errors == 0 && c.skipped == 0 }
+def failed = { def c = counts(); c != null && c.failures == 1 && c.errors == 0 && c.skipped == 0 }
 
 def await = { String what, Closure<Boolean> accept, Duration timeout ->
     long deadline = System.nanoTime() + timeout.toNanos()
@@ -78,19 +85,19 @@ def seconds = { long since -> String.format('%.1f', (System.nanoTime() - since) 
 Duration rerun = Duration.ofSeconds(90)
 try {
     long started = System.nanoTime()
-    await('the initial run passed', { failures() == 0 }, Duration.ofMinutes(4))
+    await('the initial run passed', passed, Duration.ofMinutes(4))
     println "the initial run reported after ${seconds(started)}s"
 
     long edited = System.nanoTime()
     edit('a * b + 1')
-    await('the edit failed the affected test', { failures() == 1 }, rerun)
+    await('the edit failed the affected test', failed, rerun)
     println "the breaking edit reported after ${seconds(edited)}s"
-    def failed = new groovy.xml.XmlSlurper().parse(report).testcase.failure
-    assert failed.@message.text().contains('two and two make four')
+    def failure = new groovy.xml.XmlSlurper().parse(report).testcase.failure
+    assert failure.@message.text().contains('two and two make four')
 
     long fixed = System.nanoTime()
     edit('a + b')
-    await('the fix passed the affected test', { failures() == 0 }, rerun)
+    await('the fix passed the affected test', passed, rerun)
     println "the fix reported after ${seconds(fixed)}s"
 
     // Maven is stopped as Ctrl+C would: the JVM running the goal, the parent of the launcher, is signalled
