@@ -273,7 +273,7 @@ public final class DevManifest {
         entries.put(RELOADABLE, String.join(File.pathSeparator, reloadable));
         if (!javaSources.isEmpty()) {
             entries.put(PREFIX + "test.compile.java.output", output);
-            entries.put(PREFIX + "test.compile.java.generated-sources", build.resolve(GENERATED_TEST_SOURCES).toString());
+            entries.put(PREFIX + "test.compile.java.generated-sources", testProcessorOutput(build, javaSources).toString());
             List<String> options = javacOptions(project, evaluator, true);
             if (!options.isEmpty()) {
                 entries.put(PREFIX + "test.compile.java.options", argumentFile("test-java-options.argfile", options));
@@ -614,20 +614,37 @@ public final class DevManifest {
 
     /**
      * The test compile source roots under the build directory, a generator's, without the one the annotation
-     * processors write to, an output of the embedded compilation, nor one holding it.
+     * processors write to, an output of the build's compilation, nor one inside it. A root holding it stays: the
+     * runtime finds the tests in the outputs of the source roots, and the embedded compilation then writes what
+     * the processors generate outside the watched roots, see {@link #testProcessorOutput}.
      */
     private static List<String> generatedTestSourceRoots(MavenProject project) {
         Path build = Path.of(project.getBuild().getDirectory()).toAbsolutePath().normalize();
-        // where the embedded compilation of the tests writes what the processors generate, as below
         Path processorOutput = build.resolve(GENERATED_TEST_SOURCES);
         List<String> roots = new ArrayList<>();
         for (String root : project.getTestCompileSourceRoots()) {
             Path path = Path.of(root).toAbsolutePath().normalize();
-            if (path.startsWith(build) && !processorOutput.startsWith(path)) {
+            if (path.startsWith(build) && !path.startsWith(processorOutput)) {
                 roots.add(root);
             }
         }
         return roots;
+    }
+
+    /**
+     * Where the embedded compilation of the tests writes what the processors generate: the build's directory, unless
+     * a watched test source root holds it, as when the tests are generated into {@code target/generated-test-sources}
+     * itself, where the files the compilation writes and removes would be seen as edits of the sources. Then a
+     * directory of the session's own, beside the manifest.
+     */
+    private static Path testProcessorOutput(Path build, List<String> javaSources) {
+        Path processorOutput = build.toAbsolutePath().normalize().resolve(GENERATED_TEST_SOURCES);
+        for (String root : javaSources) {
+            if (processorOutput.startsWith(Path.of(root).toAbsolutePath().normalize())) {
+                return build.resolve(DIRECTORY_NAME).resolve("test").resolve("generated-test-sources");
+            }
+        }
+        return build.resolve(GENERATED_TEST_SOURCES);
     }
 
     private static String groovyTestRoot(MavenProject project) {
