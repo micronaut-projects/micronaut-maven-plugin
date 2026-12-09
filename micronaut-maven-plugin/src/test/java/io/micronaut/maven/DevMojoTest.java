@@ -3,6 +3,7 @@ package io.micronaut.maven;
 import io.micronaut.maven.dev.BuildToolWatcher;
 import io.micronaut.maven.dev.ControlPanel;
 import io.micronaut.maven.dev.DevManifest;
+import io.micronaut.maven.dev.OutputLock;
 import io.micronaut.maven.services.CompilerService;
 import io.micronaut.maven.services.DependencyResolutionService;
 import io.micronaut.maven.services.ExecutorService;
@@ -56,6 +57,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static io.micronaut.maven.core.MojoUtils.THIS_PLUGIN;
@@ -118,6 +122,20 @@ class DevMojoTest {
         setField("liveReload", true);
         setField("liveReloadPort", 35729);
         setField("liveReloadInjectScript", true);
+    }
+
+    @Test
+    void aGoalBoundToALifecyclePhaseFailsTheBuild() throws Exception {
+        when(mojoExecution.getLifecyclePhase()).thenReturn("prepare-package");
+        when(mojoExecution.getGoal()).thenReturn("dev");
+        when(mavenSession.getCurrentProject()).thenReturn(app);
+        when(mavenSession.getAllProjects()).thenReturn(List.of(app));
+
+        MojoExecutionException failure = assertThrows(MojoExecutionException.class, () -> mojo.execute());
+
+        assertTrue(failure.getMessage().contains("mn:dev"));
+        assertTrue(failure.getMessage().contains("prepare-package"));
+        verifyNoInteractions(compilerService);
     }
 
     @Test
@@ -629,6 +647,73 @@ class DevMojoTest {
         invoke("compileAndTouch", new Class<?>[] {Path.class}, trigger);
 
         assertFalse(Files.exists(trigger));
+    }
+
+    @Test
+    void theCompilationHoldsTheOutputLockTheLauncherTakes() throws Exception {
+        setField("runnableProject", app);
+        when(mavenSession.getTopLevelProject()).thenReturn(app);
+        when(mavenSession.getProjects()).thenReturn(List.of(app));
+        InvocationResult result = mock(InvocationResult.class);
+        when(result.getExitCode()).thenReturn(0);
+        Path lockFile = directory.resolve("app/target/classes.micronaut-dev.lock");
+        AtomicBoolean waited = new AtomicBoolean();
+        AtomicReference<Thread> other = new AtomicReference<>();
+        when(executorService.invokeGoals(app, List.of(app), "compile")).thenAnswer(invocation -> {
+            assertTrue(Files.isRegularFile(lockFile));
+            // another process's compilation, as the launcher of mn:test takes it, waits for this one: the compilation
+            // ends only once the other one reported that it waits
+            CountDownLatch waiting = new CountDownLatch(1);
+            Thread thread = new Thread(() -> OutputLock.lock(List.of(lockFile), message -> waiting.countDown()).close());
+            thread.setDaemon(true);
+            other.set(thread);
+            thread.start();
+            waited.set(waiting.await(30, java.util.concurrent.TimeUnit.SECONDS));
+            return result;
+        });
+
+        invoke("compileAndTouch", new Class<?>[] {Path.class}, directory.resolve("micronaut-dev/reload"));
+
+        assertTrue(waited.get(), "the other compilation did not wait for the lock");
+        // released once it ended: the other compilation takes the lock, then releases it
+        other.get().join(30_000);
+        assertFalse(other.get().isAlive(), "the other compilation never took the lock");
+        assertTrue(Files.isRegularFile(directory.resolve("micronaut-dev/reload")));
+    }
+
+    @Test
+    void theCompilationLocksTheOutputOfEveryProjectItCompiles() throws Exception {
+        setField("runnableProject", app);
+        when(mavenSession.getTopLevelProject()).thenReturn(app);
+        MavenProject lib = project(directory.resolve("lib"), "lib", false);
+        app.setArtifacts(new java.util.LinkedHashSet<>(List.of(
+            new org.apache.maven.artifact.DefaultArtifact("example", "lib", "1.0", "compile", "jar", null, new org.apache.maven.artifact.handler.DefaultArtifactHandler("jar")))));
+        when(mavenSession.getProjects()).thenReturn(List.of(lib, app));
+        InvocationResult result = mock(InvocationResult.class);
+        when(result.getExitCode()).thenReturn(0);
+        Path libLock = directory.resolve("lib/target/classes.micronaut-dev.lock");
+        AtomicBoolean libHeld = new AtomicBoolean();
+        java.util.concurrent.atomic.AtomicReference<Thread> other = new java.util.concurrent.atomic.AtomicReference<>();
+        when(executorService.invokeGoals(app, List.of(lib, app), "compile")).thenAnswer(invocation -> {
+            // another goal's compilation of the library, here a thread of this JVM, waits for this one
+            CountDownLatch waiting = new CountDownLatch(1);
+            Thread thread = new Thread(() -> OutputLock.lock(List.of(libLock), message -> waiting.countDown()).close());
+            thread.setDaemon(true);
+            other.set(thread);
+            thread.start();
+            libHeld.set(waiting.await(30, java.util.concurrent.TimeUnit.SECONDS));
+            return result;
+        });
+
+        invoke("compileAndTouch", new Class<?>[] {Path.class}, directory.resolve("micronaut-dev/reload"));
+
+        assertTrue(libHeld.get(), "the library's output was locked during the compilation");
+        // released once it ended: the other compilation takes the lock, then releases it
+        other.get().join(30_000);
+        assertFalse(other.get().isAlive(), "the other compilation never took the library's lock");
+        OutputLock.lock(List.of(libLock, directory.resolve("app/target/classes.micronaut-dev.lock")), message -> {
+            throw new AssertionError("waited");
+        }).close();
     }
 
     @Test
