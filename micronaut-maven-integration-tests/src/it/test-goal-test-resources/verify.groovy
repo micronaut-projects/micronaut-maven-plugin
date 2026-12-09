@@ -16,6 +16,8 @@ def suite = new groovy.xml.XmlSlurper().parse(report)
 assert suite.@tests.toInteger() == 1
 assert suite.@failures.toInteger() == 0
 assert suite.@errors.toInteger() == 0
+// a skipped test leaves the failures and errors at zero too: the test ran, so the greeting was resolved
+assert suite.@skipped.toInteger() == 0
 
 // mn:dev: the application reads it
 assert text.contains("greeting=Hello from the test resources server")

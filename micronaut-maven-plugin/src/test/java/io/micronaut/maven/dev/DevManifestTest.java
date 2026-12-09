@@ -201,6 +201,8 @@ class DevManifestTest {
 
         assertEquals(generated.toString(), entries.get(PREFIX + "test.sources.java"));
         assertEquals(app.getBuild().getTestOutputDirectory(), entries.get(PREFIX + "test.compile.java.output"));
+        // no watched root holds the build's processor output, which the embedded compilation writes to as well
+        assertEquals(processorOutput.toString(), entries.get(PREFIX + "test.compile.java.generated-sources"));
 
         // a reactor test-jar whose tests are generated too
         MavenProject fixtures = project(directory.resolve("fixtures"), "fixtures");
@@ -223,6 +225,31 @@ class DevManifestTest {
             .withTests(app, settings, List.of(), List.of(), List.of(fixtures), evaluator(Map.of()))
             .entries();
         assertEquals(String.join(File.pathSeparator, sources.toString(), fixturesGenerated.toString()), entries.get(PREFIX + "test.sources.java"));
+    }
+
+    @Test
+    void testsGeneratedIntoTheDirectoryHoldingTheProcessorOutputAreFoundAndTheProcessorOutputIsNotWatched() throws Exception {
+        MavenProject app = project(directory.resolve("app"), "app");
+        app.getBuild().setTestOutputDirectory(directory.resolve("app/target/test-classes").toString());
+        // the tests are generated into the parent of the directory the processors write to
+        Path generated = Files.createDirectories(directory.resolve("app/target/generated-test-sources"));
+        Path processorOutput = Files.createDirectories(generated.resolve("test-annotations"));
+        app.addTestCompileSourceRoot(generated.toString());
+        app.addTestCompileSourceRoot(processorOutput.toString());
+        DevManifest.TestSettings settings = new DevManifest.TestSettings("junit-platform", "affected", true, true,
+            directory.resolve("reports"), directory.resolve("report.html"), "/tests/", List.of(), Map.of());
+
+        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
+            .entries();
+
+        // the root stays, so that the runtime finds the tests in the test output
+        assertEquals(generated.toString(), entries.get(PREFIX + "test.sources.java"));
+        assertEquals(app.getBuild().getTestOutputDirectory(), entries.get(PREFIX + "test.compile.java.output"));
+        // and what the embedded compilation generates goes outside it
+        Path written = Path.of(entries.get(PREFIX + "test.compile.java.generated-sources"));
+        assertFalse(written.startsWith(generated), written + " is under the watched " + generated);
+        assertEquals(directory.resolve("app/target/micronaut-dev/test/generated-test-sources"), written);
     }
 
     @Test
