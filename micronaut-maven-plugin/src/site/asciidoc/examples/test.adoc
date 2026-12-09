@@ -88,6 +88,7 @@ shows the state it was written with.
 |`mn.test.once` |`false` |Runs the tests once and exits with their status.
 |`mn.test.selection` |`affected` |`affected` runs the tests a change can affect and those that failed; `all` runs every test after a change.
 |`mn.test.initialRun` |`true` |Whether every test runs at start.
+|`mn.test.enableAssertions` |`true` |Runs the tests with Java assertions enabled, `-ea`, as Surefire does. A `-da` in `mn.jvmArgs` (`jvmArguments`) comes after it and disables them.
 |`mn.test.filter` | |The tests to run, comma separated: globs, classes or `Class.method`.
 |`test` | |Surefire's `-Dtest`, mapped to the filter.
 |`mn.test.runner` |`junit-platform` |The test runner. The JUnit Platform runner runs every engine on the classpath, Jupiter and Spock among them. `junit-platform-launcher` is added for this runner only.
