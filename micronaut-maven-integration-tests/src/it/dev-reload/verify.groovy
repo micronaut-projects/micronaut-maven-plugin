@@ -92,8 +92,11 @@ try {
     long started = System.nanoTime()
     await('/hello', { it == 'one' }, Duration.ofMinutes(3))
     long pid = Long.parseLong(await('/pid', { it != null }, reload))
-    ProcessHandle launcher = ProcessHandle.of(pid).orElseThrow()
-    seen.add(launcher)
+    // the process answering is the one this mn:dev started, among those already tracked from Maven, and not that of
+    // another run which took the port: only Maven's own processes are ever force-killed below
+    track()
+    ProcessHandle launcher = seen.find { it.pid() == pid }
+    assert launcher != null : "the process answering on port $port, $pid, was not started by this mn:dev: " + seen.collect { it.pid() }
     println "mn:dev answered after ${seconds(started)}s"
 
     long edited = System.nanoTime()
