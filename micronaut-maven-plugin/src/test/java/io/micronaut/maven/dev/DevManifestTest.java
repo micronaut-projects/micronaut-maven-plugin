@@ -66,7 +66,8 @@ class DevManifestTest {
         File runtimeJar = directory.resolve("runtime.jar").toFile();
         File compileJar = directory.resolve("compile.jar").toFile();
         File processorJar = directory.resolve("processor.jar").toFile();
-        DevManifest manifest = DevManifest.of(app, List.of(app, lib), SETTINGS, List.of(runtimeJar), List.of(compileJar), List.of(processorJar), evaluator(Map.of()));
+        Path manifestDirectory = directory.resolve("app/target/micronaut-dev");
+        DevManifest manifest = DevManifest.of(app, List.of(app, lib), SETTINGS, List.of(runtimeJar), List.of(compileJar), List.of(processorJar), evaluator(Map.of()), manifestDirectory);
 
         Map<String, String> entries = manifest.entries();
         assertEquals("example.Application", entries.get(PREFIX + "main-class"));
@@ -90,11 +91,11 @@ class DevManifestTest {
         assertEquals(app.getBuild().getOutputDirectory(), entries.get(PREFIX + "compile.groovy.output"));
         assertEquals("maven", entries.get(PREFIX + "build-tool"));
         assertEquals(directory.resolve("app/target/micronaut-dev/reload").toString(), entries.get(PREFIX + "build-tool.trigger"));
+        assertEquals(manifestDirectory.resolve(DevManifest.GENERATIONS_DIRECTORY_NAME).toString(), entries.get(PREFIX + "generations"));
         assertEquals("example.Pool,example.Client", entries.get(PREFIX + "retain"));
         assertEquals("35729", entries.get(PREFIX + "livereload.port"));
         assertEquals("true", entries.get(PREFIX + "livereload.inject-script"));
 
-        Path manifestDirectory = directory.resolve("app/target/micronaut-dev");
         Path file = manifest.writeTo(manifestDirectory);
         assertEquals(manifestDirectory.resolve(DevManifest.FILE_NAME), file);
         Properties written = new Properties();
@@ -114,7 +115,7 @@ class DevManifestTest {
         MavenProject app = project(directory, "app");
         DevManifest.Settings settings = new DevManifest.Settings("example.Application", "restart", "build-tool", false, List.of(), 1234, false);
 
-        Map<String, String> entries = DevManifest.of(app, List.of(app), settings, List.of(), List.of(), List.of(), evaluator(Map.of())).entries();
+        Map<String, String> entries = DevManifest.of(app, List.of(app), settings, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("target/micronaut-dev")).entries();
 
         assertFalse(entries.containsKey(PREFIX + "sources.java"));
         assertFalse(entries.containsKey(PREFIX + "sources.groovy"));
@@ -136,7 +137,7 @@ class DevManifestTest {
         project.getProperties().setProperty("maven.compiler.parameters", "true");
         project.getProperties().setProperty("project.build.sourceEncoding", "ISO-8859-1");
 
-        assertEquals(List.of("-parameters", "-source", "21", "-target", "21", "-encoding", "ISO-8859-1"), DevManifest.javacOptions(project, evaluator(Map.of())));
+        assertEquals(List.of("-parameters", "-source", "21", "-target", "21", "-encoding", "ISO-8859-1"), DevManifest.javacOptions(project, evaluator(Map.of()), false));
     }
 
     @Test
@@ -154,7 +155,7 @@ class DevManifestTest {
         project.getBuild().addPlugin(plugin);
         effective(project);
 
-        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of("${processing.group}", "-Amicronaut.processing.group=example", "${java.release}", "25")));
+        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of("${processing.group}", "-Amicronaut.processing.group=example", "${java.release}", "25")), false);
 
         assertEquals(List.of("--release", "25", "-Amicronaut.processing.group=example", "-Xlint:all"), options);
     }
@@ -176,9 +177,98 @@ class DevManifestTest {
         project.getBuild().addPlugin(plugin);
         effective(project);
 
-        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of()));
+        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of()), false);
 
         assertEquals(List.of("-Xlint:all", "-Amicronaut.processing.group=example"), options);
+    }
+
+    @Test
+    void testsGeneratedUnderTheBuildDirectoryAloneAreFoundInTheTestOutput() throws Exception {
+        MavenProject app = project(directory.resolve("app"), "app");
+        app.getBuild().setTestOutputDirectory(directory.resolve("app/target/test-classes").toString());
+        Path generated = Files.createDirectories(directory.resolve("app/target/generated-test-sources/tests"));
+        // the compiler plugin registers what the processors generated once it ran: an output, not a source
+        Path processorOutput = Files.createDirectories(directory.resolve("app/target/generated-test-sources/test-annotations"));
+        app.addTestCompileSourceRoot(directory.resolve("app/src/test/java").toString());
+        app.addTestCompileSourceRoot(generated.toString());
+        app.addTestCompileSourceRoot(processorOutput.toString());
+        DevManifest.TestSettings settings = new DevManifest.TestSettings("junit-platform", "affected", true, true,
+            directory.resolve("reports"), directory.resolve("report.html"), "/tests/", List.of(), Map.of());
+
+        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
+            .entries();
+
+        assertEquals(generated.toString(), entries.get(PREFIX + "test.sources.java"));
+        assertEquals(app.getBuild().getTestOutputDirectory(), entries.get(PREFIX + "test.compile.java.output"));
+        // no watched root holds the build's processor output, which the embedded compilation writes to as well
+        assertEquals(processorOutput.toString(), entries.get(PREFIX + "test.compile.java.generated-sources"));
+
+        // a reactor test-jar whose tests are generated too
+        MavenProject fixtures = project(directory.resolve("fixtures"), "fixtures");
+        fixtures.getBuild().setTestOutputDirectory(directory.resolve("fixtures/target/test-classes").toString());
+        Path fixturesGenerated = Files.createDirectories(directory.resolve("fixtures/target/generated-test-sources/tests"));
+        fixtures.addTestCompileSourceRoot(fixturesGenerated.toString());
+        entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(fixtures), evaluator(Map.of()))
+            .entries();
+        assertEquals(String.join(File.pathSeparator, generated.toString(), fixturesGenerated.toString()), entries.get(PREFIX + "test.sources.java"));
+
+        // with a test source of its own, the generated roots are left to the build
+        Path sources = Files.createDirectories(directory.resolve("app/src/test/java"));
+        entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
+            .entries();
+        assertEquals(sources.toString(), entries.get(PREFIX + "test.sources.java"));
+        // a reactor test-jar whose tests are all generated, beside an application with tests of its own
+        entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(fixtures), evaluator(Map.of()))
+            .entries();
+        assertEquals(String.join(File.pathSeparator, sources.toString(), fixturesGenerated.toString()), entries.get(PREFIX + "test.sources.java"));
+    }
+
+    @Test
+    void testsGeneratedIntoTheDirectoryHoldingTheProcessorOutputAreFoundAndTheProcessorOutputIsNotWatched() throws Exception {
+        MavenProject app = project(directory.resolve("app"), "app");
+        app.getBuild().setTestOutputDirectory(directory.resolve("app/target/test-classes").toString());
+        // the tests are generated into the parent of the directory the processors write to
+        Path generated = Files.createDirectories(directory.resolve("app/target/generated-test-sources"));
+        Path processorOutput = Files.createDirectories(generated.resolve("test-annotations"));
+        app.addTestCompileSourceRoot(generated.toString());
+        app.addTestCompileSourceRoot(processorOutput.toString());
+        DevManifest.TestSettings settings = new DevManifest.TestSettings("junit-platform", "affected", true, true,
+            directory.resolve("reports"), directory.resolve("report.html"), "/tests/", List.of(), Map.of());
+
+        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("app/target/micronaut-dev"))
+            .withTests(app, settings, List.of(), List.of(), List.of(), evaluator(Map.of()))
+            .entries();
+
+        // the root stays, so that the runtime finds the tests in the test output
+        assertEquals(generated.toString(), entries.get(PREFIX + "test.sources.java"));
+        assertEquals(app.getBuild().getTestOutputDirectory(), entries.get(PREFIX + "test.compile.java.output"));
+        // and what the embedded compilation generates goes outside it
+        Path written = Path.of(entries.get(PREFIX + "test.compile.java.generated-sources"));
+        assertFalse(written.startsWith(generated), written + " is under the watched " + generated);
+        assertEquals(directory.resolve("app/target/micronaut-dev/test/generated-test-sources"), written);
+    }
+
+    @Test
+    void aValuedProcessorOptionOfTheMapFormIsOneArgumentForTheMainAndTheTestCompilation() throws Exception {
+        MavenProject project = project(directory, "app");
+        Xpp3Dom compilerArguments = new Xpp3Dom("compilerArguments");
+        compilerArguments.addChild(value("Amicronaut.processing.group", "${processing.group}"));
+        compilerArguments.addChild(value("Averbose", ""));
+        compilerArguments.addChild(value("Xmaxerrs", "5"));
+        Xpp3Dom testCompilerArguments = new Xpp3Dom("testCompilerArguments");
+        testCompilerArguments.addChild(value("Amicronaut.processing.module", "tests"));
+        Xpp3Dom configuration = new Xpp3Dom("configuration");
+        configuration.addChild(compilerArguments);
+        configuration.addChild(testCompilerArguments);
+        project.getBuild().addPlugin(compilerPlugin(configuration));
+        ExpressionEvaluator evaluator = evaluator(Map.of("${processing.group}", "example"));
+
+        assertEquals(List.of("-Amicronaut.processing.group=example", "-Averbose", "-Xmaxerrs", "5"), DevManifest.javacOptions(project, evaluator, false));
+        assertEquals(List.of("-Amicronaut.processing.module=tests"), DevManifest.javacOptions(project, evaluator, true));
     }
 
     /**
@@ -202,7 +292,7 @@ class DevManifestTest {
         ExpressionEvaluator evaluator = mock(ExpressionEvaluator.class);
         when(evaluator.evaluate(anyString())).thenThrow(new ExpressionEvaluationException("broken"));
 
-        IllegalStateException failure = assertThrows(IllegalStateException.class, () -> DevManifest.javacOptions(project, evaluator));
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () -> DevManifest.javacOptions(project, evaluator, false));
         assertTrue(failure.getMessage().contains("broken"));
     }
 
@@ -303,7 +393,7 @@ class DevManifestTest {
         MavenProject project = project(directory, "app");
         project.getProperties().setProperty("maven.compiler.release", "17");
 
-        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of("${maven.compiler.release}", "21")));
+        List<String> options = DevManifest.javacOptions(project, evaluator(Map.of("${maven.compiler.release}", "21")), false);
 
         assertEquals(List.of("--release", "21"), options);
     }
@@ -326,7 +416,7 @@ class DevManifestTest {
         targetPath.setTargetPath("META-INF/moved");
         app.addResource(targetPath);
 
-        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of())).entries();
+        Map<String, String> entries = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), directory.resolve("target/micronaut-dev")).entries();
 
         assertEquals(plain.toString(), entries.get(PREFIX + "resources.config"));
     }

@@ -40,12 +40,14 @@ import org.apache.maven.toolchain.ToolchainManager;
 import org.codehaus.plexus.component.configurator.ComponentConfigurationException;
 import org.codehaus.plexus.component.configurator.ComponentConfigurator;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
+import org.eclipse.aether.artifact.ArtifactTypeRegistry;
 import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.graph.Dependency;
 import org.eclipse.aether.collection.CollectRequest;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResolutionException;
+import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyResult;
 import org.eclipse.aether.util.filter.DependencyFilterUtils;
 import org.eclipse.aether.util.artifact.JavaScopes;
@@ -102,7 +104,11 @@ public class DevMojo extends AbstractTestResourcesMojo {
      */
     public static final String LAUNCHER_MAIN_CLASS = "io.micronaut.dev.MicronautDevMain";
 
-    private static final String LAUNCHER_GROUP = "io.micronaut";
+    /**
+     * The group of the launcher and its modules.
+     */
+    protected static final String LAUNCHER_GROUP = "io.micronaut";
+
     private static final String LAUNCHER_ARTIFACT = "micronaut-dev";
     private static final String LIVERELOAD_ARTIFACT = "micronaut-dev-livereload";
     private static final String MAC_WATCH_ARTIFACT = "micronaut-runtime-osx";
@@ -228,6 +234,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
     private MojoExecution mojoExecution;
 
     private MavenProject runnableProject;
+    private List<Dependency> runtimeDependencies;
     /**
      * The application's process, read by the shutdown hook and the goal's own thread.
      */
@@ -276,10 +283,10 @@ public class DevMojo extends AbstractTestResourcesMojo {
             applyRunnableProjectConfiguration();
         }
         validateSettings();
-        Path manifestDirectory = Path.of(runnableProject.getBuild().getDirectory()).resolve(DevManifest.DIRECTORY_NAME);
+        Path manifestDirectory = manifestDirectory();
         Path manifestFile;
         try {
-            manifestFile = buildManifest().writeTo(manifestDirectory);
+            manifestFile = buildManifest(manifestDirectory).writeTo(manifestDirectory);
         } catch (IOException e) {
             throw new MojoExecutionException("Cannot write the development mode manifest", e);
         }
@@ -310,12 +317,12 @@ public class DevMojo extends AbstractTestResourcesMojo {
             int exit = awaitExit(started, launch);
             if (exit != 0 && !stopping) {
                 // the application failed to start, or stopped on an error: the build says so
-                throw new MojoExecutionException("The application exited with status " + exit);
+                throw new MojoExecutionException(exitFailure(exit));
             }
         } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         } catch (IOException | DependencyResolutionException e) {
-            throw new MojoExecutionException("Cannot run the application in development mode: " + e.getMessage(), e);
+            throw new MojoExecutionException("Cannot launch the development runtime: " + e.getMessage(), e);
         } finally {
             // in a Maven host that outlives the goal, such as mvnd, nothing of it keeps watching or compiling
             finished = true;
@@ -329,10 +336,59 @@ public class DevMojo extends AbstractTestResourcesMojo {
     }
 
     /**
+     * @return the project that runs, selected among the reactor
+     */
+    protected MavenProject runnableProject() {
+        return runnableProject;
+    }
+
+    /**
+     * The directory the manifest and its argument files are written to.
+     *
+     * @return {@code target/micronaut-dev}
+     */
+    protected Path manifestDirectory() {
+        return Path.of(runnableProject.getBuild().getDirectory()).resolve(DevManifest.DIRECTORY_NAME);
+    }
+
+    /**
+     * The message the build fails with when the launcher exits with a nonzero status.
+     *
+     * @param exit the status
+     * @return the message
+     */
+    protected String exitFailure(int exit) {
+        return "The application exited with status " + exit;
+    }
+
+    /**
+     * The dependency scopes of the runtime classpath, which the launcher's JVM runs with.
+     *
+     * @return the scopes
+     */
+    protected String[] runtimeScopes() {
+        return new String[] {JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME};
+    }
+
+    /**
+     * The runtime classpath without the reloadable projects, whose outputs the launcher reads from the reloadable tier.
+     *
+     * @return the dependencies, resolved once
+     */
+    protected List<Dependency> runtimeDependencies() {
+        if (runtimeDependencies == null) {
+            runtimeDependencies = withoutReloadable(compilerService.resolveDependencies(runnableProject, false, runtimeScopes()), reactorDependencies());
+        }
+        return runtimeDependencies;
+    }
+
+    /**
      * An evaluator of the runnable project's configuration: its expressions resolve against it, not against
      * the reactor root an aggregator invocation started from.
+     *
+     * @return the evaluator
      */
-    private PluginParameterExpressionEvaluator runnableEvaluator() {
+    protected PluginParameterExpressionEvaluator runnableEvaluator() {
         return RunnableProjectConfiguration.evaluator(mavenSession, runnableProject, mojoExecution);
     }
 
@@ -416,8 +472,12 @@ public class DevMojo extends AbstractTestResourcesMojo {
     /**
      * Resolves the processor path as Maven does: each path with the exclusions it declares, a path without a
      * version versioned by the runnable project's dependency management.
+     *
+     * @param paths the paths
+     * @return the resolved processor path
+     * @throws DependencyResolutionException if a path cannot be resolved
      */
-    private List<File> resolveProcessorPath(DevManifest.ProcessorPaths paths) throws DependencyResolutionException {
+    protected List<File> resolveProcessorPath(DevManifest.ProcessorPaths paths) throws DependencyResolutionException {
         CollectRequest request = new CollectRequest();
         request.setRepositories(runnableProject.getRemoteProjectRepositories());
         Map<String, String> managedVersions = new HashMap<>();
@@ -464,25 +524,41 @@ public class DevMojo extends AbstractTestResourcesMojo {
             .formatted(projectsWithPlugin.stream().map(MavenProject::getArtifactId).toList()));
     }
 
-    private DevManifest buildManifest() throws MojoExecutionException {
+    /**
+     * Builds the manifest from the project model and the goal's settings.
+     *
+     * @param manifestDirectory the directory the manifest is written to
+     * @return the manifest
+     * @throws MojoExecutionException if it cannot be built
+     */
+    protected DevManifest buildManifest(Path manifestDirectory) throws MojoExecutionException {
         PluginParameterExpressionEvaluator evaluator = runnableEvaluator();
-        List<MavenProject> reactor = reloadableProjects();
-        List<File> runtimeClasspath = classpath(reactor, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME);
-        List<File> compileClasspath = classpath(reactor, JavaScopes.PROVIDED, JavaScopes.COMPILE);
+        List<MavenProject> reactor = reactorDependencies();
+        List<File> runtimeClasspath = files(runtimeDependencies());
+        List<File> compileClasspath = files(withoutReloadable(compilerService.resolveDependencies(runnableProject, false, JavaScopes.PROVIDED, JavaScopes.COMPILE), reactor));
         List<File> processorPath;
         try {
-            DevManifest.ProcessorPaths paths = DevManifest.processorPaths(runnableProject, evaluator, mavenSession.getRepositorySession().getArtifactTypeRegistry());
+            DevManifest.ProcessorPaths paths = DevManifest.processorPaths(runnableProject, evaluator, artifactTypes());
             processorPath = paths.dependencies().isEmpty() ? List.of() : resolveProcessorPath(paths);
         } catch (Exception e) {
             throw new MojoExecutionException("Cannot resolve the annotation processor path: " + e.getMessage(), e);
         }
         String main = mainClass != null ? mainClass : runnableProject.getProperties().getProperty("exec.mainClass");
-        if (main == null) {
+        if (main == null && requiresMainClass()) {
             throw new MojoExecutionException("No main class: set exec.mainClass or the mainClass parameter");
         }
         List<String> retained = retain == null || retain.isBlank() ? List.of() : Arrays.stream(retain.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
         DevManifest.Settings settings = new DevManifest.Settings(main, strategy, compile, incremental, retained, liveReloadPort, liveReloadInjectScript);
-        return DevManifest.of(runnableProject, reactor, settings, runtimeClasspath, compileClasspath, processorPath, evaluator);
+        return DevManifest.of(runnableProject, reactor, settings, runtimeClasspath, compileClasspath, processorPath, evaluator, manifestDirectory);
+    }
+
+    /**
+     * Whether the launch needs the application's main class.
+     *
+     * @return true, since the application runs
+     */
+    protected boolean requiresMainClass() {
+        return true;
     }
 
     /**
@@ -508,12 +584,28 @@ public class DevMojo extends AbstractTestResourcesMojo {
         return exit;
     }
 
+    /**
+     * The JVM arguments this goal adds, ahead of {@code jvmArguments}, which can override them.
+     *
+     * @return the arguments, none for {@code mn:dev}
+     */
+    protected List<String> goalJvmArguments() {
+        return List.of();
+    }
+
     private List<String> launchArguments(Path manifestFile) throws MojoExecutionException, DependencyResolutionException {
-        List<File> launcher = DependencyResolutionService.toClasspathFiles(dependencyResolutionService.artifactResultsFor(launcherArtifacts(), true));
-        if (launcher.isEmpty()) {
+        List<ArtifactResult> launcherResults = dependencyResolutionService.artifactResultsFor(launcherArtifacts().stream(), true);
+        List<File> launcher = DependencyResolutionService.toClasspathFiles(launcherResults);
+        // the launcher itself, not merely any of the artifacts: one with a version of its own resolves without it
+        org.eclipse.aether.artifact.Artifact launcherArtifact = launcherResults.stream()
+            .map(ArtifactResult::getArtifact)
+            .filter(artifact -> LAUNCHER_GROUP.equals(artifact.getGroupId()) && LAUNCHER_ARTIFACT.equals(artifact.getArtifactId()))
+            .findFirst()
+            .orElse(null);
+        if (launcherArtifact == null) {
             throw new MojoExecutionException("Cannot resolve " + LAUNCHER_GROUP + ":" + LAUNCHER_ARTIFACT + ": development mode needs Micronaut Core 5.3 or later in the dependency management");
         }
-        List<File> runtime = classpath(reloadableProjects(), JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME);
+        List<File> runtime = files(runtimeDependencies());
         // the runtime classpath, then what of the launcher it does not hold already
         List<String> classpath = Stream.concat(runtime.stream(), launcher.stream())
             .map(File::getAbsolutePath)
@@ -526,6 +618,8 @@ public class DevMojo extends AbstractTestResourcesMojo {
             args.add("-agentlib:jdwp=transport=dt_socket,server=y,suspend=" + (debugSuspend ? "y" : "n") + ",address=" + debugHost + ":" + debugPort);
         }
         addTestResourcesArguments(args);
+        // before the user's arguments, which can override them
+        args.addAll(goalJvmArguments());
         args.addAll(translatedJvmArguments);
         mavenSession.getUserProperties().forEach((key, value) -> args.add("-D" + key + "=" + value));
         // JNA loads its library for the native macOS watch service, which the JVM warns about otherwise
@@ -533,10 +627,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
             args.add("--enable-native-access=ALL-UNNAMED");
         }
         // the launcher as the JVM's agent, for the method-body fast path
-        launcher.stream()
-            .filter(file -> file.getName().startsWith(LAUNCHER_ARTIFACT + "-") && !file.getName().startsWith(LIVERELOAD_ARTIFACT + "-"))
-            .findFirst()
-            .ifPresent(file -> args.add("-javaagent:" + file.getAbsolutePath()));
+        args.add("-javaagent:" + launcherArtifact.getFile().getAbsolutePath());
         // through an argument file, as a long classpath would exceed the command line's limit on Windows
         Path argumentFile = manifestFile.resolveSibling(LAUNCHER_ARGUMENT_FILE);
         try {
@@ -563,7 +654,20 @@ public class DevMojo extends AbstractTestResourcesMojo {
         return '"' + argument.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
     }
 
-    private Stream<org.eclipse.aether.artifact.Artifact> launcherArtifacts() {
+    /**
+     * @return the session's artifact types, which map the {@code type} of a processor path to its artifact
+     */
+    protected ArtifactTypeRegistry artifactTypes() {
+        return mavenSession.getRepositorySession().getArtifactTypeRegistry();
+    }
+
+    /**
+     * The artifacts the launcher's JVM runs with beside the runtime classpath, versioned by the dependency
+     * management when they name no version.
+     *
+     * @return the launcher, and the LiveReload module when enabled
+     */
+    protected List<org.eclipse.aether.artifact.Artifact> launcherArtifacts() {
         List<org.eclipse.aether.artifact.Artifact> artifacts = new ArrayList<>();
         // versioned by the dependency management, the platform BOM the parent imports
         artifacts.add(new DefaultArtifact(LAUNCHER_GROUP, LAUNCHER_ARTIFACT, "jar", ""));
@@ -574,7 +678,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
         if (isMac()) {
             artifacts.add(new DefaultArtifact(LAUNCHER_GROUP, MAC_WATCH_ARTIFACT, "jar", ""));
         }
-        return artifacts.stream();
+        return artifacts;
     }
 
     private static boolean isMac() {
@@ -607,7 +711,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
         List<Path> paths = new ArrayList<>();
         for (MavenProject project : compiledProjects()) {
             // the roots as configured, a build-helper or a custom resource directory included
-            for (String root : DevManifest.sourceRoots(project)) {
+            for (String root : watchedRoots(project)) {
                 Path directory = Path.of(root);
                 if (Files.isDirectory(directory)) {
                     paths.add(directory);
@@ -622,6 +726,25 @@ public class DevMojo extends AbstractTestResourcesMojo {
         return watcher;
     }
 
+    /**
+     * The roots watched in build-tool mode for a reactor project.
+     *
+     * @param project the project
+     * @return its source and resource roots, which may not exist
+     */
+    protected List<String> watchedRoots(MavenProject project) {
+        return DevManifest.sourceRoots(project);
+    }
+
+    /**
+     * The goal that compiles the project in build-tool mode.
+     *
+     * @return {@code compile}
+     */
+    protected String buildToolGoal() {
+        return "compile";
+    }
+
     private void compileAndTouch(Path trigger) {
         if (finished) {
             return;
@@ -632,7 +755,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
             MavenProject root = executionRoot();
             // the projects the application is built from, as the build selected them: one it left out stays the JAR
             // the application runs with, rather than its checkout, whose API may differ
-            InvocationResult result = executorService.invokeGoals(root, compiledProjects(), "compile");
+            InvocationResult result = executorService.invokeGoals(root, compiledProjects(), buildToolGoal());
             compiled = result.getExitCode() == 0 && result.getExecutionException() == null;
             if (!compiled) {
                 getLog().warn("The compilation failed: the running application keeps the previous classes");
@@ -689,7 +812,7 @@ public class DevMojo extends AbstractTestResourcesMojo {
      *
      * @return the projects
      */
-    private List<MavenProject> reloadableProjects() {
+    protected List<MavenProject> reactorDependencies() {
         return mavenSession.getProjects().stream().filter(this::isDependencyOfRunnableProject).toList();
     }
 
@@ -702,27 +825,50 @@ public class DevMojo extends AbstractTestResourcesMojo {
             .anyMatch(artifact -> isProjectArtifact(mavenProject, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
     }
 
-    private static boolean isProjectArtifact(MavenProject project, String groupId, String artifactId, String baseVersion) {
+    /**
+     * Whether an artifact is a project's, at the version the project builds.
+     *
+     * @param project the project
+     * @param groupId the artifact's group
+     * @param artifactId the artifact's id
+     * @param baseVersion the artifact's base version
+     * @return whether the artifact is the project's
+     */
+    protected static boolean isProjectArtifact(MavenProject project, String groupId, String artifactId, String baseVersion) {
         return project.getGroupId().equals(groupId) && project.getArtifactId().equals(artifactId) && project.getVersion().equals(baseVersion);
     }
 
     /**
-     * The resolved classpath of the runnable project without the main artifacts of the reloadable projects, whose
-     * outputs the launcher reads from the reloadable tier. An artifact with a classifier, such as a test-jar, stays:
-     * the manifest supplies only a project's main output.
+     * Resolved dependencies without the main artifacts of the reloadable projects, whose outputs the launcher reads
+     * from the reloadable tier. An artifact with a classifier, such as a test-jar, stays unless the manifest supplies
+     * its output too.
      */
-    private List<File> classpath(List<MavenProject> reloadable, String... scopes) {
-        return files(compilerService.resolveDependencies(runnableProject, false, scopes).stream()
+    private List<Dependency> withoutReloadable(List<Dependency> dependencies, List<MavenProject> reloadable) {
+        return dependencies.stream()
             .filter(dependency -> !isSuppliedOutput(dependency.getArtifact(), reloadable))
-            .toList());
+            .toList();
     }
 
-    private static boolean isSuppliedOutput(org.eclipse.aether.artifact.Artifact artifact, List<MavenProject> reloadable) {
+    /**
+     * Whether the manifest supplies the output an artifact of the classpath holds: the main artifact of a reloadable
+     * project.
+     *
+     * @param artifact the artifact
+     * @param reloadable the reloadable projects
+     * @return whether the classpath leaves the artifact out
+     */
+    protected boolean isSuppliedOutput(org.eclipse.aether.artifact.Artifact artifact, List<MavenProject> reloadable) {
         return (artifact.getClassifier() == null || artifact.getClassifier().isEmpty())
             && reloadable.stream().anyMatch(project -> isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));
     }
 
-    private static List<File> files(List<Dependency> dependencies) {
+    /**
+     * The files of resolved dependencies.
+     *
+     * @param dependencies the dependencies
+     * @return their files
+     */
+    protected static List<File> files(List<Dependency> dependencies) {
         List<File> files = new ArrayList<>(dependencies.size());
         for (Dependency dependency : dependencies) {
             File file = dependency.getArtifact().getFile();
