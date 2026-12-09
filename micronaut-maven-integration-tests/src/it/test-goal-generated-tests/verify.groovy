@@ -7,8 +7,12 @@ assert log.text.contains("The tests did not pass (status 1)")
 Properties manifest = new Properties()
 new File(basedir, 'target/micronaut-dev/test/dev.properties').withInputStream { manifest.load(it) }
 String sep = File.separator
-assert manifest.'micronaut.dev.test.sources.java'.endsWith('generated-test-sources' + sep + 'copied')
+String root = manifest.'micronaut.dev.test.sources.java'
+assert root.endsWith('target' + sep + 'generated-test-sources')
 assert manifest.'micronaut.dev.test.compile.java.output'.endsWith('target' + sep + 'test-classes')
+// the root holds the build's processor output: the embedded compilation writes what the processors generate elsewhere
+String processorOutput = manifest.'micronaut.dev.test.compile.java.generated-sources'
+assert !processorOutput.startsWith(root + sep) : processorOutput
 
 File report = new File(basedir, 'target/surefire-reports/TEST-testgenerated.GeneratedCalculatorTest.xml')
 assert report.exists()

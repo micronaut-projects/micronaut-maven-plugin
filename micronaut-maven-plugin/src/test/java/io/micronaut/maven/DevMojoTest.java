@@ -661,20 +661,23 @@ class DevMojoTest {
         AtomicReference<Thread> other = new AtomicReference<>();
         when(executorService.invokeGoals(app, List.of(app), "compile")).thenAnswer(invocation -> {
             assertTrue(Files.isRegularFile(lockFile));
-            // another process's compilation, as the launcher of mn:test takes it, waits for this one
-            Thread thread = new Thread(() -> OutputLock.lock(List.of(lockFile), message -> waited.set(true)).close());
+            // another process's compilation, as the launcher of mn:test takes it, waits for this one: the compilation
+            // ends only once the other one reported that it waits
+            CountDownLatch waiting = new CountDownLatch(1);
+            Thread thread = new Thread(() -> OutputLock.lock(List.of(lockFile), message -> waiting.countDown()).close());
+            thread.setDaemon(true);
             other.set(thread);
             thread.start();
-            thread.join(200);
-            assertTrue(thread.isAlive());
+            waited.set(waiting.await(30, java.util.concurrent.TimeUnit.SECONDS));
             return result;
         });
 
         invoke("compileAndTouch", new Class<?>[] {Path.class}, directory.resolve("micronaut-dev/reload"));
 
-        other.get().join(5000);
-        assertFalse(other.get().isAlive());
-        assertTrue(waited.get());
+        assertTrue(waited.get(), "the other compilation did not wait for the lock");
+        // released once it ended: the other compilation takes the lock, then releases it
+        other.get().join(30_000);
+        assertFalse(other.get().isAlive(), "the other compilation never took the lock");
         assertTrue(Files.isRegularFile(directory.resolve("micronaut-dev/reload")));
     }
 
