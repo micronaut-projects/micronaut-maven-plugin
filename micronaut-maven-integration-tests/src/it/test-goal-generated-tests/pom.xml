@@ -63,8 +63,9 @@
   </dependencies>
 
   <build>
-    <!-- every test source is generated: the tests are copied under the build directory before they compile -->
-    <testSourceDirectory>${project.build.directory}/generated-test-sources/copied</testSourceDirectory>
+    <!-- every test source is generated: the tests are copied under the build directory before they compile, into the
+         directory that also holds what the annotation processors generate -->
+    <testSourceDirectory>${project.build.directory}/generated-test-sources</testSourceDirectory>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -77,7 +78,7 @@
               <goal>copy-resources</goal>
             </goals>
             <configuration>
-              <outputDirectory>${project.build.directory}/generated-test-sources/copied</outputDirectory>
+              <outputDirectory>${project.build.directory}/generated-test-sources</outputDirectory>
               <resources>
                 <resource>
                   <directory>src/test-template</directory>
