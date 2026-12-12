@@ -51,9 +51,10 @@ public abstract class AbstractTestResourcesMojo extends TestResourcesConfigurati
 
     /**
      * Micronaut Test Resources version. Should be defined by the Micronaut BOM, but this parameter can be used to
-     * define a different version.
+     * define a different version. It is required once Test Resources is enabled, which an aggregator goal knows
+     * only after it selected the application from the reactor.
      */
-    @Parameter(property = CONFIG_PROPERTY_PREFIX + "version", required = true)
+    @Parameter(property = CONFIG_PROPERTY_PREFIX + "version")
     protected String testResourcesVersion;
 
     /**
