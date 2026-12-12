@@ -21,6 +21,28 @@
         "amazonlinux"
       ],
       "enabled": false
+    },
+    {
+      "description": "Stay on the JUnit Platform line micronaut-dev is built against",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "org.junit.platform:junit-platform-launcher"
+      ],
+      "allowedVersions": "<2"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The JUnit Platform launcher mn:test falls back to, a property no dependency uses",
+      "managerFilePatterns": [
+        "/(^|/)pom\\.xml$/"
+      ],
+      "matchStrings": [
+        "<!-- renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) -->\\s*<[^>]+>(?<currentValue>[^<]+)</"
+      ]
     }
   ]
 }
