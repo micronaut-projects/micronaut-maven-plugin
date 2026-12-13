@@ -23,7 +23,10 @@ import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.ArtifactType;
+import org.eclipse.aether.artifact.ArtifactTypeRegistry;
 import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.artifact.DefaultArtifactType;
 import org.eclipse.aether.collection.CollectRequest;
 import org.eclipse.aether.graph.Dependency;
 import org.eclipse.aether.graph.DependencyFilter;
@@ -126,6 +129,24 @@ public class DependencyResolutionService {
         );
     }
 
+    /**
+     * A Maven dependency as the resolver has it, its type mapped by the given registry, as Maven maps it: the
+     * {@code test-jar} type is the JAR with the {@code tests} classifier.
+     *
+     * @param dependency The Maven dependency
+     * @param types The artifact types of the repository session, or {@code null}
+     * @return The artifact
+     */
+    public static Artifact mavenDependencyToAetherArtifact(org.apache.maven.model.Dependency dependency, ArtifactTypeRegistry types) {
+        String typeId = StringUtils.isEmpty(dependency.getType()) ? JAR_EXTENSION : dependency.getType();
+        ArtifactType type = types == null ? null : types.get(typeId);
+        if (type == null) {
+            type = TEST_JAR_TYPE.equals(typeId) ? new DefaultArtifactType(TEST_JAR_TYPE, JAR_EXTENSION, TESTS_CLASSIFIER, "java") : new DefaultArtifactType(typeId);
+        }
+        return new DefaultArtifact(dependency.getGroupId(), dependency.getArtifactId(), dependency.getClassifier(), null,
+            dependency.getVersion() == null ? "" : dependency.getVersion(), type);
+    }
+
     public static MavenDependency mavenDependencyToTestResourcesDependency(org.apache.maven.model.Dependency dependency) {
         return new MavenDependency(dependency.getGroupId(), dependency.getArtifactId(), dependency.getVersion());
     }
@@ -155,8 +176,9 @@ public class DependencyResolutionService {
             // keyed as the resolver manages them, by group, artifact, extension and classifier: the tests JAR of a
             // module is managed apart from its main JAR, with exclusions of its own
             Map<String, Dependency> dependencyMap = new LinkedHashMap<>(dependencies.size());
+            ArtifactTypeRegistry types = repositorySession.getArtifactTypeRegistry();
             for (org.apache.maven.model.Dependency dependency : dependencies) {
-                Dependency managed = managedDependency(dependency);
+                Dependency managed = managedDependency(dependency, types);
                 dependencyMap.putIfAbsent(managementKey(managed.getArtifact()), managed);
             }
             collectRequest.setManagedDependencies(new ArrayList<>(dependencyMap.values()));
@@ -189,21 +211,11 @@ public class DependencyResolutionService {
     }
 
     /**
-     * A managed dependency as the resolver manages it: the {@code test-jar} type is the JAR with the {@code tests}
-     * classifier, as Maven's artifact handler has it, and a dependency without a type is a JAR.
+     * A managed dependency as the resolver manages it: its type mapped by the artifact types of the session, as for the
+     * dependencies it manages.
      */
-    private static Dependency managedDependency(org.apache.maven.model.Dependency dependency) {
-        Dependency managed = mavenDependencyToAetherDependency(dependency);
-        String type = StringUtils.isEmpty(dependency.getType()) ? JAR_EXTENSION : dependency.getType();
-        String classifier = dependency.getClassifier() == null ? "" : dependency.getClassifier();
-        String extension = type;
-        if (TEST_JAR_TYPE.equals(type)) {
-            extension = JAR_EXTENSION;
-            if (classifier.isEmpty()) {
-                classifier = TESTS_CLASSIFIER;
-            }
-        }
-        return managed.setArtifact(new DefaultArtifact(dependency.getGroupId(), dependency.getArtifactId(), classifier, extension, dependency.getVersion()));
+    private static Dependency managedDependency(org.apache.maven.model.Dependency dependency, ArtifactTypeRegistry types) {
+        return mavenDependencyToAetherDependency(dependency).setArtifact(mavenDependencyToAetherArtifact(dependency, types));
     }
 
     private static String managementKey(Artifact artifact) {
