@@ -187,10 +187,10 @@ public class DependencyResolutionService {
                 if (StringUtils.isEmpty(artifact.getVersion())) {
                     dependencyMap.computeIfPresent(managementKey(artifact), (coordinates, dependency) -> {
                         // with the exclusions the dependency management declares for it, as the project's own
-                        // dependency on it would have them
+                        // dependency on it would have them, and the properties of its type, such as whether it
+                        // includes its dependencies
                         collectRequest.addDependency(new Dependency(
-                            new DefaultArtifact(artifact.getGroupId(), artifact.getArtifactId(), artifact.getClassifier(), artifact.getExtension(),
-                                dependency.getArtifact().getVersion()),
+                            artifact.setVersion(dependency.getArtifact().getVersion()),
                             JavaScopes.RUNTIME,
                             false,
                             dependency.getExclusions()
