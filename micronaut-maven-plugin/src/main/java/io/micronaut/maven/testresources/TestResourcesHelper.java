@@ -31,6 +31,7 @@ import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.toolchain.ToolchainManager;
 import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.ArtifactTypeRegistry;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyResolutionException;
 
@@ -378,8 +379,10 @@ public class TestResourcesHelper {
         List<org.apache.maven.model.Dependency> extraDependencies =
             testResourcesDependencies != null ? testResourcesDependencies : Collections.emptyList();
 
+        // their types mapped as Maven maps them, so that a test-jar without a version is the managed tests JAR
+        ArtifactTypeRegistry types = mavenSession.getRepositorySession() == null ? null : mavenSession.getRepositorySession().getArtifactTypeRegistry();
         Stream<Artifact> extraDependenciesStream = extraDependencies.stream()
-            .map(DependencyResolutionService::mavenDependencyToAetherArtifact);
+            .map(dependency -> DependencyResolutionService.mavenDependencyToAetherArtifact(dependency, types));
 
         List<Artifact> artifacts = concat(serverDependencies, extraDependenciesStream).toList();
 
