@@ -531,6 +531,52 @@ class TestResourcesHelperTest {
     }
 
     @Test
+    void aVersionlessTestJarIsTheManagedTestsJar() throws Exception {
+        // a test-jar without a version, as testResourcesDependencies may declare it
+        var fixtures = new Dependency();
+        fixtures.setGroupId("example");
+        fixtures.setArtifactId("fixtures");
+        fixtures.setType("test-jar");
+        // the dependency management keys the tests JAR by its type, as a project declares it
+        var managed = new Dependency();
+        managed.setGroupId("example");
+        managed.setArtifactId("fixtures");
+        managed.setType("test-jar");
+        managed.setVersion("1.0");
+        var dependencyManagement = new org.apache.maven.model.DependencyManagement();
+        dependencyManagement.addDependency(managed);
+        MavenProject project = mock(MavenProject.class);
+        when(project.getRemoteProjectRepositories()).thenReturn(List.of());
+        when(project.getDependencyManagement()).thenReturn(dependencyManagement);
+        var repositorySession = new org.eclipse.aether.DefaultRepositorySystemSession();
+        repositorySession.setArtifactTypeRegistry(new org.eclipse.aether.util.artifact.DefaultArtifactTypeRegistry()
+            .add(new org.eclipse.aether.artifact.DefaultArtifactType("test-jar", "jar", "tests", "java")));
+        MavenExecutionRequest request = mock(MavenExecutionRequest.class);
+        MavenSession mavenSession = mock(MavenSession.class);
+        when(mavenSession.getRequest()).thenReturn(request);
+        when(mavenSession.getRepositorySession()).thenReturn(repositorySession);
+        var repositorySystem = mock(org.eclipse.aether.RepositorySystem.class);
+        when(repositorySystem.resolveDependencies(any(), any()))
+            .thenReturn(new org.eclipse.aether.resolution.DependencyResult(new org.eclipse.aether.resolution.DependencyRequest()));
+        var resolver = new DependencyResolutionService(mavenSession, project, repositorySystem);
+        var helper = new TestResourcesHelper(true, false, tempDir.toFile(), null, null, null, project, mavenSession, resolver,
+            null, "4.3.1", false, List.of(fixtures), null, false, false, Map.of());
+
+        invokeResolveServerClasspath(helper);
+
+        var requests = org.mockito.ArgumentCaptor.forClass(org.eclipse.aether.resolution.DependencyRequest.class);
+        verify(repositorySystem).resolveDependencies(any(), requests.capture());
+        var requested = requests.getValue().getCollectRequest().getDependencies().stream()
+            .map(org.eclipse.aether.graph.Dependency::getArtifact)
+            .filter(artifact -> artifact.getArtifactId().equals("fixtures"))
+            .toList();
+        assertEquals(1, requested.size(), "the versionless test-jar is resolved with the managed version");
+        assertEquals("tests", requested.getFirst().getClassifier());
+        assertEquals("jar", requested.getFirst().getExtension());
+        assertEquals("1.0", requested.getFirst().getVersion());
+    }
+
+    @Test
     void retainsFatServerAndFiltersItsEmbeddedDependencies() throws Exception {
         var fatServer = resolvedArtifact("io.micronaut.testresources", "micronaut-test-resources-server", "4.3.1");
         var router = resolvedArtifact("io.micronaut", "micronaut-router", "5.2.25");
