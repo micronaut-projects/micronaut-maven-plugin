@@ -81,10 +81,22 @@ def applicationOutput = {
     files
 }
 
+def stopAll = { Process mvn ->
+    track(mvn)
+    List<ProcessHandle> processes = seen[mvn].toList()
+    processes.reverse().each { it.destroyForcibly() }
+    processes.each { it.onExit().get(30, TimeUnit.SECONDS) }
+}
+
 def packaged = { String expected ->
     File output = new File(base, "package-${expected.replace(' ', '-')}.log")
     Process mvn = maven(output, 'package', '-DskipTests')
-    assert mvn.waitFor(5, TimeUnit.MINUTES) && mvn.exitValue() == 0 : output.text
+    if (!mvn.waitFor(5, TimeUnit.MINUTES)) {
+        // nothing of the package goes on writing to the project once the test failed
+        stopAll(mvn)
+        assert false : "the package did not end within 5 minutes:\n" + output.text
+    }
+    assert mvn.exitValue() == 0 : output.text
     new java.util.zip.ZipFile(new File(base, 'app/target/original-app-0.1.jar')).withCloseable { jar ->
         List<String> names = jar.entries().toList()*.name
         assert names.contains('devreactor/app/HelloController.class')
@@ -107,18 +119,13 @@ def packaged = { String expected ->
 }
 
 Duration reload = Duration.ofSeconds(60)
-def stopAll = { Process mvn ->
-    track(mvn)
-    List<ProcessHandle> processes = seen[mvn].toList()
-    processes.reverse().each { it.destroyForcibly() }
-    processes.each { it.onExit().get(30, TimeUnit.SECONDS) }
-}
 
 // stopped as Ctrl+C would, then killed: neither leaves anything for the package, nor for the next session to read
 for (boolean kill : [false, true]) {
     String before = kill ? 'three' : 'one'
     String edited = kill ? 'four' : 'two'
-    def (Process mvn, Closure await) = session(new File(base, "dev-${kill ? 'killed' : 'stopped'}.log"))
+    File devLog = new File(base, "dev-${kill ? 'killed' : 'stopped'}.log")
+    def (Process mvn, Closure await) = session(devLog)
     try {
         await(before, Duration.ofMinutes(3))
         assert new File(siblings, 'classes').list().length == 0 : "what the last session compiled was kept"
@@ -126,15 +133,14 @@ for (boolean kill : [false, true]) {
         await(edited, reload)
         assert new File(siblings, 'classes/devreactor/lib/Greeter.class').file
         assert applicationOutput().every { !it.contains('devreactor/lib') && !it.contains('devreactor.lib') } : applicationOutput()
-    } finally {
-        if (kill) {
-            stopAll(mvn)
-        } else {
+        if (!kill) {
+            // the termination request alone ends Maven: the force below only cleans up after a failure
             track(mvn)
             mvn.toHandle().destroy()
-            mvn.waitFor(60, TimeUnit.SECONDS)
-            stopAll(mvn)
+            assert mvn.waitFor(60, TimeUnit.SECONDS) : "mn:dev did not stop on the termination request:\n" + devLog.text
         }
+    } finally {
+        stopAll(mvn)
     }
     String after = kill ? 'after the kill' : 'three'
     write(after)
