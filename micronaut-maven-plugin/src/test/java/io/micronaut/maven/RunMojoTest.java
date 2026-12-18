@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -77,6 +78,28 @@ class RunMojoTest {
 
         // the mojo wraps the log to colour its output, so the message arrives inside ANSI escapes
         verify(log).warn(contains("mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead"));
+    }
+
+    @Test
+    void warnsOnExitOnceWhenTheGoalEndsAndMavenShutsDown() {
+        RunMojo mojo = new RunMojo(
+            mock(MavenSession.class),
+            mock(BuildPluginManager.class),
+            mock(ProjectBuilder.class),
+            mock(ToolchainManager.class),
+            mock(CompilerService.class),
+            mock(ExecutorService.class),
+            mock(DependencyResolutionService.class),
+            mock(ComponentConfigurator.class)
+        );
+        Log log = mock(Log.class);
+        mojo.setLog(log);
+
+        // the goal finishes, then the shutdown hook runs as the JVM exits
+        mojo.warnDeprecatedOnExit();
+        mojo.warnDeprecatedOnExit();
+
+        verify(log, times(1)).warn(contains("mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead"));
     }
 
     @Test

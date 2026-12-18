@@ -225,6 +225,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     // These 2 flags are used in the context of watching for changes
     // the first one makes sure that only one recompilation is processed at a time
     private final AtomicBoolean recompileRequested = new AtomicBoolean();
+    private final AtomicBoolean exitWarned = new AtomicBoolean();
     // the second one makes sure that we wait for the server to be started before we restart it
     // otherwise a process may be kept alive
     private final ReentrantLock restartLock = new ReentrantLock();
@@ -349,7 +350,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
                 classDataSharingSupport.awaitBackgroundWork();
             }
             cleanup();
-            warnDeprecated();
+            warnDeprecatedOnExit();
         }
     }
 
@@ -359,6 +360,16 @@ public class RunMojo extends AbstractTestResourcesMojo {
      */
     void warnDeprecated() {
         getLog().warn(DEPRECATION_WARNING);
+    }
+
+    /**
+     * Warns that this goal is deprecated as it finishes, once: when the goal ends, or when Maven shuts down while the
+     * goal still watches for changes, as on Ctrl+C, whichever comes first.
+     */
+    void warnDeprecatedOnExit() {
+        if (exitWarned.compareAndSet(false, true)) {
+            warnDeprecated();
+        }
     }
 
     protected final void initialize() {
@@ -801,6 +812,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
             classDataSharingSupport.shutdown();
         }
         killProcess();
+        warnDeprecatedOnExit();
     }
 
     private static String normalize(Path path) {
