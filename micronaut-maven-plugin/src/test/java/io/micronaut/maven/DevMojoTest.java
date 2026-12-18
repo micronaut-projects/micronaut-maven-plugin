@@ -658,13 +658,18 @@ class DevMojoTest {
         when(result.getExitCode()).thenReturn(0);
         Path lockFile = directory.resolve("app/target/classes.micronaut-dev.lock");
         AtomicBoolean waited = new AtomicBoolean();
+        AtomicBoolean acquired = new AtomicBoolean();
         AtomicReference<Thread> other = new AtomicReference<>();
         when(executorService.invokeGoals(app, List.of(app), "compile")).thenAnswer(invocation -> {
             assertTrue(Files.isRegularFile(lockFile));
             // another process's compilation, as the launcher of mn:test takes it, waits for this one: the compilation
             // ends only once the other one reported that it waits
             CountDownLatch waiting = new CountDownLatch(1);
-            Thread thread = new Thread(() -> OutputLock.lock(List.of(lockFile), message -> waiting.countDown()).close());
+            Thread thread = new Thread(() -> {
+                try (OutputLock.Hold hold = OutputLock.lock(List.of(lockFile), message -> waiting.countDown())) {
+                    acquired.set(true);
+                }
+            });
             thread.setDaemon(true);
             other.set(thread);
             thread.start();
@@ -677,7 +682,8 @@ class DevMojoTest {
         assertTrue(waited.get(), "the other compilation did not wait for the lock");
         // released once it ended: the other compilation takes the lock, then releases it
         other.get().join(30_000);
-        assertFalse(other.get().isAlive(), "the other compilation never took the lock");
+        assertFalse(other.get().isAlive(), "the other compilation is still waiting for the lock");
+        assertTrue(acquired.get(), "the other compilation never took the lock");
         assertTrue(Files.isRegularFile(directory.resolve("micronaut-dev/reload")));
     }
 
@@ -693,11 +699,16 @@ class DevMojoTest {
         when(result.getExitCode()).thenReturn(0);
         Path libLock = directory.resolve("lib/target/classes.micronaut-dev.lock");
         AtomicBoolean libHeld = new AtomicBoolean();
-        java.util.concurrent.atomic.AtomicReference<Thread> other = new java.util.concurrent.atomic.AtomicReference<>();
+        AtomicBoolean acquired = new AtomicBoolean();
+        AtomicReference<Thread> other = new AtomicReference<>();
         when(executorService.invokeGoals(app, List.of(lib, app), "compile")).thenAnswer(invocation -> {
             // another goal's compilation of the library, here a thread of this JVM, waits for this one
             CountDownLatch waiting = new CountDownLatch(1);
-            Thread thread = new Thread(() -> OutputLock.lock(List.of(libLock), message -> waiting.countDown()).close());
+            Thread thread = new Thread(() -> {
+                try (OutputLock.Hold hold = OutputLock.lock(List.of(libLock), message -> waiting.countDown())) {
+                    acquired.set(true);
+                }
+            });
             thread.setDaemon(true);
             other.set(thread);
             thread.start();
@@ -710,7 +721,8 @@ class DevMojoTest {
         assertTrue(libHeld.get(), "the library's output was locked during the compilation");
         // released once it ended: the other compilation takes the lock, then releases it
         other.get().join(30_000);
-        assertFalse(other.get().isAlive(), "the other compilation never took the library's lock");
+        assertFalse(other.get().isAlive(), "the other compilation is still waiting for the library's lock");
+        assertTrue(acquired.get(), "the other compilation never took the library's lock");
         OutputLock.lock(List.of(libLock, directory.resolve("app/target/classes.micronaut-dev.lock")), message -> {
             throw new AssertionError("waited");
         }).close();
