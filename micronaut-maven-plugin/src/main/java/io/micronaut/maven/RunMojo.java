@@ -84,7 +84,9 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
  *
  * @author Álvaro Sánchez-Mariscal
  * @since 1.0.0
+ * @deprecated {@code mn:run} will be removed in Micronaut 6: use {@code mn:dev} instead.
  */
+@Deprecated(forRemoval = true, since = "5.2.0")
 @SuppressWarnings("unused")
 @Mojo(name = "run", requiresDependencyResolution = ResolutionScope.COMPILE_PLUS_RUNTIME, defaultPhase = LifecyclePhase.PREPARE_PACKAGE, aggregator = true)
 @Execute(phase = LifecyclePhase.PROCESS_CLASSES)
@@ -93,6 +95,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     public static final String MN_APP_ARGS = MojoUtils.MN_APP_ARGS;
     public static final String EXEC_MAIN_CLASS = MojoUtils.EXEC_MAIN_CLASS;
     public static final String RESOURCES_DIR = "src/main/resources";
+    static final String DEPRECATION_WARNING = "mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead";
 
     private static final String CONFIGURATION = "configuration";
     private static final List<String> RELEVANT_SRC_DIRS = List.of("resources", "java", "groovy");
@@ -222,6 +225,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
     // These 2 flags are used in the context of watching for changes
     // the first one makes sure that only one recompilation is processed at a time
     private final AtomicBoolean recompileRequested = new AtomicBoolean();
+    private final AtomicBoolean exitWarned = new AtomicBoolean();
     // the second one makes sure that we wait for the server to be started before we restart it
     // otherwise a process may be kept alive
     private final ReentrantLock restartLock = new ReentrantLock();
@@ -289,6 +293,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
         try {
             maybeStartTestResourcesServer();
             runApplication();
+            warnDeprecated();
             Thread shutdownHook = new Thread(this::stopOnShutdown);
             Runtime.getRuntime().addShutdownHook(shutdownHook);
 
@@ -345,6 +350,25 @@ public class RunMojo extends AbstractTestResourcesMojo {
                 classDataSharingSupport.awaitBackgroundWork();
             }
             cleanup();
+            warnDeprecatedOnExit();
+        }
+    }
+
+    /**
+     * Warns that this goal is deprecated, both when the application starts and when the goal finishes, so that the
+     * warning shows near the end of the output.
+     */
+    void warnDeprecated() {
+        getLog().warn(DEPRECATION_WARNING);
+    }
+
+    /**
+     * Warns that this goal is deprecated as it finishes, once: when the goal ends, or when Maven shuts down while the
+     * goal still watches for changes, as on Ctrl+C, whichever comes first.
+     */
+    void warnDeprecatedOnExit() {
+        if (exitWarned.compareAndSet(false, true)) {
+            warnDeprecated();
         }
     }
 
@@ -788,6 +812,7 @@ public class RunMojo extends AbstractTestResourcesMojo {
             classDataSharingSupport.shutdown();
         }
         killProcess();
+        warnDeprecatedOnExit();
     }
 
     private static String normalize(Path path) {

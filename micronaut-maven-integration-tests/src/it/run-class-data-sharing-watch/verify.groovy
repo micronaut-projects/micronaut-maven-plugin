@@ -8,6 +8,12 @@ assert text.contains('Launch 2 started')
 assert text.contains('Launch 3 stops Maven')
 assert !text.contains('Timed out waiting for the CDS archive')
 
+// mn:run warns that it is deprecated when the application starts, and once more as Maven shuts down on the SIGTERM
+// while the goal is still watching
+String deprecation = 'mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead'
+assert text.count(deprecation) == 2
+assert text.lastIndexOf(deprecation) > text.indexOf('Launch 3 stops Maven')
+
 // The launch commands, from RunMojo's debug log
 List<String> commands = lines.findAll { it.startsWith('[DEBUG] Running ') && it.contains(' -classpath ') }
 assert commands.size() == 3 : commands
