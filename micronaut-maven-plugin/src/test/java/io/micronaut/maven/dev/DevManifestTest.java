@@ -300,7 +300,7 @@ class DevManifestTest {
     private static void effective(MavenProject project) {
         new org.apache.maven.model.plugin.DefaultPluginConfigurationExpander()
             .expandPluginConfiguration(project.getModel(), new org.apache.maven.model.building.DefaultModelBuildingRequest(),
-                problem -> {
+                _ -> {
                     // the expansion reports no problem the tests check: what it would collect is ignored
                 });
     }
