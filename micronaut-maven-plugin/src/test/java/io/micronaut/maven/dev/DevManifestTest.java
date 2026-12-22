@@ -111,6 +111,29 @@ class DevManifestTest {
     }
 
     @Test
+    void aSiblingOutputIsNamedOnlyForAnApplicationWithSiblingsThatTheLauncherCompiles() throws Exception {
+        MavenProject app = project(directory.resolve("app"), "app");
+        app.addCompileSourceRoot(Files.createDirectories(directory.resolve("app/src/main/java")).toString());
+        MavenProject lib = project(directory.resolve("lib"), "lib");
+        Path libSources = Files.createDirectories(directory.resolve("lib/src/main/java"));
+        Path libGroovy = Files.createDirectories(directory.resolve("lib/src/main/groovy"));
+        lib.addCompileSourceRoot(libSources.toString());
+        Path manifestDirectory = directory.resolve("app/target/micronaut-dev");
+        DevManifest.Settings buildTool = new DevManifest.Settings("example.Application", "auto", "build-tool", true, List.of(), 35729, true);
+
+        Map<String, String> withSibling = DevManifest.of(app, List.of(app, lib), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), manifestDirectory).entries();
+        Map<String, String> alone = DevManifest.of(app, List.of(app), SETTINGS, List.of(), List.of(), List.of(), evaluator(Map.of()), manifestDirectory).entries();
+        Map<String, String> compiledByMaven = DevManifest.of(app, List.of(app, lib), buildTool, List.of(), List.of(), List.of(), evaluator(Map.of()), manifestDirectory).entries();
+
+        assertEquals(libSources + File.pathSeparator + libGroovy, withSibling.get(PREFIX + "compile.sibling-sources"));
+        assertEquals(directory.resolve("app/target/micronaut-dev/siblings").toString(), withSibling.get(PREFIX + "compile.sibling-output"));
+        assertFalse(alone.containsKey(PREFIX + "compile.sibling-sources"));
+        assertFalse(alone.containsKey(PREFIX + "compile.sibling-output"));
+        assertFalse(compiledByMaven.containsKey(PREFIX + "compile.sibling-sources"));
+        assertFalse(compiledByMaven.containsKey(PREFIX + "compile.sibling-output"));
+    }
+
+    @Test
     void aProjectWithoutSourcesHasNoCompilationEntries() throws Exception {
         MavenProject app = project(directory, "app");
         DevManifest.Settings settings = new DevManifest.Settings("example.Application", "restart", "build-tool", false, List.of(), 1234, false);
@@ -277,11 +300,8 @@ class DevManifestTest {
     private static void effective(MavenProject project) {
         new org.apache.maven.model.plugin.DefaultPluginConfigurationExpander()
             .expandPluginConfiguration(project.getModel(), new org.apache.maven.model.building.DefaultModelBuildingRequest(),
-                new org.apache.maven.model.building.ModelProblemCollector() {
-                    @Override
-                    public void add(org.apache.maven.model.building.ModelProblemCollectorRequest request) {
-                        // the expansion reports no problem the tests check: what it would collect is ignored
-                    }
+                _ -> {
+                    // the expansion reports no problem the tests check: what it would collect is ignored
                 });
     }
 

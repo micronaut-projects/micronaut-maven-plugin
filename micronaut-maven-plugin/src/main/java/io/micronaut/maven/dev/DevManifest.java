@@ -76,12 +76,20 @@ public final class DevManifest {
     public static final String GENERATIONS_DIRECTORY_NAME = "generations";
 
     /**
+     * The name of the directory, under {@value #DIRECTORY_NAME} in the runnable project's build directory, that the launcher
+     * compiles the sources of the other reactor projects into. Package does not read it and clean removes it. The same for
+     * {@code mn:dev} and {@code mn:test}, which share it as they share the class output.
+     */
+    public static final String SIBLINGS_DIRECTORY_NAME = "siblings";
+
+    /**
      * The entry of whether the launcher binds the application's HTTP server to {@code localhost} by default, at the
      * lowest precedence.
      */
     public static final String BIND_LOOPBACK = "micronaut.dev.bind-loopback";
 
     private static final String PREFIX = "micronaut.dev.";
+    private static final String EMBEDDED = "embedded";
     private static final String RELOADABLE = PREFIX + "reloadable";
     // the type and classifier a processor path declares, which the dependency management keys a version by
     private static final String DECLARED_TYPE = "micronaut.maven.declaredType";
@@ -128,8 +136,7 @@ public final class DevManifest {
         manifest.entries.put(PREFIX + "project-dir", project.getBasedir().getAbsolutePath());
         manifest.entries.put(PREFIX + "strategy", settings.strategy());
         manifest.entries.put(PREFIX + "runtime-classpath", manifest.argumentFile("runtime.argfile", paths(runtimeClasspath)));
-        // the runnable project's output first: a dependency's source compiles into it, and the generation reads the
-        // roots in order, so the new class is found before the dependency's own copy
+        // the launcher reads what it compiled of a dependency's sources ahead of these
         List<String> reloadable = new ArrayList<>();
         reloadable.add(project.getBuild().getOutputDirectory());
         for (MavenProject reactorProject : reactor) {
@@ -140,8 +147,7 @@ public final class DevManifest {
         manifest.entries.put(RELOADABLE, String.join(File.pathSeparator, reloadable));
         manifest.entries.put(PREFIX + "compile-classpath", manifest.argumentFile("compile.argfile", paths(compileClasspath)));
         manifest.entries.put(PREFIX + "processor-path", manifest.argumentFile("processors.argfile", paths(processorPath)));
-        // the sources of every reloadable project, the runnable one and the reactor projects it depends on: a
-        // change in a dependency compiles into the runnable project's output, which the generation reads first
+        // the sources of every reloadable project, the runnable one and the reactor projects it depends on
         List<String> javaSources = new ArrayList<>();
         List<String> groovySources = new ArrayList<>();
         List<String> resources = new ArrayList<>();
@@ -176,6 +182,10 @@ public final class DevManifest {
         if (!groovySources.isEmpty()) {
             manifest.entries.put(PREFIX + "compile.groovy.output", output);
         }
+        // in build-tool mode each project compiles into its own output
+        if (EMBEDDED.equals(settings.compile())) {
+            manifest.putSiblingOutput(project, reactor);
+        }
         manifest.entries.put(PREFIX + "build-tool", "maven");
         manifest.entries.put(PREFIX + "build-tool.trigger", directory.resolve(TRIGGER_FILE_NAME).toString());
         // the snapshots of the reloadable roots go beside the manifest, under target, never into a build directory
@@ -190,6 +200,25 @@ public final class DevManifest {
     }
 
     /**
+     * Names where the launcher compiles the sources of the other reactor projects: {@code package} jars the runnable
+     * project's output as it finds it, so what the launcher compiles of another project goes apart.
+     */
+    private void putSiblingOutput(MavenProject project, List<MavenProject> reactor) {
+        List<String> sources = new ArrayList<>();
+        for (MavenProject reactorProject : reactor) {
+            if (!reactorProject.equals(project)) {
+                sources.addAll(existing(userSourceRoots(reactorProject)));
+                sources.addAll(existing(List.of(groovyRoot(reactorProject))));
+            }
+        }
+        if (!sources.isEmpty()) {
+            Path output = Path.of(project.getBuild().getDirectory()).resolve(DIRECTORY_NAME).resolve(SIBLINGS_DIRECTORY_NAME);
+            entries.put(PREFIX + "compile.sibling-sources", String.join(File.pathSeparator, sources));
+            entries.put(PREFIX + "compile.sibling-output", output.toString());
+        }
+    }
+
+    /**
      * Switches the manifest to test mode: the runtime runs the project's tests instead of its application. The
      * test sources and resources of the project, their output, the test compile classpath and processor path,
      * and the settings of the {@code mn:test} goal are added to the entries of run mode, which stay.
@@ -199,8 +228,7 @@ public final class DevManifest {
      * @param testCompileClasspath the test compile classpath: the reloadable outputs first, then the modules
      * @param testProcessorPath the test annotation processor path
      * @param reactorTestProjects the reactor projects whose test-jar the tests depend on: their test sources compile
-     *                            into the project's test output, which the generation reads first, as a dependency's
-     *                            sources compile into the application's output
+     *                            into the project's test output, which the generation reads first
      * @param evaluator what evaluates the expressions of the compiler plugin's configuration
      * @return this manifest
      */
