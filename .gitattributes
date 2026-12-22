@@ -14,6 +14,7 @@
 *.js     text eol=lf
 *.sql    text eol=lf
 *.q      text eol=lf
+*.properties text eol=lf
 
 *.sh     text eol=lf
 mvnw     text eol=lf
