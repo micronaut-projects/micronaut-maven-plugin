@@ -31,9 +31,13 @@ import io.micronaut.testresources.buildtools.ServerUtils;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.FileSet;
+import org.apache.maven.model.Plugin;
+import org.apache.maven.model.PluginExecution;
 import org.apache.maven.plugin.BuildPluginManager;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
+import org.apache.maven.plugin.descriptor.MojoDescriptor;
 import org.apache.maven.plugins.annotations.Execute;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -45,8 +49,11 @@ import org.apache.maven.project.ProjectBuildingException;
 import org.apache.maven.project.ProjectBuildingRequest;
 import org.apache.maven.project.ProjectBuildingResult;
 import org.apache.maven.toolchain.ToolchainManager;
+import org.codehaus.plexus.classworlds.realm.ClassRealm;
 import org.codehaus.plexus.component.configurator.ComponentConfigurationException;
 import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.codehaus.plexus.configuration.PlexusConfiguration;
+import org.codehaus.plexus.configuration.xml.XmlPlexusConfiguration;
 import org.codehaus.plexus.util.AbstractScanner;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
@@ -56,6 +63,8 @@ import org.eclipse.aether.util.artifact.JavaScopes;
 import javax.inject.Inject;
 import javax.inject.Named;
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -90,20 +99,21 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 @Execute(phase = LifecyclePhase.PROCESS_CLASSES)
 public class RunMojo extends AbstractTestResourcesMojo {
 
-    public static final String MN_APP_ARGS = MojoUtils.MN_APP_ARGS;
-    public static final String EXEC_MAIN_CLASS = MojoUtils.EXEC_MAIN_CLASS;
+    public static final String MN_APP_ARGS = &quot;mn.appArgs&quot;;
+    public static final String EXEC_MAIN_CLASS = &quot;${exec.mainClass}&quot;;
     public static final String RESOURCES_DIR = &quot;src/main/resources&quot;;
 
     private static final String CONFIGURATION = &quot;configuration&quot;;
-<span class="fc" id="L98">    private static final List&lt;String&gt; RELEVANT_SRC_DIRS = List.of(&quot;resources&quot;, &quot;java&quot;, &quot;groovy&quot;);</span>
+<span class="fc" id="L107">    private static final List&lt;String&gt; RELEVANT_SRC_DIRS = List.of(&quot;resources&quot;, &quot;java&quot;, &quot;groovy&quot;);</span>
     private static final int LAST_COMPILATION_THRESHOLD = 500;
+    private static final String DEFAULT_CLI_EXECUTION = &quot;default-cli&quot;;
     private static final List&lt;String&gt; DEFAULT_EXCLUDES;
 
     static {
-<span class="fc" id="L103">        DEFAULT_EXCLUDES = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L104">        Collections.addAll(DEFAULT_EXCLUDES, AbstractScanner.DEFAULTEXCLUDES);</span>
-<span class="fc" id="L105">        Collections.addAll(DEFAULT_EXCLUDES, &quot;**/.idea/**&quot;, &quot;**/src/test/**&quot;);</span>
-<span class="fc" id="L106">    }</span>
+<span class="fc" id="L113">        DEFAULT_EXCLUDES = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L114">        Collections.addAll(DEFAULT_EXCLUDES, AbstractScanner.DEFAULTEXCLUDES);</span>
+<span class="fc" id="L115">        Collections.addAll(DEFAULT_EXCLUDES, &quot;**/.idea/**&quot;, &quot;**/src/test/**&quot;);</span>
+<span class="fc" id="L116">    }</span>
 
     private final MavenSession mavenSession;
     private final ProjectBuilder projectBuilder;
@@ -221,10 +231,10 @@ public class RunMojo extends AbstractTestResourcesMojo {
 
     // These 2 flags are used in the context of watching for changes
     // the first one makes sure that only one recompilation is processed at a time
-<span class="fc" id="L224">    private final AtomicBoolean recompileRequested = new AtomicBoolean();</span>
+<span class="fc" id="L234">    private final AtomicBoolean recompileRequested = new AtomicBoolean();</span>
     // the second one makes sure that we wait for the server to be started before we restart it
     // otherwise a process may be kept alive
-<span class="fc" id="L227">    private final ReentrantLock restartLock = new ReentrantLock();</span>
+<span class="fc" id="L237">    private final ReentrantLock restartLock = new ReentrantLock();</span>
 
     private MavenProject runnableProject;
     private DirectoryWatcher directoryWatcher;
@@ -254,9 +264,9 @@ public class RunMojo extends AbstractTestResourcesMojo {
                    CompilerService compilerService,
                    ExecutorService executorService,
                    DependencyResolutionService dependencyResolutionService) {
-<span class="fc" id="L257">        this(mavenSession, pluginManager, projectBuilder, toolchainManager, compilerService, executorService,</span>
+<span class="fc" id="L267">        this(mavenSession, pluginManager, projectBuilder, toolchainManager, compilerService, executorService,</span>
             dependencyResolutionService, null);
-<span class="fc" id="L259">    }</span>
+<span class="fc" id="L269">    }</span>
 
     @SuppressWarnings(&quot;CdiInjectionPointsInspection&quot;)
     @Inject
@@ -267,50 +277,50 @@ public class RunMojo extends AbstractTestResourcesMojo {
                    CompilerService compilerService,
                    ExecutorService executorService,
                    DependencyResolutionService dependencyResolutionService,
-<span class="fc" id="L270">                   @Named(&quot;basic&quot;) ComponentConfigurator configurator) {</span>
-<span class="fc" id="L271">        this.mavenSession = mavenSession;</span>
-<span class="fc" id="L272">        this.projectBuilder = projectBuilder;</span>
-<span class="fc" id="L273">        this.toolchainManager = toolchainManager;</span>
-<span class="fc" id="L274">        this.compilerService = compilerService;</span>
-<span class="fc" id="L275">        this.executorService = executorService;</span>
-<span class="fc" id="L276">        this.javaExecutable = findJavaExecutable(toolchainManager, mavenSession);</span>
-<span class="fc" id="L277">        this.dependencyResolutionService = dependencyResolutionService;</span>
-<span class="fc" id="L278">        this.configurator = configurator;</span>
-<span class="fc" id="L279">    }</span>
+<span class="fc" id="L280">                   @Named(&quot;basic&quot;) ComponentConfigurator configurator) {</span>
+<span class="fc" id="L281">        this.mavenSession = mavenSession;</span>
+<span class="fc" id="L282">        this.projectBuilder = projectBuilder;</span>
+<span class="fc" id="L283">        this.toolchainManager = toolchainManager;</span>
+<span class="fc" id="L284">        this.compilerService = compilerService;</span>
+<span class="fc" id="L285">        this.executorService = executorService;</span>
+<span class="fc" id="L286">        this.javaExecutable = findJavaExecutable(toolchainManager, mavenSession);</span>
+<span class="fc" id="L287">        this.dependencyResolutionService = dependencyResolutionService;</span>
+<span class="fc" id="L288">        this.configurator = configurator;</span>
+<span class="fc" id="L289">    }</span>
 
     @Override
     public void execute() throws MojoExecutionException {
         try {
-<span class="nc" id="L284">            initialize();</span>
-<span class="nc" id="L285">        } catch (Exception e) {</span>
-<span class="nc" id="L286">            throw new MojoExecutionException(e.getMessage());</span>
-<span class="nc" id="L287">        }</span>
+<span class="nc" id="L294">            initialize();</span>
+<span class="nc" id="L295">        } catch (Exception e) {</span>
+<span class="nc" id="L296">            throw new MojoExecutionException(e.getMessage());</span>
+<span class="nc" id="L297">        }</span>
 
         try {
-<span class="nc" id="L290">            maybeStartTestResourcesServer();</span>
-<span class="nc" id="L291">            runApplication();</span>
-<span class="nc" id="L292">            Thread shutdownHook = new Thread(this::stopOnShutdown);</span>
-<span class="nc" id="L293">            Runtime.getRuntime().addShutdownHook(shutdownHook);</span>
+<span class="nc" id="L300">            maybeStartTestResourcesServer();</span>
+<span class="nc" id="L301">            runApplication();</span>
+<span class="nc" id="L302">            Thread shutdownHook = new Thread(this::stopOnShutdown);</span>
+<span class="nc" id="L303">            Runtime.getRuntime().addShutdownHook(shutdownHook);</span>
 
-<span class="nc bnc" id="L295" title="All 4 branches missed.">            if (process != null &amp;&amp; process.isAlive()) {</span>
-<span class="nc bnc" id="L296" title="All 2 branches missed.">                if (watchForChanges) {</span>
-<span class="nc" id="L297">                    var pathsToWatch = new ArrayList&lt;Path&gt;();</span>
-<span class="nc bnc" id="L298" title="All 2 branches missed.">                    for (FileSet fs : watches) {</span>
-<span class="nc" id="L299">                        var directory = runnableProject.getBasedir().toPath().resolve(fs.getDirectory()).toAbsolutePath();</span>
-<span class="nc bnc" id="L300" title="All 2 branches missed.">                        if (Files.exists(directory)) {</span>
-<span class="nc" id="L301">                            pathsToWatch.add(directory);</span>
+<span class="nc bnc" id="L305" title="All 4 branches missed.">            if (process != null &amp;&amp; process.isAlive()) {</span>
+<span class="nc bnc" id="L306" title="All 2 branches missed.">                if (watchForChanges) {</span>
+<span class="nc" id="L307">                    var pathsToWatch = new ArrayList&lt;Path&gt;();</span>
+<span class="nc bnc" id="L308" title="All 2 branches missed.">                    for (FileSet fs : watches) {</span>
+<span class="nc" id="L309">                        var directory = runnableProject.getBasedir().toPath().resolve(fs.getDirectory()).toAbsolutePath();</span>
+<span class="nc bnc" id="L310" title="All 2 branches missed.">                        if (Files.exists(directory)) {</span>
+<span class="nc" id="L311">                            pathsToWatch.add(directory);</span>
                             //If neither includes nor excludes, add a default include
-<span class="nc bnc" id="L303" title="All 8 branches missed.">                            if ((fs.getIncludes() == null || fs.getIncludes().isEmpty()) &amp;&amp; (fs.getExcludes() == null || fs.getExcludes().isEmpty())) {</span>
-<span class="nc" id="L304">                                fs.addInclude(&quot;**/*&quot;);</span>
+<span class="nc bnc" id="L313" title="All 8 branches missed.">                            if ((fs.getIncludes() == null || fs.getIncludes().isEmpty()) &amp;&amp; (fs.getExcludes() == null || fs.getExcludes().isEmpty())) {</span>
+<span class="nc" id="L314">                                fs.addInclude(&quot;**/*&quot;);</span>
                             }
                         }
-<span class="nc" id="L307">                    }</span>
+<span class="nc" id="L317">                    }</span>
 
-<span class="nc" id="L309">                    this.directoryWatcher = DirectoryWatcher</span>
-<span class="nc" id="L310">                        .builder()</span>
-<span class="nc" id="L311">                        .paths(pathsToWatch)</span>
-<span class="nc" id="L312">                        .listener(this::handleEvent)</span>
-<span class="nc" id="L313">                        .build();</span>
+<span class="nc" id="L319">                    this.directoryWatcher = DirectoryWatcher</span>
+<span class="nc" id="L320">                        .builder()</span>
+<span class="nc" id="L321">                        .paths(pathsToWatch)</span>
+<span class="nc" id="L322">                        .listener(this::handleEvent)</span>
+<span class="nc" id="L323">                        .build();</span>
 
                     // We use the working directory as the root path, because
                     // the top-level project information may not be what we
@@ -319,268 +329,398 @@ public class RunMojo extends AbstractTestResourcesMojo {
                     // We can safely do this because it's only used to display
                     // information about paths being watched to the user, the
                     // actual paths are unchanged.
-<span class="nc" id="L322">                    Path root = Path.of(&quot;.&quot;).toAbsolutePath();</span>
-<span class="nc" id="L323">                    List&lt;Path&gt; pathList = pathsToWatch.stream()</span>
-<span class="nc" id="L324">                        .map(root::relativize)</span>
-<span class="nc bnc" id="L325" title="All 2 branches missed.">                        .filter(s -&gt; !s.toString().isEmpty())</span>
-<span class="nc" id="L326">                        .filter(Files::exists)</span>
-<span class="nc" id="L327">                        .sorted()</span>
-<span class="nc" id="L328">                        .toList();</span>
-<span class="nc" id="L329">                    getLog().info(&quot;👀 Watching for changes in &quot; + pathList);</span>
-<span class="nc" id="L330">                    this.directoryWatcher.watch();</span>
-<span class="nc bnc" id="L331" title="All 4 branches missed.">                } else if (process != null &amp;&amp; process.isAlive()) {</span>
-<span class="nc" id="L332">                    process.waitFor();</span>
+<span class="nc" id="L332">                    Path root = Path.of(&quot;.&quot;).toAbsolutePath();</span>
+<span class="nc" id="L333">                    List&lt;Path&gt; pathList = pathsToWatch.stream()</span>
+<span class="nc" id="L334">                        .map(root::relativize)</span>
+<span class="nc bnc" id="L335" title="All 2 branches missed.">                        .filter(s -&gt; !s.toString().isEmpty())</span>
+<span class="nc" id="L336">                        .filter(Files::exists)</span>
+<span class="nc" id="L337">                        .sorted()</span>
+<span class="nc" id="L338">                        .toList();</span>
+<span class="nc" id="L339">                    getLog().info(&quot;👀 Watching for changes in &quot; + pathList);</span>
+<span class="nc" id="L340">                    this.directoryWatcher.watch();</span>
+<span class="nc bnc" id="L341" title="All 4 branches missed.">                } else if (process != null &amp;&amp; process.isAlive()) {</span>
+<span class="nc" id="L342">                    process.waitFor();</span>
                 }
             }
-<span class="nc" id="L335">        } catch (InterruptedException e) {</span>
-<span class="nc" id="L336">            Thread.currentThread().interrupt();</span>
-<span class="nc" id="L337">        } catch (Exception e) {</span>
-<span class="nc bnc" id="L338" title="All 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
-<span class="nc" id="L339">                getLog().debug(&quot;Exception while watching for changes&quot;, e);</span>
+<span class="nc" id="L345">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L346">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L347">        } catch (Exception e) {</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L349">                getLog().debug(&quot;Exception while watching for changes&quot;, e);</span>
             }
-<span class="nc" id="L341">            throw new MojoExecutionException(&quot;Exception while watching for changes&quot;, e);</span>
+<span class="nc" id="L351">            throw new MojoExecutionException(&quot;Exception while watching for changes&quot;, e);</span>
         } finally {
-<span class="nc" id="L343">            killProcess();</span>
-<span class="nc bnc" id="L344" title="All 2 branches missed.">            if (classDataSharingSupport != null) {</span>
-<span class="nc" id="L345">                classDataSharingSupport.awaitBackgroundWork();</span>
+<span class="nc" id="L353">            killProcess();</span>
+<span class="nc bnc" id="L354" title="All 2 branches missed.">            if (classDataSharingSupport != null) {</span>
+<span class="nc" id="L355">                classDataSharingSupport.awaitBackgroundWork();</span>
             }
-<span class="nc" id="L347">            cleanup();</span>
+<span class="nc" id="L357">            cleanup();</span>
         }
-<span class="nc" id="L349">    }</span>
+<span class="nc" id="L359">    }</span>
 
     protected final void initialize() {
-<span class="fc" id="L352">        final MavenProject currentProject = mavenSession.getCurrentProject();</span>
-<span class="fc bfc" id="L353" title="All 2 branches covered.">        if (hasMicronautMavenPlugin(currentProject)) {</span>
-<span class="fc" id="L354">            runnableProject = currentProject;</span>
+<span class="fc" id="L362">        final MavenProject currentProject = mavenSession.getCurrentProject();</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">        if (hasMicronautMavenPlugin(currentProject)) {</span>
+<span class="fc" id="L364">            runnableProject = currentProject;</span>
         } else {
-<span class="fc" id="L356">            final List&lt;MavenProject&gt; projectsWithPlugin = mavenSession.getProjects().stream()</span>
-<span class="fc" id="L357">                .filter(MojoUtils::hasMicronautMavenPlugin)</span>
-<span class="fc" id="L358">                .toList();</span>
-<span class="pc bpc" id="L359" title="1 of 2 branches missed.">            if (projectsWithPlugin.size() == 1) {</span>
-<span class="fc" id="L360">                runnableProject = projectsWithPlugin.get(0);</span>
-<span class="fc" id="L361">                log.info(&quot;Running project %s&quot;.formatted(runnableProject.getArtifactId()));</span>
+<span class="fc" id="L366">            final List&lt;MavenProject&gt; projectsWithPlugin = mavenSession.getProjects().stream()</span>
+<span class="fc" id="L367">                .filter(MojoUtils::hasMicronautMavenPlugin)</span>
+<span class="fc" id="L368">                .toList();</span>
+<span class="pc bpc" id="L369" title="1 of 2 branches missed.">            if (projectsWithPlugin.size() == 1) {</span>
+<span class="fc" id="L370">                runnableProject = projectsWithPlugin.get(0);</span>
+<span class="fc" id="L371">                log.info(&quot;Running project %s&quot;.formatted(runnableProject.getArtifactId()));</span>
             } else {
-<span class="nc" id="L363">                throw new IllegalStateException(&quot;The Micronaut Maven Plugin is declared in the following projects: %s. Please specify the project to run with the -pl option.&quot;</span>
-<span class="nc" id="L364">                    .formatted(projectsWithPlugin.stream().map(MavenProject::getArtifactId).toList()));</span>
+<span class="nc" id="L373">                throw new IllegalStateException(&quot;The Micronaut Maven Plugin is declared in the following projects: %s. Please specify the project to run with the -pl option.&quot;</span>
+<span class="nc" id="L374">                    .formatted(projectsWithPlugin.stream().map(MavenProject::getArtifactId).toList()));</span>
             }
-<span class="fc" id="L366">            applyRunnableProjectConfiguration();</span>
+<span class="fc" id="L376">            applyRunnableProjectConfiguration();</span>
         }
-<span class="fc" id="L368">        this.targetDirectory = new File(runnableProject.getBuild().getDirectory());</span>
-<span class="pc bpc" id="L369" title="1 of 2 branches missed.">        if (classDataSharing) {</span>
-<span class="nc" id="L370">            this.classDataSharingSupport = new ClassDataSharingSupport(getLog(),</span>
-<span class="nc" id="L371">                targetDirectory.toPath().resolve(ClassDataSharingSupport.DIRECTORY_NAME), javaExecutable, System.getenv());</span>
+<span class="fc" id="L378">        this.targetDirectory = new File(runnableProject.getBuild().getDirectory());</span>
+<span class="pc bpc" id="L379" title="1 of 2 branches missed.">        if (classDataSharing) {</span>
+<span class="nc" id="L380">            this.classDataSharingSupport = new ClassDataSharingSupport(getLog(),</span>
+<span class="nc" id="L381">                targetDirectory.toPath().resolve(ClassDataSharingSupport.DIRECTORY_NAME), javaExecutable, System.getenv());</span>
         }
-<span class="fc" id="L373">        this.testResourcesHelper = new TestResourcesHelper(testResourcesEnabled, shared, buildDirectory, explicitPort,</span>
+<span class="fc" id="L383">        this.testResourcesHelper = new TestResourcesHelper(testResourcesEnabled, shared, buildDirectory, explicitPort,</span>
                 clientTimeout, serverIdleTimeoutMinutes, runnableProject, mavenSession,
                 // resolved with the application's dependency management and repositories, not the reactor root's
-<span class="fc" id="L376">                dependencyResolutionService.forProject(runnableProject),</span>
-<span class="fc" id="L377">                toolchainManager, testResourcesVersion, classpathInference, testResourcesDependencies,</span>
+<span class="fc" id="L386">                dependencyResolutionService.forProject(runnableProject),</span>
+<span class="fc" id="L387">                toolchainManager, testResourcesVersion, classpathInference, testResourcesDependencies,</span>
                 sharedServerNamespace, debugServer, false, testResourcesSystemProperties);
-<span class="fc" id="L379">        resolveDependencies();</span>
-<span class="fc bfc" id="L380" title="All 2 branches covered.">        if (watches == null) {</span>
-<span class="fc" id="L381">            watches = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L389">        resolveDependencies();</span>
+<span class="fc bfc" id="L390" title="All 2 branches covered.">        if (watches == null) {</span>
+<span class="fc" id="L391">            watches = new ArrayList&lt;&gt;();</span>
         }
         // watch pom.xml file changes
-<span class="fc" id="L384">        mavenSession.getAllProjects().stream()</span>
-<span class="fc" id="L385">            .filter(this::isDependencyOfRunnableProject)</span>
-<span class="fc" id="L386">            .map(MavenProject::getBasedir)</span>
-<span class="fc" id="L387">            .map(File::toPath)</span>
-<span class="fc" id="L388">            .forEach(path -&gt; {</span>
-<span class="fc" id="L389">                var fileSet = new FileSet();</span>
-<span class="fc" id="L390">                fileSet.setDirectory(path.toString());</span>
-<span class="fc" id="L391">                fileSet.addInclude(&quot;pom.xml&quot;);</span>
-<span class="fc" id="L392">                watches.add(fileSet);</span>
-<span class="fc" id="L393">            });</span>
+<span class="fc" id="L394">        mavenSession.getAllProjects().stream()</span>
+<span class="fc" id="L395">            .filter(this::isDependencyOfRunnableProject)</span>
+<span class="fc" id="L396">            .map(MavenProject::getBasedir)</span>
+<span class="fc" id="L397">            .map(File::toPath)</span>
+<span class="fc" id="L398">            .forEach(path -&gt; {</span>
+<span class="fc" id="L399">                var fileSet = new FileSet();</span>
+<span class="fc" id="L400">                fileSet.setDirectory(path.toString());</span>
+<span class="fc" id="L401">                fileSet.addInclude(&quot;pom.xml&quot;);</span>
+<span class="fc" id="L402">                watches.add(fileSet);</span>
+<span class="fc" id="L403">            });</span>
         // Add the default watch paths
-<span class="fc" id="L395">        mavenSession.getAllProjects().stream()</span>
-<span class="fc" id="L396">            .filter(this::isDependencyOfRunnableProject)</span>
-<span class="fc" id="L397">            .flatMap(p -&gt; {</span>
-<span class="fc" id="L398">                var basedir = p.getBasedir().toPath();</span>
-<span class="fc" id="L399">                return RELEVANT_SRC_DIRS.stream().map(dir -&gt; basedir.resolve(&quot;src/main/&quot; + dir));</span>
+<span class="fc" id="L405">        mavenSession.getAllProjects().stream()</span>
+<span class="fc" id="L406">            .filter(this::isDependencyOfRunnableProject)</span>
+<span class="fc" id="L407">            .flatMap(p -&gt; {</span>
+<span class="fc" id="L408">                var basedir = p.getBasedir().toPath();</span>
+<span class="fc" id="L409">                return RELEVANT_SRC_DIRS.stream().map(dir -&gt; basedir.resolve(&quot;src/main/&quot; + dir));</span>
             })
-<span class="fc" id="L401">            .forEach(path -&gt; {</span>
-<span class="fc" id="L402">                var fileSet = new FileSet();</span>
-<span class="fc" id="L403">                fileSet.setDirectory(path.toString());</span>
-<span class="fc" id="L404">                fileSet.addInclude(&quot;**/*&quot;);</span>
-<span class="fc" id="L405">                watches.add(fileSet);</span>
-<span class="fc" id="L406">            });</span>
+<span class="fc" id="L411">            .forEach(path -&gt; {</span>
+<span class="fc" id="L412">                var fileSet = new FileSet();</span>
+<span class="fc" id="L413">                fileSet.setDirectory(path.toString());</span>
+<span class="fc" id="L414">                fileSet.addInclude(&quot;**/*&quot;);</span>
+<span class="fc" id="L415">                watches.add(fileSet);</span>
+<span class="fc" id="L416">            });</span>
 
-<span class="fc" id="L408">        compileProject();</span>
-<span class="fc" id="L409">    }</span>
+<span class="fc" id="L418">        compileProject();</span>
+<span class="fc" id="L419">    }</span>
 
     /**
-     * Configures this goal as the selected application declares it, not as the reactor root Maven configured it from.
+     * Configures this goal as the selected application declares it. Maven configured the mojo from the project the
+     * goal was invoked on, the reactor root when {@code mn:run} runs from an aggregator that does not declare the
+     * plugin, so a property-backed parameter, such as {@code micronaut.test.resources.enabled}, and the plugin's
+     * configuration, such as {@code testResourcesDependencies}, came from the root. Here the application's
+     * configuration of the execution selected on the command line, {@code default-cli} unless one is named, or else
+     * its plugin-level configuration, restricted to this goal's parameters and merged over the goal's defaults and
+     * property expressions, is applied
+     * with Maven's configurator and evaluated against the application, as Maven would have done had the goal run on it.
      */
     private void applyRunnableProjectConfiguration() {
-<span class="pc bpc" id="L415" title="1 of 4 branches missed.">        if (mojoExecution == null || configurator == null) {</span>
-<span class="fc" id="L416">            return;</span>
+<span class="pc bpc" id="L432" title="1 of 4 branches missed.">        if (mojoExecution == null || configurator == null) {</span>
+<span class="fc" id="L433">            return;</span>
+        }
+<span class="fc" id="L435">        MojoDescriptor descriptor = mojoExecution.getMojoDescriptor();</span>
+<span class="fc" id="L436">        Xpp3Dom configuration = Xpp3Dom.mergeXpp3Dom(runnableProjectConfiguration(runnableProject, descriptor, mojoExecution.getExecutionId()),</span>
+<span class="fc" id="L437">            defaultConfiguration(descriptor));</span>
+<span class="fc" id="L438">        resetParameters(descriptor);</span>
+<span class="fc" id="L439">        MavenSession runnableSession = mavenSession.clone();</span>
+<span class="fc" id="L440">        runnableSession.setCurrentProject(runnableProject);</span>
+<span class="fc" id="L441">        var evaluator = new PluginParameterExpressionEvaluator(runnableSession, mojoExecution);</span>
+        try {
+<span class="fc" id="L443">            ClassRealm realm = descriptor.getPluginDescriptor().getClassRealm();</span>
+<span class="fc" id="L444">            configurator.configureComponent(this, new XmlPlexusConfiguration(configuration), evaluator, realm);</span>
+<span class="fc" id="L445">        } catch (ComponentConfigurationException e) {</span>
+<span class="fc" id="L446">            throw new IllegalStateException(&quot;Cannot apply the micronaut-maven-plugin configuration of &quot; + runnableProject.getArtifactId() + &quot;: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L447">        }</span>
+<span class="fc" id="L448">    }</span>
+
+    /**
+     * The goal's defaults and property expressions, as its descriptor declares them: one element per parameter with
+     * an expression as its value and a {@code default-value} attribute. It is what Maven merges a mojo's configuration
+     * over, built here from the descriptor's public API rather than with Maven's internal {@code MojoDescriptorCreator}.
+     *
+     * @param descriptor the goal's descriptor
+     * @return the default configuration
+     */
+    private static Xpp3Dom defaultConfiguration(MojoDescriptor descriptor) {
+<span class="fc" id="L459">        var configuration = new Xpp3Dom(CONFIGURATION);</span>
+<span class="fc" id="L460">        PlexusConfiguration mojoConfiguration = descriptor.getMojoConfiguration();</span>
+<span class="pc bpc" id="L461" title="1 of 2 branches missed.">        if (mojoConfiguration == null) {</span>
+<span class="nc" id="L462">            return configuration;</span>
+        }
+<span class="fc bfc" id="L464" title="All 2 branches covered.">        for (PlexusConfiguration parameter : mojoConfiguration.getChildren()) {</span>
+<span class="fc" id="L465">            String value = parameter.getValue(null);</span>
+<span class="fc" id="L466">            String defaultValue = parameter.getAttribute(&quot;default-value&quot;, null);</span>
+<span class="pc bpc" id="L467" title="1 of 4 branches missed.">            if (value != null || defaultValue != null) {</span>
+<span class="fc" id="L468">                var element = new Xpp3Dom(parameter.getName());</span>
+<span class="fc" id="L469">                element.setValue(value);</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">                if (defaultValue != null) {</span>
+<span class="fc" id="L471">                    element.setAttribute(&quot;default-value&quot;, defaultValue);</span>
+                }
+<span class="fc" id="L473">                configuration.addChild(element);</span>
+            }
+        }
+<span class="fc" id="L476">        return configuration;</span>
+    }
+
+    /**
+     * Resets the goal's parameters to the values a new mojo starts with, so that a value Maven resolved against the
+     * reactor root, which the application's configuration leaves unresolved, does not remain: Maven's configurator
+     * does not assign an expression that resolves to nothing.
+     *
+     * @param descriptor the goal's descriptor
+     */
+    private void resetParameters(MojoDescriptor descriptor) {
+<span class="pc bpc" id="L487" title="1 of 2 branches missed.">        if (descriptor.getParameters() == null) {</span>
+<span class="nc" id="L488">            return;</span>
         }
         // a new mojo carries the field initialisers' values; its constructor also looks the Java executable up again,
         // through the toolchain, which costs a little once per run and changes nothing here
-<span class="fc" id="L420">        var pristine = new RunMojo(mavenSession, null, projectBuilder, toolchainManager, compilerService,</span>
+<span class="fc" id="L492">        var pristine = new RunMojo(mavenSession, null, projectBuilder, toolchainManager, compilerService,</span>
             executorService, dependencyResolutionService, configurator);
-        try {
-<span class="fc" id="L423">            RunnableProjectConfiguration.apply(this, pristine, mojoExecution,</span>
-<span class="fc" id="L424">                RunnableProjectConfiguration.evaluator(mavenSession, runnableProject, mojoExecution), runnableProject, configurator);</span>
-<span class="fc" id="L425">        } catch (ComponentConfigurationException e) {</span>
-<span class="fc" id="L426">            throw new IllegalStateException(&quot;Cannot apply the micronaut-maven-plugin configuration of &quot; + runnableProject.getArtifactId() + &quot;: &quot; + e.getMessage(), e);</span>
-<span class="fc" id="L427">        }</span>
-<span class="fc" id="L428">    }</span>
+<span class="fc bfc" id="L494" title="All 2 branches covered.">        for (org.apache.maven.plugin.descriptor.Parameter parameter : descriptor.getParameters()) {</span>
+<span class="fc bfc" id="L495" title="All 2 branches covered.">            if (!parameter.isEditable()) {</span>
+                // read-only parameters, such as the mojo execution, are the same for every project
+<span class="fc" id="L497">                continue;</span>
+            }
+<span class="fc" id="L499">            Field field = parameterField(parameter.getName());</span>
+<span class="fc bfc" id="L500" title="All 2 branches covered.">            if (field != null) {</span>
+                try {
+<span class="fc" id="L502">                    field.set(this, field.get(pristine));</span>
+<span class="nc" id="L503">                } catch (IllegalAccessException e) {</span>
+<span class="nc" id="L504">                    throw new IllegalStateException(&quot;Cannot reset the parameter &quot; + parameter.getName(), e);</span>
+<span class="fc" id="L505">                }</span>
+            }
+<span class="fc" id="L507">        }</span>
+<span class="fc" id="L508">    }</span>
+
+    private static Field parameterField(String name) {
+<span class="pc bpc" id="L511" title="1 of 4 branches missed.">        for (Class&lt;?&gt; type = RunMojo.class; type != null &amp;&amp; type != Object.class; type = type.getSuperclass()) {</span>
+            try {
+<span class="fc" id="L513">                Field field = type.getDeclaredField(name);</span>
+<span class="pc bpc" id="L514" title="1 of 4 branches missed.">                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {</span>
+<span class="fc" id="L515">                    return null;</span>
+                }
+<span class="fc" id="L517">                field.setAccessible(true);</span>
+<span class="fc" id="L518">                return field;</span>
+<span class="fc" id="L519">            } catch (NoSuchFieldException e) {</span>
+                // declared by a superclass
+            }
+        }
+<span class="fc" id="L523">        return null;</span>
+    }
+
+    /**
+     * The configuration of this goal the project declares: that of the execution selected on the command line, such
+     * as {@code dev} for {@code mn:run@dev}, {@code default-cli} unless one is named, which the effective model holds
+     * with the plugin-level configuration merged in already; else the plugin-level configuration. It is restricted to
+     * the goal's parameters.
+     *
+     * @param project the project
+     * @param descriptor the goal's descriptor
+     * @param executionId the id of the selected execution; {@code default-cli} when null
+     * @return the configuration, empty when the project declares none
+     */
+    static Xpp3Dom runnableProjectConfiguration(MavenProject project, MojoDescriptor descriptor, String executionId) {
+<span class="fc" id="L538">        Xpp3Dom own = new Xpp3Dom(CONFIGURATION);</span>
+<span class="fc" id="L539">        Plugin plugin = project.getPlugin(THIS_PLUGIN);</span>
+<span class="fc bfc" id="L540" title="All 2 branches covered.">        if (plugin == null) {</span>
+<span class="fc" id="L541">            return own;</span>
+        }
+<span class="fc bfc" id="L543" title="All 2 branches covered.">        String selected = executionId == null ? DEFAULT_CLI_EXECUTION : executionId;</span>
+<span class="fc bfc" id="L544" title="All 2 branches covered.">        Xpp3Dom effective = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;</span>
+<span class="fc bfc" id="L545" title="All 2 branches covered.">        for (PluginExecution execution : plugin.getExecutions()) {</span>
+<span class="fc bfc" id="L546" title="All 4 branches covered.">            if (selected.equals(execution.getId()) &amp;&amp; execution.getConfiguration() instanceof Xpp3Dom executionDom) {</span>
+                // Maven merged the plugin-level configuration into it, a list it appends to included: merging it again
+                // would repeat the plugin-level entries
+<span class="fc" id="L549">                effective = executionDom;</span>
+            }
+<span class="fc" id="L551">        }</span>
+<span class="fc bfc" id="L552" title="All 2 branches covered.">        if (effective != null) {</span>
+<span class="fc bfc" id="L553" title="All 2 branches covered.">            for (Xpp3Dom child : effective.getChildren()) {</span>
+                // another goal's settings, such as the AOT goals', are not this goal's to apply
+<span class="fc bfc" id="L555" title="All 2 branches covered.">                if (isParameter(descriptor, child.getName())) {</span>
+<span class="fc" id="L556">                    own.addChild(new Xpp3Dom(child));</span>
+                }
+            }
+        }
+<span class="fc" id="L560">        return own;</span>
+    }
+
+    private static boolean isParameter(MojoDescriptor descriptor, String name) {
+<span class="fc bfc" id="L564" title="All 2 branches covered.">        if (descriptor.getParameterMap().containsKey(name)) {</span>
+<span class="fc" id="L565">            return true;</span>
+        }
+<span class="pc bpc" id="L567" title="1 of 4 branches missed.">        return descriptor.getParameters() != null &amp;&amp; descriptor.getParameters().stream().anyMatch(parameter -&gt; name.equals(parameter.getAlias()));</span>
+    }
 
     private boolean isDependencyOfRunnableProject(MavenProject mavenProject) {
-<span class="fc bfc" id="L431" title="All 2 branches covered.">        return mavenProject.equals(runnableProject) || runnableProject.getDependencies().stream()</span>
-<span class="pc bpc" id="L432" title="1 of 6 branches missed.">            .anyMatch(d -&gt; d.getGroupId().equals(mavenProject.getGroupId()) &amp;&amp; d.getArtifactId().equals(mavenProject.getArtifactId()));</span>
+<span class="fc bfc" id="L571" title="All 2 branches covered.">        return mavenProject.equals(runnableProject) || runnableProject.getDependencies().stream()</span>
+<span class="pc bpc" id="L572" title="1 of 6 branches missed.">            .anyMatch(d -&gt; d.getGroupId().equals(mavenProject.getGroupId()) &amp;&amp; d.getArtifactId().equals(mavenProject.getArtifactId()));</span>
     }
 
     protected final void setWatches(List&lt;FileSet&gt; watches) {
-<span class="fc" id="L436">        this.watches = watches;</span>
-<span class="fc" id="L437">    }</span>
+<span class="fc" id="L576">        this.watches = watches;</span>
+<span class="fc" id="L577">    }</span>
 
     final void handleEvent(DirectoryChangeEvent event) {
-<span class="fc" id="L440">        Path path = event.path();</span>
-<span class="fc" id="L441">        Path parent = path.getParent();</span>
-<span class="fc" id="L442">        Path projectRootDirectory = mavenSession.getTopLevelProject().getBasedir().toPath();</span>
+<span class="fc" id="L580">        Path path = event.path();</span>
+<span class="fc" id="L581">        Path parent = path.getParent();</span>
+<span class="fc" id="L582">        Path projectRootDirectory = mavenSession.getTopLevelProject().getBasedir().toPath();</span>
 
-<span class="fc bfc" id="L444" title="All 2 branches covered.">        if (matches(path)) {</span>
-<span class="pc bpc" id="L445" title="1 of 2 branches missed.">            if (getLog().isInfoEnabled()) {</span>
-<span class="fc" id="L446">                getLog().info(String.format(&quot;📝 Detected change in %s. Recompiling/restarting...&quot;, projectRootDirectory.relativize(path)));</span>
+<span class="fc bfc" id="L584" title="All 2 branches covered.">        if (matches(path)) {</span>
+<span class="pc bpc" id="L585" title="1 of 2 branches missed.">            if (getLog().isInfoEnabled()) {</span>
+<span class="fc" id="L586">                getLog().info(String.format(&quot;📝 Detected change in %s. Recompiling/restarting...&quot;, projectRootDirectory.relativize(path)));</span>
             }
-<span class="fc" id="L448">            boolean compiledOk = compileProject();</span>
-<span class="pc bpc" id="L449" title="1 of 2 branches missed.">            if (compiledOk) {</span>
+<span class="fc" id="L588">            boolean compiledOk = compileProject();</span>
+<span class="pc bpc" id="L589" title="1 of 2 branches missed.">            if (compiledOk) {</span>
                 try {
-<span class="fc" id="L451">                    runApplication();</span>
-<span class="nc" id="L452">                } catch (Exception e) {</span>
-<span class="nc" id="L453">                    getLog().error(&quot;Unable to run application: &quot; + e.getMessage(), e);</span>
-<span class="fc" id="L454">                }</span>
+<span class="fc" id="L591">                    runApplication();</span>
+<span class="nc" id="L592">                } catch (Exception e) {</span>
+<span class="nc" id="L593">                    getLog().error(&quot;Unable to run application: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L594">                }</span>
             }
         }
-<span class="fc" id="L457">    }</span>
+<span class="fc" id="L597">    }</span>
 
     private boolean matches(Path path) {
         // Apply default exclusions
-<span class="pc bpc" id="L461" title="3 of 8 branches missed.">        if (isDefaultExcluded(path) || isDirectory(path, NOFOLLOW_LINKS) || !isReadable(path) || hasBeenCompiledRecently()) {</span>
-<span class="fc" id="L462">            return false;</span>
+<span class="pc bpc" id="L601" title="3 of 8 branches missed.">        if (isDefaultExcluded(path) || isDirectory(path, NOFOLLOW_LINKS) || !isReadable(path) || hasBeenCompiledRecently()) {</span>
+<span class="fc" id="L602">            return false;</span>
         }
 
-<span class="fc" id="L465">        Path projectRootDirectory = mavenSession.getTopLevelProject().getBasedir().toPath();</span>
+<span class="fc" id="L605">        Path projectRootDirectory = mavenSession.getTopLevelProject().getBasedir().toPath();</span>
 
-<span class="fc" id="L467">        String relativePath = projectRootDirectory.relativize(path).toString();</span>
+<span class="fc" id="L607">        String relativePath = projectRootDirectory.relativize(path).toString();</span>
 
-<span class="fc" id="L469">        boolean matches = false;</span>
-<span class="fc bfc" id="L470" title="All 2 branches covered.">        for (FileSet fileSet : watches) {</span>
-<span class="pc bpc" id="L471" title="1 of 4 branches missed.">            if (fileSet.getIncludes() != null &amp;&amp; !fileSet.getIncludes().isEmpty()) {</span>
-<span class="fc" id="L472">                var directory = new File(fileSet.getDirectory());</span>
-<span class="fc bfc" id="L473" title="All 4 branches covered.">                if (directory.exists() &amp;&amp; path.getParent().startsWith(directory.getAbsolutePath())) {</span>
-<span class="fc bfc" id="L474" title="All 2 branches covered.">                    for (String includePattern : fileSet.getIncludes()) {</span>
-<span class="fc bfc" id="L475" title="All 4 branches covered.">                        if (pathMatches(includePattern, path) || patternEquals(path, includePattern, directory)) {</span>
-<span class="fc" id="L476">                            matches = true;</span>
-<span class="pc bpc" id="L477" title="1 of 2 branches missed.">                            if (getLog().isDebugEnabled()) {</span>
-<span class="nc" id="L478">                                getLog().debug(&quot;Path [&quot; + relativePath + &quot;] matched the include pattern [&quot; + includePattern + &quot;] of the directory [&quot; + fileSet.getDirectory() + &quot;]&quot;);</span>
+<span class="fc" id="L609">        boolean matches = false;</span>
+<span class="fc bfc" id="L610" title="All 2 branches covered.">        for (FileSet fileSet : watches) {</span>
+<span class="pc bpc" id="L611" title="1 of 4 branches missed.">            if (fileSet.getIncludes() != null &amp;&amp; !fileSet.getIncludes().isEmpty()) {</span>
+<span class="fc" id="L612">                var directory = new File(fileSet.getDirectory());</span>
+<span class="fc bfc" id="L613" title="All 4 branches covered.">                if (directory.exists() &amp;&amp; path.getParent().startsWith(directory.getAbsolutePath())) {</span>
+<span class="fc bfc" id="L614" title="All 2 branches covered.">                    for (String includePattern : fileSet.getIncludes()) {</span>
+<span class="fc bfc" id="L615" title="All 4 branches covered.">                        if (pathMatches(includePattern, path) || patternEquals(path, includePattern, directory)) {</span>
+<span class="fc" id="L616">                            matches = true;</span>
+<span class="pc bpc" id="L617" title="1 of 2 branches missed.">                            if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L618">                                getLog().debug(&quot;Path [&quot; + relativePath + &quot;] matched the include pattern [&quot; + includePattern + &quot;] of the directory [&quot; + fileSet.getDirectory() + &quot;]&quot;);</span>
                             }
                             break;
                         }
-<span class="fc" id="L482">                    }</span>
+<span class="fc" id="L622">                    }</span>
                 }
             }
-<span class="fc bfc" id="L485" title="All 2 branches covered.">            if (matches) {</span>
-<span class="fc" id="L486">                break;</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">            if (matches) {</span>
+<span class="fc" id="L626">                break;</span>
             }
-<span class="fc" id="L488">        }</span>
+<span class="fc" id="L628">        }</span>
 
         // Finally, process excludes only if the path is matching
-<span class="fc bfc" id="L491" title="All 2 branches covered.">        if (matches) {</span>
-<span class="fc bfc" id="L492" title="All 2 branches covered.">            for (FileSet fileSet : watches) {</span>
-<span class="pc bpc" id="L493" title="1 of 4 branches missed.">                if (fileSet.getExcludes() != null &amp;&amp; !fileSet.getExcludes().isEmpty()) {</span>
-<span class="fc" id="L494">                    File directory = new File(fileSet.getDirectory());</span>
-<span class="pc bpc" id="L495" title="1 of 4 branches missed.">                    if (directory.exists() &amp;&amp; path.getParent().startsWith(directory.getAbsolutePath())) {</span>
-<span class="pc bpc" id="L496" title="1 of 2 branches missed.">                        for (String excludePattern : fileSet.getExcludes()) {</span>
-<span class="pc bpc" id="L497" title="3 of 4 branches missed.">                            if (pathMatches(excludePattern, path) || patternEquals(path, excludePattern, directory)) {</span>
-<span class="fc" id="L498">                                matches = false;</span>
-<span class="pc bpc" id="L499" title="1 of 2 branches missed.">                                if (getLog().isDebugEnabled()) {</span>
-<span class="nc" id="L500">                                    getLog().debug(&quot;Path [&quot; + relativePath + &quot;] matched the exclude pattern [&quot; + excludePattern + &quot;] of the directory [&quot; + fileSet.getDirectory() + &quot;]&quot;);</span>
+<span class="fc bfc" id="L631" title="All 2 branches covered.">        if (matches) {</span>
+<span class="fc bfc" id="L632" title="All 2 branches covered.">            for (FileSet fileSet : watches) {</span>
+<span class="pc bpc" id="L633" title="1 of 4 branches missed.">                if (fileSet.getExcludes() != null &amp;&amp; !fileSet.getExcludes().isEmpty()) {</span>
+<span class="fc" id="L634">                    File directory = new File(fileSet.getDirectory());</span>
+<span class="pc bpc" id="L635" title="1 of 4 branches missed.">                    if (directory.exists() &amp;&amp; path.getParent().startsWith(directory.getAbsolutePath())) {</span>
+<span class="pc bpc" id="L636" title="1 of 2 branches missed.">                        for (String excludePattern : fileSet.getExcludes()) {</span>
+<span class="pc bpc" id="L637" title="3 of 4 branches missed.">                            if (pathMatches(excludePattern, path) || patternEquals(path, excludePattern, directory)) {</span>
+<span class="fc" id="L638">                                matches = false;</span>
+<span class="pc bpc" id="L639" title="1 of 2 branches missed.">                                if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L640">                                    getLog().debug(&quot;Path [&quot; + relativePath + &quot;] matched the exclude pattern [&quot; + excludePattern + &quot;] of the directory [&quot; + fileSet.getDirectory() + &quot;]&quot;);</span>
                                 }
                                 break;
                             }
-<span class="nc" id="L504">                        }</span>
+<span class="nc" id="L644">                        }</span>
                     }
                 }
-<span class="fc bfc" id="L507" title="All 2 branches covered.">                if (!matches) {</span>
-<span class="fc" id="L508">                    break;</span>
+<span class="fc bfc" id="L647" title="All 2 branches covered.">                if (!matches) {</span>
+<span class="fc" id="L648">                    break;</span>
                 }
-<span class="fc" id="L510">            }</span>
+<span class="fc" id="L650">            }</span>
         }
 
-<span class="fc" id="L513">        return matches;</span>
+<span class="fc" id="L653">        return matches;</span>
     }
 
     private boolean isDefaultExcluded(Path path) {
-<span class="fc" id="L517">        boolean excludeTargetDirectory = true;</span>
-<span class="pc bpc" id="L518" title="2 of 4 branches missed.">        if (this.watches != null &amp;&amp; !this.watches.isEmpty()) {</span>
-<span class="fc bfc" id="L519" title="All 2 branches covered.">            for (FileSet fileSet : this.watches) {</span>
-<span class="pc bpc" id="L520" title="1 of 2 branches missed.">                if (fileSet.getDirectory().equals(this.targetDirectory.getName())) {</span>
-<span class="nc" id="L521">                    excludeTargetDirectory = false;</span>
+<span class="fc" id="L657">        boolean excludeTargetDirectory = true;</span>
+<span class="pc bpc" id="L658" title="2 of 4 branches missed.">        if (this.watches != null &amp;&amp; !this.watches.isEmpty()) {</span>
+<span class="fc bfc" id="L659" title="All 2 branches covered.">            for (FileSet fileSet : this.watches) {</span>
+<span class="pc bpc" id="L660" title="1 of 2 branches missed.">                if (fileSet.getDirectory().equals(this.targetDirectory.getName())) {</span>
+<span class="nc" id="L661">                    excludeTargetDirectory = false;</span>
                 }
-<span class="fc" id="L523">            }</span>
+<span class="fc" id="L663">            }</span>
         }
-<span class="pc bpc" id="L525" title="2 of 4 branches missed.">        return (excludeTargetDirectory &amp;&amp; path.startsWith(targetDirectory.getAbsolutePath())) ||</span>
-<span class="fc" id="L526">            DEFAULT_EXCLUDES.stream()</span>
-<span class="fc bfc" id="L527" title="All 2 branches covered.">                .anyMatch(excludePattern -&gt; pathMatches(excludePattern, path));</span>
+<span class="pc bpc" id="L665" title="2 of 4 branches missed.">        return (excludeTargetDirectory &amp;&amp; path.startsWith(targetDirectory.getAbsolutePath())) ||</span>
+<span class="fc" id="L666">            DEFAULT_EXCLUDES.stream()</span>
+<span class="fc bfc" id="L667" title="All 2 branches covered.">                .anyMatch(excludePattern -&gt; pathMatches(excludePattern, path));</span>
     }
 
     private boolean hasBeenCompiledRecently() {
-<span class="pc bpc" id="L531" title="1 of 2 branches missed.">        return (System.currentTimeMillis() - lastCompilation) &lt; LAST_COMPILATION_THRESHOLD;</span>
+<span class="pc bpc" id="L671" title="1 of 2 branches missed.">        return (System.currentTimeMillis() - lastCompilation) &lt; LAST_COMPILATION_THRESHOLD;</span>
     }
 
     private void cleanup() {
-<span class="nc bnc" id="L535" title="All 2 branches missed.">        if (getLog().isDebugEnabled()) {</span>
-<span class="nc" id="L536">            getLog().debug(&quot;Cleaning up&quot;);</span>
+<span class="nc bnc" id="L675" title="All 2 branches missed.">        if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L676">            getLog().debug(&quot;Cleaning up&quot;);</span>
         }
         try {
-<span class="nc" id="L539">            directoryWatcher.close();</span>
-<span class="nc" id="L540">            maybeStopTestResourcesServer();</span>
-<span class="nc" id="L541">        } catch (Exception e) {</span>
+<span class="nc" id="L679">            directoryWatcher.close();</span>
+<span class="nc" id="L680">            maybeStopTestResourcesServer();</span>
+<span class="nc" id="L681">        } catch (Exception e) {</span>
             // Do nothing
-<span class="nc" id="L543">        }</span>
-<span class="nc" id="L544">    }</span>
+<span class="nc" id="L683">        }</span>
+<span class="nc" id="L684">    }</span>
 
     private boolean rebuildMavenProject() {
-<span class="nc" id="L547">        boolean success = true;</span>
+<span class="nc" id="L687">        boolean success = true;</span>
         try {
-<span class="nc" id="L549">            ProjectBuildingRequest projectBuildingRequest = mavenSession.getProjectBuildingRequest();</span>
-<span class="nc" id="L550">            projectBuildingRequest.setResolveDependencies(true);</span>
-<span class="nc" id="L551">            ProjectBuildingResult build = projectBuilder.build(runnableProject.getArtifact(), projectBuildingRequest);</span>
-<span class="nc" id="L552">            MavenProject project = build.getProject();</span>
-<span class="nc" id="L553">            runnableProject = project;</span>
-<span class="nc" id="L554">            mavenSession.setCurrentProject(project);</span>
-<span class="nc" id="L555">        } catch (ProjectBuildingException e) {</span>
-<span class="nc" id="L556">            success = false;</span>
-<span class="nc bnc" id="L557" title="All 2 branches missed.">            if (getLog().isWarnEnabled()) {</span>
-<span class="nc" id="L558">                getLog().warn(&quot;Error while trying to build the Maven project model&quot;, e);</span>
+<span class="nc" id="L689">            ProjectBuildingRequest projectBuildingRequest = mavenSession.getProjectBuildingRequest();</span>
+<span class="nc" id="L690">            projectBuildingRequest.setResolveDependencies(true);</span>
+<span class="nc" id="L691">            ProjectBuildingResult build = projectBuilder.build(runnableProject.getArtifact(), projectBuildingRequest);</span>
+<span class="nc" id="L692">            MavenProject project = build.getProject();</span>
+<span class="nc" id="L693">            runnableProject = project;</span>
+<span class="nc" id="L694">            mavenSession.setCurrentProject(project);</span>
+<span class="nc" id="L695">        } catch (ProjectBuildingException e) {</span>
+<span class="nc" id="L696">            success = false;</span>
+<span class="nc bnc" id="L697" title="All 2 branches missed.">            if (getLog().isWarnEnabled()) {</span>
+<span class="nc" id="L698">                getLog().warn(&quot;Error while trying to build the Maven project model&quot;, e);</span>
             }
-<span class="nc" id="L560">        }</span>
-<span class="nc" id="L561">        return success;</span>
+<span class="nc" id="L700">        }</span>
+<span class="nc" id="L701">        return success;</span>
     }
 
     private boolean resolveDependencies() {
         try {
-<span class="fc" id="L566">            List&lt;Dependency&gt; dependencies = compilerService.resolveDependencies(runnableProject, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME);</span>
-<span class="pc bpc" id="L567" title="1 of 2 branches missed.">            if (dependencies.isEmpty()) {</span>
-<span class="fc" id="L568">                return false;</span>
+<span class="fc" id="L706">            List&lt;Dependency&gt; dependencies = compilerService.resolveDependencies(runnableProject, true, JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME);</span>
+<span class="pc bpc" id="L707" title="1 of 2 branches missed.">            if (dependencies.isEmpty()) {</span>
+<span class="fc" id="L708">                return false;</span>
             } else {
-<span class="nc" id="L570">                this.classpath = compilerService.buildClasspath(dependencies);</span>
-<span class="nc" id="L571">                return true;</span>
+<span class="nc" id="L710">                this.classpath = compilerService.buildClasspath(dependencies);</span>
+<span class="nc" id="L711">                return true;</span>
             }
         } finally {
-<span class="pc bpc" id="L574" title="1 of 2 branches missed.">            if (classpath != null) {</span>
-<span class="nc" id="L575">                this.classpathHash = this.classpath.hashCode();</span>
+<span class="pc bpc" id="L714" title="1 of 2 branches missed.">            if (classpath != null) {</span>
+<span class="nc" id="L715">                this.classpathHash = this.classpath.hashCode();</span>
             }
         }
     }
 
     private boolean classpathHasChanged() {
-<span class="nc" id="L581">        int oldClasspathHash = this.classpathHash;</span>
-<span class="nc" id="L582">        this.classpathHash = this.classpath.hashCode();</span>
-<span class="nc bnc" id="L583" title="All 2 branches missed.">        return oldClasspathHash != classpathHash;</span>
+<span class="nc" id="L721">        int oldClasspathHash = this.classpathHash;</span>
+<span class="nc" id="L722">        this.classpathHash = this.classpath.hashCode();</span>
+<span class="nc bnc" id="L723" title="All 2 branches missed.">        return oldClasspathHash != classpathHash;</span>
 
     }
 
@@ -591,219 +731,219 @@ public class RunMojo extends AbstractTestResourcesMojo {
      * @throws Exception if something goes wrong while starting the application
      */
     protected void runApplication() throws Exception {
-<span class="nc bnc" id="L594" title="All 2 branches missed.">        if (restartLock.getQueueLength() &gt;= 1) {</span>
+<span class="nc bnc" id="L734" title="All 2 branches missed.">        if (restartLock.getQueueLength() &gt;= 1) {</span>
             // if there's more than one restart request, we'll handle them all at once
-<span class="nc" id="L596">            return;</span>
+<span class="nc" id="L736">            return;</span>
         }
-<span class="nc" id="L598">        restartLock.lock();</span>
+<span class="nc" id="L738">        restartLock.lock();</span>
         try {
             // Validate Micronaut configuration for the dev environment before starting.
-<span class="nc" id="L601">            executorService.executeGoal(runnableProject, THIS_PLUGIN, ValidateDevConfigurationMojo.MOJO_NAME, configurationValidationConfiguration());</span>
-<span class="nc" id="L602">            runAotIfNeeded();</span>
-<span class="nc" id="L603">            List&lt;String&gt; args = buildRunArguments();</span>
+<span class="nc" id="L741">            executorService.executeGoal(runnableProject, THIS_PLUGIN, ValidateDevConfigurationMojo.MOJO_NAME, configurationValidationConfiguration());</span>
+<span class="nc" id="L742">            runAotIfNeeded();</span>
+<span class="nc" id="L743">            List&lt;String&gt; args = buildRunArguments();</span>
 
-<span class="nc bnc" id="L605" title="All 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
-<span class="nc" id="L606">                getLog().debug(&quot;Running &quot; + String.join(&quot; &quot;, args));</span>
+<span class="nc bnc" id="L745" title="All 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L746">                getLog().debug(&quot;Running &quot; + String.join(&quot; &quot;, args));</span>
             }
 
-<span class="nc" id="L609">            killProcess();</span>
-<span class="nc" id="L610">            process = new ProcessBuilder(args)</span>
-<span class="nc" id="L611">                .inheritIO()</span>
-<span class="nc" id="L612">                .directory(targetDirectory)</span>
-<span class="nc" id="L613">                .start();</span>
-<span class="nc bnc" id="L614" title="All 2 branches missed.">            if (classDataSharingSupport != null) {</span>
-<span class="nc" id="L615">                classDataSharingSupport.launched(process);</span>
+<span class="nc" id="L749">            killProcess();</span>
+<span class="nc" id="L750">            process = new ProcessBuilder(args)</span>
+<span class="nc" id="L751">                .inheritIO()</span>
+<span class="nc" id="L752">                .directory(targetDirectory)</span>
+<span class="nc" id="L753">                .start();</span>
+<span class="nc bnc" id="L754" title="All 2 branches missed.">            if (classDataSharingSupport != null) {</span>
+<span class="nc" id="L755">                classDataSharingSupport.launched(process);</span>
             }
         } finally {
-<span class="nc" id="L618">            restartLock.unlock();</span>
+<span class="nc" id="L758">            restartLock.unlock();</span>
         }
-<span class="nc" id="L620">    }</span>
+<span class="nc" id="L760">    }</span>
 
     private List&lt;String&gt; buildRunArguments() throws Exception {
-<span class="fc" id="L623">        final List&lt;String&gt; reactorOutputs = mavenSession.getAllProjects().stream()</span>
-<span class="fc" id="L624">            .filter(this::isDependencyOfRunnableProject)</span>
-<span class="fc" id="L625">            .map(MavenProject::getBuild)</span>
-<span class="fc" id="L626">            .map(Build::getOutputDirectory)</span>
-<span class="fc" id="L627">            .toList();</span>
-<span class="fc" id="L628">        final String reactorClasses = String.join(File.pathSeparator, reactorOutputs);</span>
-<span class="fc" id="L629">        String classpathArgument = String.join(File.pathSeparator, reactorClasses, this.classpath);</span>
-<span class="fc" id="L630">        List&lt;String&gt; translatedJvmArguments = translateArguments(jvmArguments);</span>
+<span class="fc" id="L763">        final List&lt;String&gt; reactorOutputs = mavenSession.getAllProjects().stream()</span>
+<span class="fc" id="L764">            .filter(this::isDependencyOfRunnableProject)</span>
+<span class="fc" id="L765">            .map(MavenProject::getBuild)</span>
+<span class="fc" id="L766">            .map(Build::getOutputDirectory)</span>
+<span class="fc" id="L767">            .toList();</span>
+<span class="fc" id="L768">        final String reactorClasses = String.join(File.pathSeparator, reactorOutputs);</span>
+<span class="fc" id="L769">        String classpathArgument = String.join(File.pathSeparator, reactorClasses, this.classpath);</span>
+<span class="fc" id="L770">        List&lt;String&gt; translatedJvmArguments = translateArguments(jvmArguments);</span>
 
-<span class="fc" id="L632">        var args = new ArrayList&lt;String&gt;();</span>
-<span class="fc" id="L633">        args.add(javaExecutable);</span>
-<span class="fc" id="L634">        addDebugArguments(args);</span>
-<span class="fc" id="L635">        addTestResourcesArguments(args);</span>
-<span class="fc" id="L636">        args.addAll(translatedJvmArguments);</span>
-<span class="fc" id="L637">        addUserProperties(args);</span>
-<span class="fc" id="L638">        addNativeImageAgentArguments(args, translatedJvmArguments);</span>
-<span class="fc" id="L639">        args.add(&quot;-classpath&quot;);</span>
-<span class="fc" id="L640">        int classpathIndex = args.size();</span>
-<span class="fc" id="L641">        args.add(classpathArgument);</span>
-<span class="fc" id="L642">        args.add(&quot;-XX:TieredStopAtLevel=1&quot;);</span>
-<span class="fc" id="L643">        int mainClassIndex = args.size();</span>
-<span class="fc" id="L644">        args.add(resolveMainClass());</span>
-<span class="fc" id="L645">        args.addAll(translateArguments(appArguments));</span>
-<span class="fc bfc" id="L646" title="All 2 branches covered.">        if (classDataSharingSupport != null) {</span>
-<span class="fc" id="L647">            return classDataSharingSupport.prepareLaunch(args, classpathIndex, mainClassIndex, reactorOutputs, this.classpath);</span>
+<span class="fc" id="L772">        var args = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L773">        args.add(javaExecutable);</span>
+<span class="fc" id="L774">        addDebugArguments(args);</span>
+<span class="fc" id="L775">        addTestResourcesArguments(args);</span>
+<span class="fc" id="L776">        args.addAll(translatedJvmArguments);</span>
+<span class="fc" id="L777">        addUserProperties(args);</span>
+<span class="fc" id="L778">        addNativeImageAgentArguments(args, translatedJvmArguments);</span>
+<span class="fc" id="L779">        args.add(&quot;-classpath&quot;);</span>
+<span class="fc" id="L780">        int classpathIndex = args.size();</span>
+<span class="fc" id="L781">        args.add(classpathArgument);</span>
+<span class="fc" id="L782">        args.add(&quot;-XX:TieredStopAtLevel=1&quot;);</span>
+<span class="fc" id="L783">        int mainClassIndex = args.size();</span>
+<span class="fc" id="L784">        args.add(resolveMainClass());</span>
+<span class="fc" id="L785">        args.addAll(translateArguments(appArguments));</span>
+<span class="fc bfc" id="L786" title="All 2 branches covered.">        if (classDataSharingSupport != null) {</span>
+<span class="fc" id="L787">            return classDataSharingSupport.prepareLaunch(args, classpathIndex, mainClassIndex, reactorOutputs, this.classpath);</span>
         }
-<span class="fc" id="L649">        return args;</span>
+<span class="fc" id="L789">        return args;</span>
     }
 
     private void addDebugArguments(List&lt;String&gt; args) {
-<span class="pc bpc" id="L653" title="1 of 2 branches missed.">        if (debug) {</span>
-<span class="nc bnc" id="L654" title="All 2 branches missed.">            String suspend = debugSuspend ? &quot;y&quot; : &quot;n&quot;;</span>
-<span class="nc" id="L655">            args.add(&quot;-agentlib:jdwp=transport=dt_socket,server=y,suspend=&quot; + suspend + &quot;,address=&quot; + debugHost + &quot;:&quot; + debugPort);</span>
+<span class="pc bpc" id="L793" title="1 of 2 branches missed.">        if (debug) {</span>
+<span class="nc bnc" id="L794" title="All 2 branches missed.">            String suspend = debugSuspend ? &quot;y&quot; : &quot;n&quot;;</span>
+<span class="nc" id="L795">            args.add(&quot;-agentlib:jdwp=transport=dt_socket,server=y,suspend=&quot; + suspend + &quot;,address=&quot; + debugHost + &quot;:&quot; + debugPort);</span>
         }
-<span class="fc" id="L657">    }</span>
+<span class="fc" id="L797">    }</span>
 
     private void addTestResourcesArguments(List&lt;String&gt; args) {
-<span class="pc bpc" id="L660" title="1 of 2 branches missed.">        if (testResourcesEnabled) {</span>
-<span class="nc bnc" id="L661" title="All 2 branches missed.">            Path testResourcesSettingsDirectory = shared ? ServerUtils.getDefaultSharedSettingsPath(sharedServerNamespace) :</span>
-<span class="nc" id="L662">                AbstractTestResourcesMojo.serverSettingsDirectoryOf(targetDirectory.toPath());</span>
-<span class="nc" id="L663">            Optional&lt;ServerSettings&gt; serverSettings = ServerUtils.readServerSettings(testResourcesSettingsDirectory);</span>
-<span class="nc" id="L664">            serverSettings.ifPresent(settings -&gt; testResourcesHelper.computeSystemProperties(settings)</span>
-<span class="nc" id="L665">                .forEach((k, v) -&gt; args.add(&quot;-D&quot; + k + &quot;=&quot; + v)));</span>
+<span class="pc bpc" id="L800" title="1 of 2 branches missed.">        if (testResourcesEnabled) {</span>
+<span class="nc bnc" id="L801" title="All 2 branches missed.">            Path testResourcesSettingsDirectory = shared ? ServerUtils.getDefaultSharedSettingsPath(sharedServerNamespace) :</span>
+<span class="nc" id="L802">                AbstractTestResourcesMojo.serverSettingsDirectoryOf(targetDirectory.toPath());</span>
+<span class="nc" id="L803">            Optional&lt;ServerSettings&gt; serverSettings = ServerUtils.readServerSettings(testResourcesSettingsDirectory);</span>
+<span class="nc" id="L804">            serverSettings.ifPresent(settings -&gt; testResourcesHelper.computeSystemProperties(settings)</span>
+<span class="nc" id="L805">                .forEach((k, v) -&gt; args.add(&quot;-D&quot; + k + &quot;=&quot; + v)));</span>
         }
-<span class="fc" id="L667">    }</span>
+<span class="fc" id="L807">    }</span>
 
     private void addNativeImageAgentArguments(List&lt;String&gt; args, List&lt;String&gt; translatedJvmArguments) throws MojoExecutionException {
-<span class="fc" id="L670">        List&lt;String&gt; nativeImageAgentArguments = NativeImageAgentSupport.computeJvmArguments(mavenSession, runnableProject, targetDirectory, translatedJvmArguments);</span>
-<span class="pc bpc" id="L671" title="1 of 2 branches missed.">        if (!nativeImageAgentArguments.isEmpty()) {</span>
-<span class="nc bnc" id="L672" title="All 2 branches missed.">            if (watchForChanges) {</span>
-<span class="nc" id="L673">                getLog().warn(&quot;Native image agent metadata collection is intended for one-shot runs. Prefer mn:run -Dagent=true -Dmn.watch=false&quot;);</span>
+<span class="fc" id="L810">        List&lt;String&gt; nativeImageAgentArguments = NativeImageAgentSupport.computeJvmArguments(mavenSession, runnableProject, targetDirectory, translatedJvmArguments);</span>
+<span class="pc bpc" id="L811" title="1 of 2 branches missed.">        if (!nativeImageAgentArguments.isEmpty()) {</span>
+<span class="nc bnc" id="L812" title="All 2 branches missed.">            if (watchForChanges) {</span>
+<span class="nc" id="L813">                getLog().warn(&quot;Native image agent metadata collection is intended for one-shot runs. Prefer mn:run -Dagent=true -Dmn.watch=false&quot;);</span>
             }
-<span class="nc" id="L675">            args.addAll(nativeImageAgentArguments);</span>
+<span class="nc" id="L815">            args.addAll(nativeImageAgentArguments);</span>
         }
-<span class="fc" id="L677">    }</span>
+<span class="fc" id="L817">    }</span>
 
     private void addUserProperties(List&lt;String&gt; args) {
-<span class="fc bfc" id="L680" title="All 2 branches covered.">        if (!mavenSession.getUserProperties().isEmpty()) {</span>
-<span class="fc" id="L681">            mavenSession.getUserProperties().forEach((k, v) -&gt; args.add(&quot;-D&quot; + k + &quot;=&quot; + v));</span>
+<span class="fc bfc" id="L820" title="All 2 branches covered.">        if (!mavenSession.getUserProperties().isEmpty()) {</span>
+<span class="fc" id="L821">            mavenSession.getUserProperties().forEach((k, v) -&gt; args.add(&quot;-D&quot; + k + &quot;=&quot; + v));</span>
         }
-<span class="fc" id="L683">    }</span>
+<span class="fc" id="L823">    }</span>
 
     private String resolveMainClass() {
-<span class="pc bpc" id="L686" title="1 of 2 branches missed.">        if (mainClass == null) {</span>
-<span class="nc" id="L687">            mainClass = runnableProject.getProperties().getProperty(&quot;exec.mainClass&quot;);</span>
+<span class="pc bpc" id="L826" title="1 of 2 branches missed.">        if (mainClass == null) {</span>
+<span class="nc" id="L827">            mainClass = runnableProject.getProperties().getProperty(&quot;exec.mainClass&quot;);</span>
         }
-<span class="fc" id="L689">        return mainClass;</span>
+<span class="fc" id="L829">        return mainClass;</span>
     }
 
     private List&lt;String&gt; translateArguments(String arguments) throws Exception {
-<span class="pc bpc" id="L693" title="1 of 4 branches missed.">        if (arguments == null || arguments.isEmpty()) {</span>
-<span class="fc" id="L694">            return List.of();</span>
+<span class="pc bpc" id="L833" title="1 of 4 branches missed.">        if (arguments == null || arguments.isEmpty()) {</span>
+<span class="fc" id="L834">            return List.of();</span>
         }
-<span class="fc" id="L696">        return Arrays.asList(CommandLineUtils.translateCommandline(arguments));</span>
+<span class="fc" id="L836">        return Arrays.asList(CommandLineUtils.translateCommandline(arguments));</span>
     }
 
     private void runAotIfNeeded() {
-<span class="pc bpc" id="L700" title="1 of 2 branches missed.">        if (aotEnabled) {</span>
+<span class="pc bpc" id="L840" title="1 of 2 branches missed.">        if (aotEnabled) {</span>
             try {
-<span class="fc" id="L702">                executorService.executeGoal(runnableProject, THIS_PLUGIN, AbstractAotAnalysisMojo.NAME, aotAnalysisConfiguration());</span>
-<span class="nc" id="L703">            } catch (MojoExecutionException e) {</span>
-<span class="nc" id="L704">                getLog().error(e.getMessage());</span>
-<span class="fc" id="L705">            }</span>
+<span class="fc" id="L842">                executorService.executeGoal(runnableProject, THIS_PLUGIN, AbstractAotAnalysisMojo.NAME, aotAnalysisConfiguration());</span>
+<span class="nc" id="L843">            } catch (MojoExecutionException e) {</span>
+<span class="nc" id="L844">                getLog().error(e.getMessage());</span>
+<span class="fc" id="L845">            }</span>
         }
-<span class="fc" id="L707">    }</span>
+<span class="fc" id="L847">    }</span>
 
     private Xpp3Dom aotAnalysisConfiguration() {
-<span class="fc" id="L710">        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);</span>
-<span class="fc" id="L711">        Xpp3Dom enabled = new Xpp3Dom(&quot;enabled&quot;);</span>
-<span class="fc" id="L712">        enabled.setValue(Boolean.TRUE.toString());</span>
-<span class="fc" id="L713">        configuration.addChild(enabled);</span>
-<span class="fc" id="L714">        return configuration;</span>
+<span class="fc" id="L850">        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);</span>
+<span class="fc" id="L851">        Xpp3Dom enabled = new Xpp3Dom(&quot;enabled&quot;);</span>
+<span class="fc" id="L852">        enabled.setValue(Boolean.TRUE.toString());</span>
+<span class="fc" id="L853">        configuration.addChild(enabled);</span>
+<span class="fc" id="L854">        return configuration;</span>
     }
 
     private Xpp3Dom configurationValidationConfiguration() {
-<span class="nc" id="L718">        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);</span>
-<span class="nc" id="L719">        var plugin = runnableProject.getPlugin(THIS_PLUGIN);</span>
-<span class="nc bnc" id="L720" title="All 2 branches missed.">        if (plugin == null) {</span>
-<span class="nc" id="L721">            return configuration;</span>
+<span class="nc" id="L858">        Xpp3Dom configuration = new Xpp3Dom(CONFIGURATION);</span>
+<span class="nc" id="L859">        var plugin = runnableProject.getPlugin(THIS_PLUGIN);</span>
+<span class="nc bnc" id="L860" title="All 2 branches missed.">        if (plugin == null) {</span>
+<span class="nc" id="L861">            return configuration;</span>
         }
-<span class="nc" id="L723">        Object pluginConfiguration = plugin.getConfiguration();</span>
-<span class="nc bnc" id="L724" title="All 2 branches missed.">        if (!(pluginConfiguration instanceof Xpp3Dom pluginDom)) {</span>
-<span class="nc" id="L725">            return configuration;</span>
+<span class="nc" id="L863">        Object pluginConfiguration = plugin.getConfiguration();</span>
+<span class="nc bnc" id="L864" title="All 2 branches missed.">        if (!(pluginConfiguration instanceof Xpp3Dom pluginDom)) {</span>
+<span class="nc" id="L865">            return configuration;</span>
         }
-<span class="nc" id="L727">        Xpp3Dom validationConfiguration = pluginDom.getChild(&quot;configurationValidation&quot;);</span>
-<span class="nc bnc" id="L728" title="All 2 branches missed.">        if (validationConfiguration != null) {</span>
-<span class="nc" id="L729">            configuration.addChild(new Xpp3Dom(validationConfiguration));</span>
+<span class="nc" id="L867">        Xpp3Dom validationConfiguration = pluginDom.getChild(&quot;configurationValidation&quot;);</span>
+<span class="nc bnc" id="L868" title="All 2 branches missed.">        if (validationConfiguration != null) {</span>
+<span class="nc" id="L869">            configuration.addChild(new Xpp3Dom(validationConfiguration));</span>
         }
-<span class="nc" id="L731">        return configuration;</span>
+<span class="nc" id="L871">        return configuration;</span>
     }
 
     private void maybeStartTestResourcesServer() throws MojoExecutionException {
-<span class="nc" id="L735">        testResourcesHelper.start();</span>
-<span class="nc" id="L736">    }</span>
+<span class="nc" id="L875">        testResourcesHelper.start();</span>
+<span class="nc" id="L876">    }</span>
 
     private void maybeStopTestResourcesServer() throws MojoExecutionException {
-<span class="nc" id="L739">        testResourcesHelper.stop(true);</span>
-<span class="nc" id="L740">    }</span>
+<span class="nc" id="L879">        testResourcesHelper.stop(true);</span>
+<span class="nc" id="L880">    }</span>
 
     private boolean compileProject() {
         // There can be multiple changes detected at the same time, so we want
         // to keep only one compilation request
-<span class="pc bpc" id="L745" title="1 of 2 branches missed.">        if (recompileRequested.get()) {</span>
-<span class="nc" id="L746">            return false;</span>
+<span class="pc bpc" id="L885" title="1 of 2 branches missed.">        if (recompileRequested.get()) {</span>
+<span class="nc" id="L886">            return false;</span>
         }
-<span class="fc" id="L748">        recompileRequested.set(true);</span>
+<span class="fc" id="L888">        recompileRequested.set(true);</span>
         try {
-<span class="fc" id="L750">            return doCompile();</span>
+<span class="fc" id="L890">            return doCompile();</span>
         } finally {
-<span class="fc" id="L752">            recompileRequested.set(false);</span>
+<span class="fc" id="L892">            recompileRequested.set(false);</span>
         }
     }
 
     private boolean doCompile() {
-<span class="fc" id="L757">        Optional&lt;Long&gt; lastCompilationMillis = compilerService.compileProject();</span>
-<span class="fc" id="L758">        lastCompilationMillis.ifPresent(lc -&gt; this.lastCompilation = lc);</span>
-<span class="fc" id="L759">        return lastCompilationMillis.isPresent();</span>
+<span class="fc" id="L897">        Optional&lt;Long&gt; lastCompilationMillis = compilerService.compileProject();</span>
+<span class="fc" id="L898">        lastCompilationMillis.ifPresent(lc -&gt; this.lastCompilation = lc);</span>
+<span class="fc" id="L899">        return lastCompilationMillis.isPresent();</span>
     }
 
     private void killProcess() {
-<span class="fc" id="L763">        Process current = process;</span>
-<span class="pc bpc" id="L764" title="1 of 2 branches missed.">        if (current == null) {</span>
-<span class="nc" id="L765">            return;</span>
+<span class="fc" id="L903">        Process current = process;</span>
+<span class="pc bpc" id="L904" title="1 of 2 branches missed.">        if (current == null) {</span>
+<span class="nc" id="L905">            return;</span>
         }
-<span class="fc" id="L767">        boolean stopped = false;</span>
-<span class="pc bpc" id="L768" title="1 of 2 branches missed.">        if (current.isAlive()) {</span>
-<span class="pc bpc" id="L769" title="1 of 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
-<span class="nc" id="L770">                getLog().debug(&quot;Stopping the background process&quot;);</span>
+<span class="fc" id="L907">        boolean stopped = false;</span>
+<span class="pc bpc" id="L908" title="1 of 2 branches missed.">        if (current.isAlive()) {</span>
+<span class="pc bpc" id="L909" title="1 of 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L910">                getLog().debug(&quot;Stopping the background process&quot;);</span>
             }
-<span class="fc" id="L772">            current.destroy();</span>
-<span class="fc" id="L773">            stopped = true;</span>
+<span class="fc" id="L912">            current.destroy();</span>
+<span class="fc" id="L913">            stopped = true;</span>
             try {
-<span class="fc" id="L775">                current.waitFor();</span>
-<span class="nc" id="L776">            } catch (InterruptedException e) {</span>
-<span class="nc" id="L777">                current.destroyForcibly();</span>
-<span class="nc" id="L778">                Thread.currentThread().interrupt();</span>
-<span class="fc" id="L779">            }</span>
+<span class="fc" id="L915">                current.waitFor();</span>
+<span class="nc" id="L916">            } catch (InterruptedException e) {</span>
+<span class="nc" id="L917">                current.destroyForcibly();</span>
+<span class="nc" id="L918">                Thread.currentThread().interrupt();</span>
+<span class="fc" id="L919">            }</span>
         }
-<span class="pc bpc" id="L781" title="1 of 2 branches missed.">        if (classDataSharingSupport != null) {</span>
-<span class="fc" id="L782">            classDataSharingSupport.launchEnded(current, stopped);</span>
+<span class="pc bpc" id="L921" title="1 of 2 branches missed.">        if (classDataSharingSupport != null) {</span>
+<span class="fc" id="L922">            classDataSharingSupport.launchEnded(current, stopped);</span>
         }
-<span class="fc" id="L784">    }</span>
+<span class="fc" id="L924">    }</span>
 
     private void stopOnShutdown() {
-<span class="pc bpc" id="L787" title="1 of 2 branches missed.">        if (classDataSharingSupport != null) {</span>
-<span class="fc" id="L788">            classDataSharingSupport.shutdown();</span>
+<span class="pc bpc" id="L927" title="1 of 2 branches missed.">        if (classDataSharingSupport != null) {</span>
+<span class="fc" id="L928">            classDataSharingSupport.shutdown();</span>
         }
-<span class="fc" id="L790">        killProcess();</span>
-<span class="fc" id="L791">    }</span>
+<span class="fc" id="L930">        killProcess();</span>
+<span class="fc" id="L931">    }</span>
 
     private static String normalize(Path path) {
-<span class="fc" id="L794">        return path.toString().replace('\\', '/');</span>
+<span class="fc" id="L934">        return path.toString().replace('\\', '/');</span>
     }
 
     private static boolean pathMatches(String pattern, Path path) {
-<span class="fc" id="L798">        return AbstractScanner.match(pattern, normalize(path));</span>
+<span class="fc" id="L938">        return AbstractScanner.match(pattern, normalize(path));</span>
     }
 
     private static boolean patternEquals(Path path, String includePattern, File directory) {
         try {
-<span class="fc" id="L803">            var testPath = normalize(directory.toPath().resolve(includePattern).toAbsolutePath());</span>
-<span class="fc" id="L804">            return testPath.equals(normalize(path.toAbsolutePath()));</span>
-<span class="nc" id="L805">        } catch (InvalidPathException ex) {</span>
-<span class="nc" id="L806">            return false;</span>
+<span class="fc" id="L943">            var testPath = normalize(directory.toPath().resolve(includePattern).toAbsolutePath());</span>
+<span class="fc" id="L944">            return testPath.equals(normalize(path.toAbsolutePath()));</span>
+<span class="nc" id="L945">        } catch (InvalidPathException ex) {</span>
+<span class="nc" id="L946">            return false;</span>
         }
     }
 

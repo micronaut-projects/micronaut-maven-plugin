@@ -31,7 +31,6 @@ import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.toolchain.ToolchainManager;
 import org.eclipse.aether.artifact.Artifact;
-import org.eclipse.aether.artifact.ArtifactTypeRegistry;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyResolutionException;
 
@@ -90,9 +89,9 @@ public class TestResourcesHelper {
     private static final String TEST_RESOURCES_PROP_SERVER_URI = TEST_RESOURCES_CLIENT_SYSTEM_PROP_PREFIX + &quot;server.uri&quot;;
     private static final String TEST_RESOURCES_PROP_ACCESS_TOKEN = TEST_RESOURCES_CLIENT_SYSTEM_PROP_PREFIX + &quot;server.access.token&quot;;
     private static final String TEST_RESOURCES_PROP_CLIENT_READ_TIMEOUT = TEST_RESOURCES_CLIENT_SYSTEM_PROP_PREFIX + &quot;server.client.read.timeout&quot;;
-<span class="fc" id="L93">    private static final Object SESSION_STATE_MONITOR = new Object();</span>
-<span class="fc" id="L94">    private static final Map&lt;MavenSession, SessionState&gt; SESSION_STATES = new WeakHashMap&lt;&gt;();</span>
-<span class="fc" id="L95">    private static final Map&lt;Path, ReentrantLock&gt; SHARED_SERVER_LOCKS = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L92">    private static final Object SESSION_STATE_MONITOR = new Object();</span>
+<span class="fc" id="L93">    private static final Map&lt;MavenSession, SessionState&gt; SESSION_STATES = new WeakHashMap&lt;&gt;();</span>
+<span class="fc" id="L94">    private static final Map&lt;Path, ReentrantLock&gt; SHARED_SERVER_LOCKS = new ConcurrentHashMap&lt;&gt;();</span>
 
     private final boolean enabled;
 
@@ -126,7 +125,7 @@ public class TestResourcesHelper {
 
     private boolean debugServer;
 
-<span class="fc" id="L129">    private boolean foreground = false;</span>
+<span class="fc" id="L128">    private boolean foreground = false;</span>
 
     private Map&lt;String, String&gt; testResourcesSystemProperties;
 
@@ -146,181 +145,181 @@ public class TestResourcesHelper {
                                String sharedServerNamespace,
                                boolean debugServer,
                                boolean foreground, final Map&lt;String, String&gt; testResourcesSystemProperties) {
-<span class="fc" id="L149">        this(mavenSession, enabled, shared, buildDirectory);</span>
-<span class="fc" id="L150">        this.explicitPort = explicitPort;</span>
-<span class="fc" id="L151">        this.clientTimeout = clientTimeout;</span>
-<span class="fc" id="L152">        this.serverIdleTimeoutMinutes = serverIdleTimeoutMinutes;</span>
-<span class="fc" id="L153">        this.mavenProject = mavenProject;</span>
-<span class="fc" id="L154">        this.dependencyResolutionService = dependencyResolutionService;</span>
-<span class="fc" id="L155">        this.toolchainManager = toolchainManager;</span>
-<span class="fc" id="L156">        this.testResourcesVersion = testResourcesVersion;</span>
-<span class="fc" id="L157">        this.classpathInference = classpathInference;</span>
-<span class="fc" id="L158">        this.testResourcesDependencies = testResourcesDependencies;</span>
-<span class="fc" id="L159">        this.sharedServerNamespace = sharedServerNamespace;</span>
-<span class="fc" id="L160">        this.debugServer = debugServer;</span>
-<span class="fc" id="L161">        this.foreground = foreground;</span>
-<span class="fc" id="L162">        this.testResourcesSystemProperties = testResourcesSystemProperties;</span>
-<span class="fc" id="L163">    }</span>
+<span class="fc" id="L148">        this(mavenSession, enabled, shared, buildDirectory);</span>
+<span class="fc" id="L149">        this.explicitPort = explicitPort;</span>
+<span class="fc" id="L150">        this.clientTimeout = clientTimeout;</span>
+<span class="fc" id="L151">        this.serverIdleTimeoutMinutes = serverIdleTimeoutMinutes;</span>
+<span class="fc" id="L152">        this.mavenProject = mavenProject;</span>
+<span class="fc" id="L153">        this.dependencyResolutionService = dependencyResolutionService;</span>
+<span class="fc" id="L154">        this.toolchainManager = toolchainManager;</span>
+<span class="fc" id="L155">        this.testResourcesVersion = testResourcesVersion;</span>
+<span class="fc" id="L156">        this.classpathInference = classpathInference;</span>
+<span class="fc" id="L157">        this.testResourcesDependencies = testResourcesDependencies;</span>
+<span class="fc" id="L158">        this.sharedServerNamespace = sharedServerNamespace;</span>
+<span class="fc" id="L159">        this.debugServer = debugServer;</span>
+<span class="fc" id="L160">        this.foreground = foreground;</span>
+<span class="fc" id="L161">        this.testResourcesSystemProperties = testResourcesSystemProperties;</span>
+<span class="fc" id="L162">    }</span>
 
-<span class="fc" id="L165">    public TestResourcesHelper(MavenSession mavenSession, boolean enabled, boolean shared, File buildDirectory) {</span>
-<span class="fc" id="L166">        this.mavenSession = mavenSession;</span>
-<span class="fc" id="L167">        this.enabled = enabled;</span>
-<span class="fc" id="L168">        this.shared = shared;</span>
-<span class="fc" id="L169">        this.buildDirectory = buildDirectory;</span>
-<span class="fc" id="L170">        this.log = new SystemStreamLog();</span>
-<span class="fc" id="L171">    }</span>
+<span class="fc" id="L164">    public TestResourcesHelper(MavenSession mavenSession, boolean enabled, boolean shared, File buildDirectory) {</span>
+<span class="fc" id="L165">        this.mavenSession = mavenSession;</span>
+<span class="fc" id="L166">        this.enabled = enabled;</span>
+<span class="fc" id="L167">        this.shared = shared;</span>
+<span class="fc" id="L168">        this.buildDirectory = buildDirectory;</span>
+<span class="fc" id="L169">        this.log = new SystemStreamLog();</span>
+<span class="fc" id="L170">    }</span>
 
     private boolean isKeepAlive() {
-<span class="fc" id="L174">        boolean hasKeepAliveFile = Files.isRegularFile(getKeepAliveFile(), LinkOption.NOFOLLOW_LINKS);</span>
-<span class="pc bpc" id="L175" title="1 of 4 branches missed.">        return hasKeepAliveFile || isStartExplicitlyInvoked();</span>
+<span class="fc" id="L173">        boolean hasKeepAliveFile = Files.isRegularFile(getKeepAliveFile(), LinkOption.NOFOLLOW_LINKS);</span>
+<span class="pc bpc" id="L174" title="1 of 4 branches missed.">        return hasKeepAliveFile || isStartExplicitlyInvoked();</span>
     }
 
     private boolean isStartExplicitlyInvoked() {
-<span class="fc" id="L179">        return mavenSession.getGoals()</span>
-<span class="fc" id="L180">            .stream()</span>
-<span class="fc" id="L181">            .anyMatch(goal -&gt; goal.equals(&quot;mn:&quot; + StartTestResourcesServerMojo.NAME));</span>
+<span class="fc" id="L178">        return mavenSession.getGoals()</span>
+<span class="fc" id="L179">            .stream()</span>
+<span class="fc" id="L180">            .anyMatch(goal -&gt; goal.equals(&quot;mn:&quot; + StartTestResourcesServerMojo.NAME));</span>
     }
 
     /**
      * Starts the Test Resources Service.
      */
     public void start() throws MojoExecutionException {
-<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (!enabled) {</span>
-<span class="fc" id="L189">            return;</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (!enabled) {</span>
+<span class="fc" id="L188">            return;</span>
         }
-<span class="pc bpc" id="L191" title="3 of 4 branches missed.">        if (testResourcesVersion == null || testResourcesVersion.isBlank()) {</span>
-<span class="fc" id="L192">            throw new MojoExecutionException(&quot;Test Resources is enabled, but its version is not set: set the micronaut.test.resources.version property, which the Micronaut BOM normally provides&quot;);</span>
+<span class="pc bpc" id="L190" title="3 of 4 branches missed.">        if (testResourcesVersion == null || testResourcesVersion.isBlank()) {</span>
+<span class="fc" id="L191">            throw new MojoExecutionException(&quot;Test Resources is enabled, but its version is not set: set the micronaut.test.resources.version property, which the Micronaut BOM normally provides&quot;);</span>
         }
         try {
-<span class="nc" id="L195">            doStart();</span>
-<span class="nc" id="L196">        } catch (Exception e) {</span>
-<span class="nc" id="L197">            throw new MojoExecutionException(&quot;Unable to start test resources server&quot;, e);</span>
-<span class="nc" id="L198">        }</span>
-<span class="nc" id="L199">    }</span>
+<span class="nc" id="L194">            doStart();</span>
+<span class="nc" id="L195">        } catch (Exception e) {</span>
+<span class="nc" id="L196">            throw new MojoExecutionException(&quot;Unable to start test resources server&quot;, e);</span>
+<span class="nc" id="L197">        }</span>
+<span class="nc" id="L198">    }</span>
 
     private void doStart() throws IOException {
-<span class="nc" id="L202">        var accessToken = UUID.randomUUID().toString();</span>
-<span class="nc" id="L203">        Path buildDir = buildDirectory.toPath();</span>
-<span class="nc" id="L204">        Path serverSettingsDirectory = getServerSettingsDirectory();</span>
-<span class="nc" id="L205">        var serverStarted = new AtomicBoolean(false);</span>
-<span class="nc bnc" id="L206" title="All 2 branches missed.">        var serverFactory = new DefaultServerFactory(log, toolchainManager, mavenSession, serverStarted, testResourcesVersion, debugServer, foreground, !isKeepAlive(), testResourcesSystemProperties);</span>
-<span class="nc bnc" id="L207" title="All 2 branches missed.">        if (shared) {</span>
-<span class="nc" id="L208">            try (var ignored = sharedServerLock(serverSettingsDirectory)) {</span>
-<span class="nc" id="L209">                doStart(accessToken, buildDir, serverSettingsDirectory, serverFactory, serverStarted);</span>
+<span class="nc" id="L201">        var accessToken = UUID.randomUUID().toString();</span>
+<span class="nc" id="L202">        Path buildDir = buildDirectory.toPath();</span>
+<span class="nc" id="L203">        Path serverSettingsDirectory = getServerSettingsDirectory();</span>
+<span class="nc" id="L204">        var serverStarted = new AtomicBoolean(false);</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        var serverFactory = new DefaultServerFactory(log, toolchainManager, mavenSession, serverStarted, testResourcesVersion, debugServer, foreground, !isKeepAlive(), testResourcesSystemProperties);</span>
+<span class="nc bnc" id="L206" title="All 2 branches missed.">        if (shared) {</span>
+<span class="nc" id="L207">            try (var ignored = sharedServerLock(serverSettingsDirectory)) {</span>
+<span class="nc" id="L208">                doStart(accessToken, buildDir, serverSettingsDirectory, serverFactory, serverStarted);</span>
             }
-<span class="nc" id="L211">            return;</span>
+<span class="nc" id="L210">            return;</span>
         }
-<span class="nc" id="L213">        doStart(accessToken, buildDir, serverSettingsDirectory, serverFactory, serverStarted);</span>
-<span class="nc" id="L214">    }</span>
+<span class="nc" id="L212">        doStart(accessToken, buildDir, serverSettingsDirectory, serverFactory, serverStarted);</span>
+<span class="nc" id="L213">    }</span>
 
     private void doStart(String accessToken,
                          Path buildDir,
                          Path serverSettingsDirectory,
                          ServerFactory serverFactory,
                          AtomicBoolean serverStarted) throws IOException {
-<span class="fc" id="L221">        Optional&lt;ServerSettings&gt; sessionSharedServerSettings = findSessionSharedServer(serverSettingsDirectory);</span>
-<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (sessionSharedServerSettings.isPresent()) {</span>
-<span class="fc" id="L223">            ServerSettings serverSettings = sessionSharedServerSettings.get();</span>
-<span class="fc" id="L224">            writePortFile(buildDir.resolve(PORT_FILE_NAME), serverSettings.getPort());</span>
-<span class="fc" id="L225">            registerSharedServerUse(serverSettingsDirectory, serverSettings.getPort(), false);</span>
-<span class="fc" id="L226">            logSharedMode(serverSettingsDirectory);</span>
-<span class="fc" id="L227">            writeSharedScopeConfiguration();</span>
-<span class="fc" id="L228">            setSystemProperties(serverSettings);</span>
-<span class="fc" id="L229">            return;</span>
+<span class="fc" id="L220">        Optional&lt;ServerSettings&gt; sessionSharedServerSettings = findSessionSharedServer(serverSettingsDirectory);</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        if (sessionSharedServerSettings.isPresent()) {</span>
+<span class="fc" id="L222">            ServerSettings serverSettings = sessionSharedServerSettings.get();</span>
+<span class="fc" id="L223">            writePortFile(buildDir.resolve(PORT_FILE_NAME), serverSettings.getPort());</span>
+<span class="fc" id="L224">            registerSharedServerUse(serverSettingsDirectory, serverSettings.getPort(), false);</span>
+<span class="fc" id="L225">            logSharedMode(serverSettingsDirectory);</span>
+<span class="fc" id="L226">            writeSharedScopeConfiguration();</span>
+<span class="fc" id="L227">            setSystemProperties(serverSettings);</span>
+<span class="fc" id="L228">            return;</span>
         }
-<span class="fc" id="L231">        Optional&lt;ServerSettings&gt; existingServerSettings = findReachableRecordedServer(serverSettingsDirectory);</span>
-<span class="fc bfc" id="L232" title="All 2 branches covered.">        if (existingServerSettings.isPresent()) {</span>
-<span class="fc" id="L233">            useServerSettings(buildDir, serverSettingsDirectory, existingServerSettings.get(), false);</span>
-<span class="fc" id="L234">            return;</span>
+<span class="fc" id="L230">        Optional&lt;ServerSettings&gt; existingServerSettings = findReachableRecordedServer(serverSettingsDirectory);</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (existingServerSettings.isPresent()) {</span>
+<span class="fc" id="L232">            useServerSettings(buildDir, serverSettingsDirectory, existingServerSettings.get(), false);</span>
+<span class="fc" id="L233">            return;</span>
         }
-<span class="fc" id="L236">        Optional&lt;ServerSettings&gt; optionalServerSettings = startOrConnectToExistingServer(accessToken, buildDir, serverSettingsDirectory, serverFactory);</span>
-<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (optionalServerSettings.isEmpty()) {</span>
-<span class="nc" id="L238">            return;</span>
+<span class="fc" id="L235">        Optional&lt;ServerSettings&gt; optionalServerSettings = startOrConnectToExistingServer(accessToken, buildDir, serverSettingsDirectory, serverFactory);</span>
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">        if (optionalServerSettings.isEmpty()) {</span>
+<span class="nc" id="L237">            return;</span>
         }
-<span class="fc" id="L240">        ServerSettings serverSettings = optionalServerSettings.get();</span>
-<span class="fc" id="L241">        useServerSettings(buildDir, serverSettingsDirectory, serverSettings, serverStarted.get());</span>
-<span class="pc bpc" id="L242" title="2 of 4 branches missed.">        if (serverStarted.get() &amp;&amp; isKeepAlive()) {</span>
-<span class="nc" id="L243">            log.info(&quot;Micronaut Test Resources service is started in the background. To stop it, run the following command: 'mvn mn:&quot; + StopTestResourcesServerMojo.NAME + &quot;'&quot;);</span>
+<span class="fc" id="L239">        ServerSettings serverSettings = optionalServerSettings.get();</span>
+<span class="fc" id="L240">        useServerSettings(buildDir, serverSettingsDirectory, serverSettings, serverStarted.get());</span>
+<span class="pc bpc" id="L241" title="2 of 4 branches missed.">        if (serverStarted.get() &amp;&amp; isKeepAlive()) {</span>
+<span class="nc" id="L242">            log.info(&quot;Micronaut Test Resources service is started in the background. To stop it, run the following command: 'mvn mn:&quot; + StopTestResourcesServerMojo.NAME + &quot;'&quot;);</span>
         }
-<span class="fc" id="L245">    }</span>
+<span class="fc" id="L244">    }</span>
 
     private Optional&lt;ServerSettings&gt; findSessionSharedServer(Path serverSettingsDirectory) {
-<span class="pc bpc" id="L248" title="1 of 4 branches missed.">        if (!shared || mavenProject == null) {</span>
-<span class="fc" id="L249">            return Optional.empty();</span>
+<span class="pc bpc" id="L247" title="1 of 4 branches missed.">        if (!shared || mavenProject == null) {</span>
+<span class="fc" id="L248">            return Optional.empty();</span>
         }
-<span class="fc" id="L251">        synchronized (SESSION_STATE_MONITOR) {</span>
-<span class="fc" id="L252">            SessionState sessionState = SESSION_STATES.get(mavenSession);</span>
-<span class="fc bfc" id="L253" title="All 2 branches covered.">            if (sessionState == null) {</span>
-<span class="fc" id="L254">                return Optional.empty();</span>
+<span class="fc" id="L250">        synchronized (SESSION_STATE_MONITOR) {</span>
+<span class="fc" id="L251">            SessionState sessionState = SESSION_STATES.get(mavenSession);</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">            if (sessionState == null) {</span>
+<span class="fc" id="L253">                return Optional.empty();</span>
             }
-<span class="fc" id="L256">            SharedServerState sharedServerState = sessionState.sharedServers.get(normalize(serverSettingsDirectory));</span>
-<span class="pc bpc" id="L257" title="1 of 2 branches missed.">            if (sharedServerState == null) {</span>
-<span class="nc" id="L258">                return Optional.empty();</span>
+<span class="fc" id="L255">            SharedServerState sharedServerState = sessionState.sharedServers.get(normalize(serverSettingsDirectory));</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">            if (sharedServerState == null) {</span>
+<span class="nc" id="L257">                return Optional.empty();</span>
             }
-<span class="fc" id="L260">            return ServerUtils.readServerSettings(serverSettingsDirectory)</span>
-<span class="fc bfc" id="L261" title="All 2 branches covered.">                .filter(settings -&gt; settings.getPort() == sharedServerState.port);</span>
+<span class="fc" id="L259">            return ServerUtils.readServerSettings(serverSettingsDirectory)</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">                .filter(settings -&gt; settings.getPort() == sharedServerState.port);</span>
         }
     }
 
     private Optional&lt;ServerSettings&gt; findReachableRecordedServer(Path serverSettingsDirectory) {
-<span class="fc" id="L266">        return ServerUtils.readServerSettings(serverSettingsDirectory)</span>
-<span class="pc bpc" id="L267" title="1 of 4 branches missed.">            .filter(serverSettings -&gt; explicitPort == null || serverSettings.getPort() == explicitPort)</span>
-<span class="fc" id="L268">            .filter(this::isReusableTestResourcesServer);</span>
+<span class="fc" id="L265">        return ServerUtils.readServerSettings(serverSettingsDirectory)</span>
+<span class="pc bpc" id="L266" title="1 of 4 branches missed.">            .filter(serverSettings -&gt; explicitPort == null || serverSettings.getPort() == explicitPort)</span>
+<span class="fc" id="L267">            .filter(this::isReusableTestResourcesServer);</span>
     }
 
     private boolean isReusableTestResourcesServer(ServerSettings serverSettings) {
-<span class="fc" id="L272">        HttpURLConnection connection = null;</span>
+<span class="fc" id="L271">        HttpURLConnection connection = null;</span>
         try {
-<span class="fc" id="L274">            var url = URI.create(&quot;http://localhost:&quot; + serverSettings.getPort() + TEST_RESOURCES_REQUIREMENTS_ENTRIES_PATH).toURL();</span>
-<span class="fc" id="L275">            connection = (HttpURLConnection) url.openConnection();</span>
-<span class="fc" id="L276">            connection.setConnectTimeout(SERVER_PROBE_TIMEOUT_MS);</span>
-<span class="fc" id="L277">            connection.setReadTimeout(SERVER_PROBE_TIMEOUT_MS);</span>
-<span class="fc" id="L278">            connection.setRequestMethod(&quot;GET&quot;);</span>
-<span class="fc" id="L279">            connection.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;);</span>
-<span class="fc" id="L280">            String accessToken = serverSettings.getAccessToken().orElse(null);</span>
-<span class="pc bpc" id="L281" title="1 of 2 branches missed.">            if (accessToken != null) {</span>
-<span class="fc" id="L282">                connection.setRequestProperty(ACCESS_TOKEN_HEADER, accessToken);</span>
+<span class="fc" id="L273">            var url = URI.create(&quot;http://localhost:&quot; + serverSettings.getPort() + TEST_RESOURCES_REQUIREMENTS_ENTRIES_PATH).toURL();</span>
+<span class="fc" id="L274">            connection = (HttpURLConnection) url.openConnection();</span>
+<span class="fc" id="L275">            connection.setConnectTimeout(SERVER_PROBE_TIMEOUT_MS);</span>
+<span class="fc" id="L276">            connection.setReadTimeout(SERVER_PROBE_TIMEOUT_MS);</span>
+<span class="fc" id="L277">            connection.setRequestMethod(&quot;GET&quot;);</span>
+<span class="fc" id="L278">            connection.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;);</span>
+<span class="fc" id="L279">            String accessToken = serverSettings.getAccessToken().orElse(null);</span>
+<span class="pc bpc" id="L280" title="1 of 2 branches missed.">            if (accessToken != null) {</span>
+<span class="fc" id="L281">                connection.setRequestProperty(ACCESS_TOKEN_HEADER, accessToken);</span>
             }
-<span class="fc bfc" id="L284" title="All 4 branches covered.">            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK || !isJsonContentType(connection.getContentType())) {</span>
-<span class="fc" id="L285">                return false;</span>
+<span class="fc bfc" id="L283" title="All 4 branches covered.">            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK || !isJsonContentType(connection.getContentType())) {</span>
+<span class="fc" id="L284">                return false;</span>
             }
-<span class="fc" id="L287">            try (InputStream input = connection.getInputStream()) {</span>
-<span class="fc" id="L288">                return isJsonStringArray(new String(input.readAllBytes(), StandardCharsets.UTF_8));</span>
+<span class="fc" id="L286">            try (InputStream input = connection.getInputStream()) {</span>
+<span class="fc" id="L287">                return isJsonStringArray(new String(input.readAllBytes(), StandardCharsets.UTF_8));</span>
             }
-<span class="fc" id="L290">        } catch (IOException _) {</span>
-<span class="fc" id="L291">            return false;</span>
+<span class="fc" id="L289">        } catch (IOException _) {</span>
+<span class="fc" id="L290">            return false;</span>
         } finally {
-<span class="pc bpc" id="L293" title="1 of 2 branches missed.">            if (connection != null) {</span>
-<span class="fc" id="L294">                connection.disconnect();</span>
+<span class="pc bpc" id="L292" title="1 of 2 branches missed.">            if (connection != null) {</span>
+<span class="fc" id="L293">                connection.disconnect();</span>
             }
         }
     }
 
     private static boolean isJsonContentType(String contentType) {
-<span class="pc bpc" id="L300" title="1 of 2 branches missed.">        if (contentType == null) {</span>
-<span class="nc" id="L301">            return false;</span>
+<span class="pc bpc" id="L299" title="1 of 2 branches missed.">        if (contentType == null) {</span>
+<span class="nc" id="L300">            return false;</span>
         }
-<span class="fc bfc" id="L303" title="All 4 branches covered.">        return contentType.equals(&quot;application/json&quot;) || contentType.startsWith(&quot;application/json;&quot;);</span>
+<span class="fc bfc" id="L302" title="All 4 branches covered.">        return contentType.equals(&quot;application/json&quot;) || contentType.startsWith(&quot;application/json;&quot;);</span>
     }
 
     private static boolean isJsonStringArray(String body) {
-<span class="fc" id="L307">        String trimmed = body.trim();</span>
-<span class="pc bpc" id="L308" title="2 of 6 branches missed.">        return trimmed.length() &gt;= 2 &amp;&amp; trimmed.charAt(0) == '[' &amp;&amp; trimmed.charAt(trimmed.length() - 1) == ']';</span>
+<span class="fc" id="L306">        String trimmed = body.trim();</span>
+<span class="pc bpc" id="L307" title="2 of 6 branches missed.">        return trimmed.length() &gt;= 2 &amp;&amp; trimmed.charAt(0) == '[' &amp;&amp; trimmed.charAt(trimmed.length() - 1) == ']';</span>
     }
 
     private void useServerSettings(Path buildDir, Path serverSettingsDirectory, ServerSettings serverSettings, boolean serverStarted) throws IOException {
-<span class="fc" id="L312">        writePortFile(buildDir.resolve(PORT_FILE_NAME), serverSettings.getPort());</span>
-<span class="pc bpc" id="L313" title="3 of 4 branches missed.">        boolean sessionOwnedSharedServer = shared &amp;&amp; registerSharedServerUse(serverSettingsDirectory, serverSettings.getPort(), serverStarted);</span>
-<span class="pc bpc" id="L314" title="1 of 2 branches missed.">        if (shared) {</span>
-<span class="nc" id="L315">            logSharedMode(serverSettingsDirectory);</span>
-<span class="nc" id="L316">            writeSharedScopeConfiguration();</span>
+<span class="fc" id="L311">        writePortFile(buildDir.resolve(PORT_FILE_NAME), serverSettings.getPort());</span>
+<span class="pc bpc" id="L312" title="3 of 4 branches missed.">        boolean sessionOwnedSharedServer = shared &amp;&amp; registerSharedServerUse(serverSettingsDirectory, serverSettings.getPort(), serverStarted);</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">        if (shared) {</span>
+<span class="nc" id="L314">            logSharedMode(serverSettingsDirectory);</span>
+<span class="nc" id="L315">            writeSharedScopeConfiguration();</span>
         }
-<span class="fc" id="L318">        setSystemProperties(serverSettings);</span>
-<span class="pc bpc" id="L319" title="1 of 4 branches missed.">        if (!serverStarted &amp;&amp; !sessionOwnedSharedServer) {</span>
+<span class="fc" id="L317">        setSystemProperties(serverSettings);</span>
+<span class="pc bpc" id="L318" title="1 of 4 branches missed.">        if (!serverStarted &amp;&amp; !sessionOwnedSharedServer) {</span>
             // A server was already listening before this build started, so leave it running.
-<span class="fc" id="L321">            createKeepAliveFile();</span>
+<span class="fc" id="L320">            createKeepAliveFile();</span>
         }
-<span class="fc" id="L323">    }</span>
+<span class="fc" id="L322">    }</span>
 
     /**
      * Computes the system properties to set for the test resources client to be able to connect to the server.
@@ -329,97 +328,95 @@ public class TestResourcesHelper {
      * @return The system properties
      */
     public Map&lt;String, String&gt; computeSystemProperties(ServerSettings serverSettings) {
-<span class="fc" id="L332">        var systemProperties = new HashMap&lt;String, String&gt;(3);</span>
-<span class="fc" id="L333">        String uri = String.format(&quot;http://localhost:%d&quot;, serverSettings.getPort());</span>
-<span class="fc" id="L334">        systemProperties.put(TEST_RESOURCES_PROP_SERVER_URI, uri);</span>
-<span class="fc" id="L335">        serverSettings.getAccessToken().ifPresent(accessToken -&gt; systemProperties.put(TEST_RESOURCES_PROP_ACCESS_TOKEN, accessToken));</span>
-<span class="fc" id="L336">        serverSettings.getClientTimeout().ifPresent(timeout -&gt; systemProperties.put(TEST_RESOURCES_PROP_CLIENT_READ_TIMEOUT, String.valueOf(timeout)));</span>
-<span class="fc" id="L337">        return systemProperties;</span>
+<span class="fc" id="L331">        var systemProperties = new HashMap&lt;String, String&gt;(3);</span>
+<span class="fc" id="L332">        String uri = String.format(&quot;http://localhost:%d&quot;, serverSettings.getPort());</span>
+<span class="fc" id="L333">        systemProperties.put(TEST_RESOURCES_PROP_SERVER_URI, uri);</span>
+<span class="fc" id="L334">        serverSettings.getAccessToken().ifPresent(accessToken -&gt; systemProperties.put(TEST_RESOURCES_PROP_ACCESS_TOKEN, accessToken));</span>
+<span class="fc" id="L335">        serverSettings.getClientTimeout().ifPresent(timeout -&gt; systemProperties.put(TEST_RESOURCES_PROP_CLIENT_READ_TIMEOUT, String.valueOf(timeout)));</span>
+<span class="fc" id="L336">        return systemProperties;</span>
     }
 
     private void setSystemProperties(ServerSettings serverSettings) {
-<span class="fc" id="L341">        computeSystemProperties(serverSettings).forEach(System::setProperty);</span>
-<span class="fc" id="L342">    }</span>
+<span class="fc" id="L340">        computeSystemProperties(serverSettings).forEach(System::setProperty);</span>
+<span class="fc" id="L341">    }</span>
 
     private static void writePortFile(Path file, int port) throws IOException {
-<span class="fc" id="L345">        Files.createDirectories(file.getParent());</span>
-<span class="fc" id="L346">        Files.writeString(file, Integer.toString(port));</span>
-<span class="fc" id="L347">    }</span>
+<span class="fc" id="L344">        Files.createDirectories(file.getParent());</span>
+<span class="fc" id="L345">        Files.writeString(file, Integer.toString(port));</span>
+<span class="fc" id="L346">    }</span>
 
     private Optional&lt;ServerSettings&gt; startOrConnectToExistingServer(String accessToken, Path buildDir, Path serverSettingsDirectory, ServerFactory serverFactory) {
         try {
-<span class="fc" id="L351">            return Optional.ofNullable(</span>
-<span class="fc" id="L352">                ServerUtils.startOrConnectToExistingServer(</span>
+<span class="fc" id="L350">            return Optional.ofNullable(</span>
+<span class="fc" id="L351">                ServerUtils.startOrConnectToExistingServer(</span>
                     explicitPort,
-<span class="fc" id="L354">                    buildDir.resolve(PORT_FILE_NAME),</span>
+<span class="fc" id="L353">                    buildDir.resolve(PORT_FILE_NAME),</span>
                     serverSettingsDirectory,
                     accessToken,
-<span class="fc" id="L357">                    resolveServerClasspath(),</span>
+<span class="fc" id="L356">                    resolveServerClasspath(),</span>
                     clientTimeout,
                     serverIdleTimeoutMinutes,
                     serverFactory
                 )
             );
-<span class="nc" id="L363">        } catch (Exception e) {</span>
-<span class="nc" id="L364">            log.error(&quot;Error starting Micronaut Test Resources service&quot;, e);</span>
-<span class="nc" id="L365">            return Optional.empty();</span>
+<span class="nc" id="L362">        } catch (Exception e) {</span>
+<span class="nc" id="L363">            log.error(&quot;Error starting Micronaut Test Resources service&quot;, e);</span>
+<span class="nc" id="L364">            return Optional.empty();</span>
         }
     }
 
     private List&lt;File&gt; resolveServerClasspath() throws DependencyResolutionException {
-<span class="fc" id="L370">        List&lt;MavenDependency&gt; applicationDependencies = Collections.emptyList();</span>
-<span class="pc bpc" id="L371" title="1 of 2 branches missed.">        if (classpathInference) {</span>
-<span class="nc" id="L372">            applicationDependencies = getApplicationDependencies();</span>
+<span class="fc" id="L369">        List&lt;MavenDependency&gt; applicationDependencies = Collections.emptyList();</span>
+<span class="pc bpc" id="L370" title="1 of 2 branches missed.">        if (classpathInference) {</span>
+<span class="nc" id="L371">            applicationDependencies = getApplicationDependencies();</span>
         }
-<span class="fc" id="L374">        Stream&lt;Artifact&gt; serverDependencies =</span>
-<span class="fc" id="L375">            TestResourcesClasspath.inferTestResourcesClasspath(applicationDependencies, testResourcesVersion)</span>
-<span class="fc" id="L376">                .stream()</span>
-<span class="fc" id="L377">                .map(DependencyResolutionService::testResourcesDependencyToAetherArtifact);</span>
+<span class="fc" id="L373">        Stream&lt;Artifact&gt; serverDependencies =</span>
+<span class="fc" id="L374">            TestResourcesClasspath.inferTestResourcesClasspath(applicationDependencies, testResourcesVersion)</span>
+<span class="fc" id="L375">                .stream()</span>
+<span class="fc" id="L376">                .map(DependencyResolutionService::testResourcesDependencyToAetherArtifact);</span>
 
         List&lt;org.apache.maven.model.Dependency&gt; extraDependencies =
-<span class="pc bpc" id="L380" title="1 of 2 branches missed.">            testResourcesDependencies != null ? testResourcesDependencies : Collections.emptyList();</span>
+<span class="pc bpc" id="L379" title="1 of 2 branches missed.">            testResourcesDependencies != null ? testResourcesDependencies : Collections.emptyList();</span>
 
-        // their types mapped as Maven maps them, so that a test-jar without a version is the managed tests JAR
-<span class="fc bfc" id="L383" title="All 2 branches covered.">        ArtifactTypeRegistry types = mavenSession.getRepositorySession() == null ? null : mavenSession.getRepositorySession().getArtifactTypeRegistry();</span>
-<span class="fc" id="L384">        Stream&lt;Artifact&gt; extraDependenciesStream = extraDependencies.stream()</span>
-<span class="fc" id="L385">            .map(dependency -&gt; DependencyResolutionService.mavenDependencyToAetherArtifact(dependency, types));</span>
+<span class="fc" id="L381">        Stream&lt;Artifact&gt; extraDependenciesStream = extraDependencies.stream()</span>
+<span class="fc" id="L382">            .map(DependencyResolutionService::mavenDependencyToAetherArtifact);</span>
 
-<span class="fc" id="L387">        List&lt;Artifact&gt; artifacts = concat(serverDependencies, extraDependenciesStream).toList();</span>
+<span class="fc" id="L384">        List&lt;Artifact&gt; artifacts = concat(serverDependencies, extraDependenciesStream).toList();</span>
 
-<span class="fc" id="L389">        var resolutionResult = dependencyResolutionService.artifactResultsFor(artifacts.stream(), true);</span>
-<span class="fc" id="L390">        var thinServer = resolutionResult.stream()</span>
-<span class="fc" id="L391">            .map(ArtifactResult::getArtifact)</span>
-<span class="fc" id="L392">            .filter(artifact -&gt; isTestResourcesArtifact(artifact, &quot;server-thin&quot;))</span>
-<span class="fc" id="L393">            .findFirst();</span>
-<span class="fc bfc" id="L394" title="All 2 branches covered.">        if (thinServer.isPresent()) {</span>
+<span class="fc" id="L386">        var resolutionResult = dependencyResolutionService.artifactResultsFor(artifacts.stream(), true);</span>
+<span class="fc" id="L387">        var thinServer = resolutionResult.stream()</span>
+<span class="fc" id="L388">            .map(ArtifactResult::getArtifact)</span>
+<span class="fc" id="L389">            .filter(artifact -&gt; isTestResourcesArtifact(artifact, &quot;server-thin&quot;))</span>
+<span class="fc" id="L390">            .findFirst();</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">        if (thinServer.isPresent()) {</span>
             // Resolve the thin server as the primary distribution, with its own runtime dependencies.
-<span class="fc" id="L396">            var thinServerArtifacts = concat(Stream.of(thinServer.get().setFile(null)), artifacts.stream()</span>
-<span class="fc bfc" id="L397" title="All 2 branches covered.">                .filter(artifact -&gt; !isTestResourcesArtifact(artifact, &quot;server&quot;)</span>
-<span class="fc bfc" id="L398" title="All 2 branches covered.">                    &amp;&amp; !isTestResourcesArtifact(artifact, &quot;server-thin&quot;)));</span>
-<span class="fc" id="L399">            var thinRuntime = dependencyResolutionService.artifactResultsFor(thinServerArtifacts, true);</span>
-<span class="fc" id="L400">            return toClasspathFiles(thinRuntime.stream()</span>
-<span class="fc bfc" id="L401" title="All 2 branches covered.">                .filter(result -&gt; !isTestResourcesArtifact(result.getArtifact(), &quot;server&quot;))</span>
-<span class="fc" id="L402">                .toList());</span>
+<span class="fc" id="L393">            var thinServerArtifacts = concat(Stream.of(thinServer.get().setFile(null)), artifacts.stream()</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">                .filter(artifact -&gt; !isTestResourcesArtifact(artifact, &quot;server&quot;)</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">                    &amp;&amp; !isTestResourcesArtifact(artifact, &quot;server-thin&quot;)));</span>
+<span class="fc" id="L396">            var thinRuntime = dependencyResolutionService.artifactResultsFor(thinServerArtifacts, true);</span>
+<span class="fc" id="L397">            return toClasspathFiles(thinRuntime.stream()</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">                .filter(result -&gt; !isTestResourcesArtifact(result.getArtifact(), &quot;server&quot;))</span>
+<span class="fc" id="L399">                .toList());</span>
         }
-<span class="fc" id="L404">        var filteredArtifacts = resolutionResult.stream()</span>
-<span class="fc" id="L405">            .filter(result -&gt; {</span>
-<span class="fc" id="L406">                var artifact = result.getArtifact();</span>
-<span class="fc" id="L407">                var id = new ModuleIdentifier(artifact.getGroupId(), artifact.getArtifactId());</span>
-<span class="fc" id="L408">                return TestResourcesClasspath.isDependencyAllowedOnServerClasspath(id);</span>
+<span class="fc" id="L401">        var filteredArtifacts = resolutionResult.stream()</span>
+<span class="fc" id="L402">            .filter(result -&gt; {</span>
+<span class="fc" id="L403">                var artifact = result.getArtifact();</span>
+<span class="fc" id="L404">                var id = new ModuleIdentifier(artifact.getGroupId(), artifact.getArtifactId());</span>
+<span class="fc" id="L405">                return TestResourcesClasspath.isDependencyAllowedOnServerClasspath(id);</span>
             })
-<span class="fc" id="L410">            .toList();</span>
-<span class="fc" id="L411">        return toClasspathFiles(filteredArtifacts);</span>
+<span class="fc" id="L407">            .toList();</span>
+<span class="fc" id="L408">        return toClasspathFiles(filteredArtifacts);</span>
     }
 
     private static boolean isTestResourcesArtifact(Artifact artifact, String module) {
-<span class="fc bfc" id="L415" title="All 2 branches covered.">        return DependencyResolutionService.TEST_RESOURCES_GROUP.equals(artifact.getGroupId())</span>
-<span class="fc bfc" id="L416" title="All 2 branches covered.">            &amp;&amp; (DependencyResolutionService.TEST_RESOURCES_ARTIFACT_ID_PREFIX + module).equals(artifact.getArtifactId());</span>
+<span class="fc bfc" id="L412" title="All 2 branches covered.">        return DependencyResolutionService.TEST_RESOURCES_GROUP.equals(artifact.getGroupId())</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">            &amp;&amp; (DependencyResolutionService.TEST_RESOURCES_ARTIFACT_ID_PREFIX + module).equals(artifact.getArtifactId());</span>
     }
 
     private List&lt;MavenDependency&gt; getApplicationDependencies() {
-<span class="nc" id="L420">        return this.mavenProject.getDependencies().stream()</span>
-<span class="nc" id="L421">            .map(DependencyResolutionService::mavenDependencyToTestResourcesDependency)</span>
-<span class="nc" id="L422">            .toList();</span>
+<span class="nc" id="L417">        return this.mavenProject.getDependencies().stream()</span>
+<span class="nc" id="L418">            .map(DependencyResolutionService::mavenDependencyToTestResourcesDependency)</span>
+<span class="nc" id="L419">            .toList();</span>
     }
 
     /**
@@ -428,390 +425,390 @@ public class TestResourcesHelper {
      * @param quiet Whether to perform logging or not.
      */
     public void stop(boolean quiet) throws MojoExecutionException {
-<span class="pc bpc" id="L431" title="1 of 2 branches missed.">        if (!enabled) {</span>
-<span class="fc" id="L432">            return;</span>
+<span class="nc bnc" id="L428" title="All 2 branches missed.">        if (!enabled) {</span>
+<span class="nc" id="L429">            return;</span>
         }
-<span class="nc bnc" id="L434" title="All 2 branches missed.">        if (shared) {</span>
-<span class="nc" id="L435">            try (var ignored = sharedServerLock(getServerSettingsDirectory())) {</span>
-<span class="nc" id="L436">                stopSharedServer(quiet);</span>
+<span class="nc bnc" id="L431" title="All 2 branches missed.">        if (shared) {</span>
+<span class="nc" id="L432">            try (var ignored = sharedServerLock(getServerSettingsDirectory())) {</span>
+<span class="nc" id="L433">                stopSharedServer(quiet);</span>
             }
-<span class="nc" id="L438">            return;</span>
+<span class="nc" id="L435">            return;</span>
         }
-<span class="nc" id="L440">        stopServer(quiet);</span>
-<span class="nc" id="L441">    }</span>
+<span class="nc" id="L437">        stopServer(quiet);</span>
+<span class="nc" id="L438">    }</span>
 
     private void stopSharedServer(boolean quiet) throws MojoExecutionException {
-<span class="nc bnc" id="L444" title="All 2 branches missed.">        if (releaseSharedServerUse(getServerSettingsDirectory())) {</span>
+<span class="nc bnc" id="L441" title="All 2 branches missed.">        if (releaseSharedServerUse(getServerSettingsDirectory())) {</span>
             try {
-<span class="nc" id="L446">                cleanupSharedProjectSettings();</span>
-<span class="nc" id="L447">            } catch (IOException e) {</span>
-<span class="nc" id="L448">                throw new MojoExecutionException(&quot;Unable to clean shared test resources settings&quot;, e);</span>
-<span class="nc" id="L449">            }</span>
-<span class="nc" id="L450">            log(&quot;Keeping Micronaut Test Resources service alive for another parallel reactor module&quot;, quiet);</span>
-<span class="nc" id="L451">            return;</span>
+<span class="nc" id="L443">                cleanupSharedProjectSettings();</span>
+<span class="nc" id="L444">            } catch (IOException e) {</span>
+<span class="nc" id="L445">                throw new MojoExecutionException(&quot;Unable to clean shared test resources settings&quot;, e);</span>
+<span class="nc" id="L446">            }</span>
+<span class="nc" id="L447">            log(&quot;Keeping Micronaut Test Resources service alive for another parallel reactor module&quot;, quiet);</span>
+<span class="nc" id="L448">            return;</span>
         }
-<span class="nc" id="L453">        stopServer(quiet);</span>
-<span class="nc" id="L454">    }</span>
+<span class="nc" id="L450">        stopServer(quiet);</span>
+<span class="nc" id="L451">    }</span>
 
     private void stopServer(boolean quiet) throws MojoExecutionException {
-<span class="nc bnc" id="L457" title="All 2 branches missed.">        if (isKeepAlive()) {</span>
-<span class="nc" id="L458">            log(&quot;Keeping Micronaut Test Resources service alive&quot;, quiet);</span>
-<span class="nc" id="L459">            return;</span>
+<span class="nc bnc" id="L454" title="All 2 branches missed.">        if (isKeepAlive()) {</span>
+<span class="nc" id="L455">            log(&quot;Keeping Micronaut Test Resources service alive&quot;, quiet);</span>
+<span class="nc" id="L456">            return;</span>
         }
         try {
-<span class="nc" id="L462">            Optional&lt;ServerSettings&gt; optionalServerSettings = ServerUtils.readServerSettings(getServerSettingsDirectory());</span>
-<span class="nc bnc" id="L463" title="All 2 branches missed.">            if (optionalServerSettings.isPresent()) {</span>
-<span class="nc bnc" id="L464" title="All 2 branches missed.">                if (isServerStarted(optionalServerSettings.get().getPort())) {</span>
-<span class="nc" id="L465">                    log(&quot;Shutting down Micronaut Test Resources service&quot;, quiet);</span>
-<span class="nc" id="L466">                    doStop();</span>
+<span class="nc" id="L459">            Optional&lt;ServerSettings&gt; optionalServerSettings = ServerUtils.readServerSettings(getServerSettingsDirectory());</span>
+<span class="nc bnc" id="L460" title="All 2 branches missed.">            if (optionalServerSettings.isPresent()) {</span>
+<span class="nc bnc" id="L461" title="All 2 branches missed.">                if (isServerStarted(optionalServerSettings.get().getPort())) {</span>
+<span class="nc" id="L462">                    log(&quot;Shutting down Micronaut Test Resources service&quot;, quiet);</span>
+<span class="nc" id="L463">                    doStop();</span>
                 } else {
-<span class="nc" id="L468">                    log(&quot;Cannot find Micronaut Test Resources service settings, server may already be shutdown&quot;, quiet);</span>
-<span class="nc" id="L469">                    Files.deleteIfExists(getServerSettingsDirectory().resolve(PROPERTIES_FILE_NAME));</span>
+<span class="nc" id="L465">                    log(&quot;Cannot find Micronaut Test Resources service settings, server may already be shutdown&quot;, quiet);</span>
+<span class="nc" id="L466">                    Files.deleteIfExists(getServerSettingsDirectory().resolve(PROPERTIES_FILE_NAME));</span>
                 }
-<span class="nc" id="L471">                cleanupSharedProjectSettings();</span>
+<span class="nc" id="L468">                cleanupSharedProjectSettings();</span>
             }
-<span class="nc" id="L473">        } catch (Exception e) {</span>
-<span class="nc" id="L474">            var message = &quot;Unable to stop test resources server&quot;;</span>
-<span class="nc bnc" id="L475" title="All 2 branches missed.">            if (quiet) {</span>
-<span class="nc" id="L476">                log.warn(message, e);</span>
+<span class="nc" id="L470">        } catch (Exception e) {</span>
+<span class="nc" id="L471">            var message = &quot;Unable to stop test resources server&quot;;</span>
+<span class="nc bnc" id="L472" title="All 2 branches missed.">            if (quiet) {</span>
+<span class="nc" id="L473">                log.warn(message, e);</span>
             } else {
-<span class="nc" id="L478">                throw new MojoExecutionException(message, e);</span>
+<span class="nc" id="L475">                throw new MojoExecutionException(message, e);</span>
             }
-<span class="nc" id="L480">        }</span>
-<span class="nc" id="L481">    }</span>
+<span class="nc" id="L477">        }</span>
+<span class="nc" id="L478">    }</span>
 
     private void logSharedMode(Path serverSettingsDirectory) throws IOException {
-<span class="pc bpc" id="L484" title="1 of 2 branches missed.">        if (sharedServerNamespace != null) {</span>
-<span class="nc" id="L485">            log.info(&quot;Test Resources is configured in shared mode with the namespace: &quot; + sharedServerNamespace);</span>
-<span class="nc" id="L486">            Path projectSettingsDirectory = serverSettingsDirectoryOf(buildDirectory.toPath());</span>
-<span class="nc" id="L487">            Files.createDirectories(projectSettingsDirectory);</span>
-<span class="nc" id="L488">            Path source = serverSettingsDirectory.resolve(TEST_RESOURCES_PROPERTIES);</span>
-<span class="nc" id="L489">            Path target = projectSettingsDirectory.resolve(TEST_RESOURCES_PROPERTIES);</span>
-<span class="nc" id="L490">            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="nc" id="L491">        } else {</span>
-<span class="fc" id="L492">            log.info(&quot;Test Resources is configured in shared mode&quot;);</span>
+<span class="pc bpc" id="L481" title="1 of 2 branches missed.">        if (sharedServerNamespace != null) {</span>
+<span class="nc" id="L482">            log.info(&quot;Test Resources is configured in shared mode with the namespace: &quot; + sharedServerNamespace);</span>
+<span class="nc" id="L483">            Path projectSettingsDirectory = serverSettingsDirectoryOf(buildDirectory.toPath());</span>
+<span class="nc" id="L484">            Files.createDirectories(projectSettingsDirectory);</span>
+<span class="nc" id="L485">            Path source = serverSettingsDirectory.resolve(TEST_RESOURCES_PROPERTIES);</span>
+<span class="nc" id="L486">            Path target = projectSettingsDirectory.resolve(TEST_RESOURCES_PROPERTIES);</span>
+<span class="nc" id="L487">            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L488">        } else {</span>
+<span class="fc" id="L489">            log.info(&quot;Test Resources is configured in shared mode&quot;);</span>
         }
-<span class="fc" id="L494">    }</span>
+<span class="fc" id="L491">    }</span>
 
     private void writeSharedScopeConfiguration() throws IOException {
-<span class="fc" id="L497">        String scope = sharedScope();</span>
-<span class="pc bpc" id="L498" title="1 of 2 branches missed.">        if (scope == null) {</span>
-<span class="nc" id="L499">            return;</span>
+<span class="fc" id="L494">        String scope = sharedScope();</span>
+<span class="pc bpc" id="L495" title="1 of 2 branches missed.">        if (scope == null) {</span>
+<span class="nc" id="L496">            return;</span>
         }
-<span class="fc" id="L501">        Path testClassesDirectory = testOutputDirectory(mavenProject, buildDirectory);</span>
-<span class="fc" id="L502">        Files.createDirectories(testClassesDirectory);</span>
-<span class="fc" id="L503">        updateApplicationTestProperties(testClassesDirectory.resolve(APPLICATION_TEST_PROPERTIES), scope);</span>
-<span class="fc" id="L504">        log.info(&quot;Using Micronaut Test Resources scope &quot; + scope + &quot; for &quot; + moduleKey());</span>
-<span class="fc" id="L505">    }</span>
+<span class="fc" id="L498">        Path testClassesDirectory = testOutputDirectory(mavenProject, buildDirectory);</span>
+<span class="fc" id="L499">        Files.createDirectories(testClassesDirectory);</span>
+<span class="fc" id="L500">        updateApplicationTestProperties(testClassesDirectory.resolve(APPLICATION_TEST_PROPERTIES), scope);</span>
+<span class="fc" id="L501">        log.info(&quot;Using Micronaut Test Resources scope &quot; + scope + &quot; for &quot; + moduleKey());</span>
+<span class="fc" id="L502">    }</span>
 
     static Path testOutputDirectory(MavenProject mavenProject, File buildDirectory) {
-<span class="pc bpc" id="L508" title="2 of 4 branches missed.">        if (mavenProject != null &amp;&amp; mavenProject.getBuild() != null) {</span>
-<span class="fc" id="L509">            String testOutputDirectory = mavenProject.getBuild().getTestOutputDirectory();</span>
-<span class="pc bpc" id="L510" title="1 of 4 branches missed.">            if (testOutputDirectory != null &amp;&amp; !testOutputDirectory.isBlank()) {</span>
-<span class="fc" id="L511">                return Path.of(testOutputDirectory);</span>
+<span class="pc bpc" id="L505" title="2 of 4 branches missed.">        if (mavenProject != null &amp;&amp; mavenProject.getBuild() != null) {</span>
+<span class="fc" id="L506">            String testOutputDirectory = mavenProject.getBuild().getTestOutputDirectory();</span>
+<span class="pc bpc" id="L507" title="1 of 4 branches missed.">            if (testOutputDirectory != null &amp;&amp; !testOutputDirectory.isBlank()) {</span>
+<span class="fc" id="L508">                return Path.of(testOutputDirectory);</span>
             }
         }
-<span class="fc" id="L514">        return buildDirectory.toPath().resolve(&quot;test-classes&quot;);</span>
+<span class="fc" id="L511">        return buildDirectory.toPath().resolve(&quot;test-classes&quot;);</span>
     }
 
     static void updateApplicationTestProperties(Path file, String scope) throws IOException {
-<span class="fc" id="L518">        Properties properties = new Properties();</span>
-<span class="fc bfc" id="L519" title="All 2 branches covered.">        if (Files.exists(file)) {</span>
-<span class="fc" id="L520">            try (InputStream input = Files.newInputStream(file)) {</span>
-<span class="fc" id="L521">                properties.load(input);</span>
+<span class="fc" id="L515">        Properties properties = new Properties();</span>
+<span class="fc bfc" id="L516" title="All 2 branches covered.">        if (Files.exists(file)) {</span>
+<span class="fc" id="L517">            try (InputStream input = Files.newInputStream(file)) {</span>
+<span class="fc" id="L518">                properties.load(input);</span>
             }
         }
-<span class="fc" id="L524">        properties.setProperty(TEST_RESOURCES_SCOPE_PROPERTY, scope);</span>
-<span class="fc" id="L525">        try (OutputStream output = Files.newOutputStream(file)) {</span>
-<span class="fc" id="L526">            properties.store(output, &quot;Generated by micronaut-maven-plugin&quot;);</span>
+<span class="fc" id="L521">        properties.setProperty(TEST_RESOURCES_SCOPE_PROPERTY, scope);</span>
+<span class="fc" id="L522">        try (OutputStream output = Files.newOutputStream(file)) {</span>
+<span class="fc" id="L523">            properties.store(output, &quot;Generated by micronaut-maven-plugin&quot;);</span>
         }
-<span class="fc" id="L528">    }</span>
+<span class="fc" id="L525">    }</span>
 
     static String sanitizeScopeSegment(String value) {
-<span class="fc" id="L531">        String sanitized = value.replaceAll(&quot;[/\\\\]+&quot;, &quot;.&quot;)</span>
-<span class="fc" id="L532">            .replaceAll(&quot;[^A-Za-z0-9_.-]&quot;, &quot;-&quot;)</span>
-<span class="fc" id="L533">            .replaceAll(&quot;[.]{2,}&quot;, &quot;.&quot;)</span>
-<span class="fc" id="L534">            .replaceAll(&quot;-{2,}&quot;, &quot;-&quot;);</span>
-<span class="fc" id="L535">        sanitized = trimScopeDelimiters(sanitized);</span>
-<span class="fc bfc" id="L536" title="All 2 branches covered.">        return sanitized.isEmpty() ? &quot;root&quot; : sanitized;</span>
+<span class="fc" id="L528">        String sanitized = value.replaceAll(&quot;[/\\\\]+&quot;, &quot;.&quot;)</span>
+<span class="fc" id="L529">            .replaceAll(&quot;[^A-Za-z0-9_.-]&quot;, &quot;-&quot;)</span>
+<span class="fc" id="L530">            .replaceAll(&quot;[.]{2,}&quot;, &quot;.&quot;)</span>
+<span class="fc" id="L531">            .replaceAll(&quot;-{2,}&quot;, &quot;-&quot;);</span>
+<span class="fc" id="L532">        sanitized = trimScopeDelimiters(sanitized);</span>
+<span class="fc bfc" id="L533" title="All 2 branches covered.">        return sanitized.isEmpty() ? &quot;root&quot; : sanitized;</span>
     }
 
     private static String trimScopeDelimiters(String value) {
-<span class="fc" id="L540">        int start = 0;</span>
-<span class="fc" id="L541">        int end = value.length();</span>
-<span class="fc bfc" id="L542" title="All 4 branches covered.">        while (start &lt; end &amp;&amp; isScopeDelimiter(value.charAt(start))) {</span>
-<span class="fc" id="L543">            start++;</span>
+<span class="fc" id="L537">        int start = 0;</span>
+<span class="fc" id="L538">        int end = value.length();</span>
+<span class="fc bfc" id="L539" title="All 4 branches covered.">        while (start &lt; end &amp;&amp; isScopeDelimiter(value.charAt(start))) {</span>
+<span class="fc" id="L540">            start++;</span>
         }
-<span class="fc bfc" id="L545" title="All 4 branches covered.">        while (end &gt; start &amp;&amp; isScopeDelimiter(value.charAt(end - 1))) {</span>
-<span class="fc" id="L546">            end--;</span>
+<span class="fc bfc" id="L542" title="All 4 branches covered.">        while (end &gt; start &amp;&amp; isScopeDelimiter(value.charAt(end - 1))) {</span>
+<span class="fc" id="L543">            end--;</span>
         }
-<span class="fc" id="L548">        return value.substring(start, end);</span>
+<span class="fc" id="L545">        return value.substring(start, end);</span>
     }
 
     private static boolean isScopeDelimiter(char c) {
-<span class="fc bfc" id="L552" title="All 4 branches covered.">        return c == '.' || c == '-';</span>
+<span class="fc bfc" id="L549" title="All 4 branches covered.">        return c == '.' || c == '-';</span>
     }
 
     private String sharedScope() {
-<span class="pc bpc" id="L556" title="2 of 4 branches missed.">        if (!shared || mavenProject == null) {</span>
-<span class="nc" id="L557">            return null;</span>
+<span class="pc bpc" id="L553" title="2 of 4 branches missed.">        if (!shared || mavenProject == null) {</span>
+<span class="nc" id="L554">            return null;</span>
         }
-<span class="pc bpc" id="L559" title="1 of 2 branches missed.">        Path multiModuleDirectory = mavenSession.getRequest().getMultiModuleProjectDirectory() == null</span>
+<span class="pc bpc" id="L556" title="1 of 2 branches missed.">        Path multiModuleDirectory = mavenSession.getRequest().getMultiModuleProjectDirectory() == null</span>
+<span class="nc" id="L557">            ? null</span>
+<span class="fc" id="L558">            : mavenSession.getRequest().getMultiModuleProjectDirectory().toPath().toAbsolutePath().normalize();</span>
+<span class="pc bpc" id="L559" title="1 of 2 branches missed.">        Path projectDirectory = mavenProject.getBasedir() == null</span>
 <span class="nc" id="L560">            ? null</span>
-<span class="fc" id="L561">            : mavenSession.getRequest().getMultiModuleProjectDirectory().toPath().toAbsolutePath().normalize();</span>
-<span class="pc bpc" id="L562" title="1 of 2 branches missed.">        Path projectDirectory = mavenProject.getBasedir() == null</span>
-<span class="nc" id="L563">            ? null</span>
-<span class="fc" id="L564">            : mavenProject.getBasedir().toPath().toAbsolutePath().normalize();</span>
-<span class="fc" id="L565">        String projectSegment = mavenProject.getArtifactId();</span>
-<span class="pc bpc" id="L566" title="3 of 6 branches missed.">        if (multiModuleDirectory != null &amp;&amp; projectDirectory != null &amp;&amp; projectDirectory.startsWith(multiModuleDirectory)) {</span>
-<span class="fc" id="L567">            Path relativePath = multiModuleDirectory.relativize(projectDirectory);</span>
-<span class="pc bpc" id="L568" title="1 of 2 branches missed.">            if (relativePath.getNameCount() &gt; 0) {</span>
-<span class="fc" id="L569">                projectSegment = relativePath.toString();</span>
+<span class="fc" id="L561">            : mavenProject.getBasedir().toPath().toAbsolutePath().normalize();</span>
+<span class="fc" id="L562">        String projectSegment = mavenProject.getArtifactId();</span>
+<span class="pc bpc" id="L563" title="3 of 6 branches missed.">        if (multiModuleDirectory != null &amp;&amp; projectDirectory != null &amp;&amp; projectDirectory.startsWith(multiModuleDirectory)) {</span>
+<span class="fc" id="L564">            Path relativePath = multiModuleDirectory.relativize(projectDirectory);</span>
+<span class="pc bpc" id="L565" title="1 of 2 branches missed.">            if (relativePath.getNameCount() &gt; 0) {</span>
+<span class="fc" id="L566">                projectSegment = relativePath.toString();</span>
             }
         }
-<span class="fc" id="L572">        return sessionState().scopePrefix + &quot;.&quot; + sanitizeScopeSegment(projectSegment);</span>
+<span class="fc" id="L569">        return sessionState().scopePrefix + &quot;.&quot; + sanitizeScopeSegment(projectSegment);</span>
     }
 
     private boolean registerSharedServerUse(Path serverSettingsDirectory, int port, boolean serverStarted) {
-<span class="pc bpc" id="L576" title="1 of 2 branches missed.">        if (mavenProject == null) {</span>
-<span class="nc" id="L577">            return false;</span>
+<span class="pc bpc" id="L573" title="1 of 2 branches missed.">        if (mavenProject == null) {</span>
+<span class="nc" id="L574">            return false;</span>
         }
-<span class="fc" id="L579">        synchronized (SESSION_STATE_MONITOR) {</span>
-<span class="fc" id="L580">            Path key = normalize(serverSettingsDirectory);</span>
-<span class="fc" id="L581">            SessionState sessionState = sessionState();</span>
-<span class="fc" id="L582">            SharedServerState sharedServerState = sessionState.sharedServers.get(key);</span>
-<span class="fc bfc" id="L583" title="All 2 branches covered.">            if (serverStarted) {</span>
-<span class="fc" id="L584">                sharedServerState = new SharedServerState(port);</span>
-<span class="fc" id="L585">                sessionState.sharedServers.put(key, sharedServerState);</span>
-<span class="pc bpc" id="L586" title="2 of 4 branches missed.">            } else if (sharedServerState == null || sharedServerState.port != port) {</span>
-<span class="nc" id="L587">                return false;</span>
+<span class="fc" id="L576">        synchronized (SESSION_STATE_MONITOR) {</span>
+<span class="fc" id="L577">            Path key = normalize(serverSettingsDirectory);</span>
+<span class="fc" id="L578">            SessionState sessionState = sessionState();</span>
+<span class="fc" id="L579">            SharedServerState sharedServerState = sessionState.sharedServers.get(key);</span>
+<span class="fc bfc" id="L580" title="All 2 branches covered.">            if (serverStarted) {</span>
+<span class="fc" id="L581">                sharedServerState = new SharedServerState(port);</span>
+<span class="fc" id="L582">                sessionState.sharedServers.put(key, sharedServerState);</span>
+<span class="pc bpc" id="L583" title="2 of 4 branches missed.">            } else if (sharedServerState == null || sharedServerState.port != port) {</span>
+<span class="nc" id="L584">                return false;</span>
             }
-<span class="fc" id="L589">            sharedServerState.owners.add(moduleKey());</span>
-<span class="fc" id="L590">            return true;</span>
+<span class="fc" id="L586">            sharedServerState.owners.add(moduleKey());</span>
+<span class="fc" id="L587">            return true;</span>
         }
     }
 
     private boolean releaseSharedServerUse(Path serverSettingsDirectory) {
-<span class="nc bnc" id="L595" title="All 2 branches missed.">        if (mavenProject == null) {</span>
-<span class="nc" id="L596">            return false;</span>
+<span class="nc bnc" id="L592" title="All 2 branches missed.">        if (mavenProject == null) {</span>
+<span class="nc" id="L593">            return false;</span>
         }
-<span class="nc" id="L598">        synchronized (SESSION_STATE_MONITOR) {</span>
-<span class="nc" id="L599">            SessionState sessionState = SESSION_STATES.get(mavenSession);</span>
-<span class="nc bnc" id="L600" title="All 2 branches missed.">            if (sessionState == null) {</span>
-<span class="nc" id="L601">                return false;</span>
+<span class="nc" id="L595">        synchronized (SESSION_STATE_MONITOR) {</span>
+<span class="nc" id="L596">            SessionState sessionState = SESSION_STATES.get(mavenSession);</span>
+<span class="nc bnc" id="L597" title="All 2 branches missed.">            if (sessionState == null) {</span>
+<span class="nc" id="L598">                return false;</span>
             }
-<span class="nc" id="L603">            SharedServerState sharedServerState = sessionState.sharedServers.get(normalize(serverSettingsDirectory));</span>
-<span class="nc bnc" id="L604" title="All 2 branches missed.">            if (sharedServerState == null) {</span>
-<span class="nc" id="L605">                return false;</span>
+<span class="nc" id="L600">            SharedServerState sharedServerState = sessionState.sharedServers.get(normalize(serverSettingsDirectory));</span>
+<span class="nc bnc" id="L601" title="All 2 branches missed.">            if (sharedServerState == null) {</span>
+<span class="nc" id="L602">                return false;</span>
             }
-<span class="nc" id="L607">            sharedServerState.owners.remove(moduleKey());</span>
-<span class="nc bnc" id="L608" title="All 2 branches missed.">            if (!sharedServerState.owners.isEmpty()) {</span>
-<span class="nc" id="L609">                return true;</span>
+<span class="nc" id="L604">            sharedServerState.owners.remove(moduleKey());</span>
+<span class="nc bnc" id="L605" title="All 2 branches missed.">            if (!sharedServerState.owners.isEmpty()) {</span>
+<span class="nc" id="L606">                return true;</span>
             }
-<span class="nc" id="L611">            sessionState.sharedServers.remove(normalize(serverSettingsDirectory));</span>
-<span class="nc" id="L612">            return false;</span>
+<span class="nc" id="L608">            sessionState.sharedServers.remove(normalize(serverSettingsDirectory));</span>
+<span class="nc" id="L609">            return false;</span>
         }
     }
 
     private SessionState sessionState() {
-<span class="fc" id="L617">        synchronized (SESSION_STATE_MONITOR) {</span>
-<span class="fc" id="L618">            return SESSION_STATES.computeIfAbsent(mavenSession, ignored -&gt; new SessionState());</span>
+<span class="fc" id="L614">        synchronized (SESSION_STATE_MONITOR) {</span>
+<span class="fc" id="L615">            return SESSION_STATES.computeIfAbsent(mavenSession, ignored -&gt; new SessionState());</span>
         }
     }
 
     private String moduleKey() {
-<span class="pc bpc" id="L623" title="2 of 4 branches missed.">        if (mavenProject == null || mavenProject.getBasedir() == null) {</span>
-<span class="nc" id="L624">            return buildDirectory.toPath().toAbsolutePath().normalize().toString();</span>
+<span class="pc bpc" id="L620" title="2 of 4 branches missed.">        if (mavenProject == null || mavenProject.getBasedir() == null) {</span>
+<span class="nc" id="L621">            return buildDirectory.toPath().toAbsolutePath().normalize().toString();</span>
         }
-<span class="fc" id="L626">        return mavenProject.getBasedir().toPath().toAbsolutePath().normalize().toString();</span>
+<span class="fc" id="L623">        return mavenProject.getBasedir().toPath().toAbsolutePath().normalize().toString();</span>
     }
 
     private static Path normalize(Path path) {
-<span class="fc" id="L630">        return path.toAbsolutePath().normalize();</span>
+<span class="fc" id="L627">        return path.toAbsolutePath().normalize();</span>
     }
 
     static SharedServerLock sharedServerLock(Path serverSettingsDirectory) {
-<span class="fc" id="L634">        Path key = normalize(serverSettingsDirectory);</span>
-<span class="fc" id="L635">        ReentrantLock lock = SHARED_SERVER_LOCKS.computeIfAbsent(key, ignored -&gt; new ReentrantLock());</span>
-<span class="fc" id="L636">        return new SharedServerLock(key, lock);</span>
+<span class="fc" id="L631">        Path key = normalize(serverSettingsDirectory);</span>
+<span class="fc" id="L632">        ReentrantLock lock = SHARED_SERVER_LOCKS.computeIfAbsent(key, ignored -&gt; new ReentrantLock());</span>
+<span class="fc" id="L633">        return new SharedServerLock(key, lock);</span>
     }
 
     static int sharedServerLockCount() {
-<span class="fc" id="L640">        return SHARED_SERVER_LOCKS.size();</span>
+<span class="fc" id="L637">        return SHARED_SERVER_LOCKS.size();</span>
     }
 
     private static void releaseSharedServerLock(Path key, ReentrantLock lock) {
-<span class="fc" id="L644">        lock.unlock();</span>
-<span class="pc bpc" id="L645" title="1 of 4 branches missed.">        if (!lock.isLocked() &amp;&amp; !lock.hasQueuedThreads()) {</span>
-<span class="fc" id="L646">            SHARED_SERVER_LOCKS.remove(key, lock);</span>
+<span class="fc" id="L641">        lock.unlock();</span>
+<span class="pc bpc" id="L642" title="1 of 4 branches missed.">        if (!lock.isLocked() &amp;&amp; !lock.hasQueuedThreads()) {</span>
+<span class="fc" id="L643">            SHARED_SERVER_LOCKS.remove(key, lock);</span>
         }
-<span class="fc" id="L648">    }</span>
+<span class="fc" id="L645">    }</span>
 
     private void createKeepAliveFile() throws IOException {
-<span class="fc" id="L651">        Path keepalive = getKeepAliveFile();</span>
-<span class="fc" id="L652">        createKeepAliveDirectory();</span>
-<span class="fc bfc" id="L653" title="All 2 branches covered.">        if (Files.exists(keepalive, LinkOption.NOFOLLOW_LINKS)) {</span>
-<span class="pc bpc" id="L654" title="1 of 2 branches missed.">            if (!Files.isRegularFile(keepalive, LinkOption.NOFOLLOW_LINKS)) {</span>
-<span class="fc" id="L655">                throw new IOException(&quot;Keepalive path exists but is not a regular file: &quot; + keepalive);</span>
+<span class="fc" id="L648">        Path keepalive = getKeepAliveFile();</span>
+<span class="fc" id="L649">        createKeepAliveDirectory();</span>
+<span class="fc bfc" id="L650" title="All 2 branches covered.">        if (Files.exists(keepalive, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="pc bpc" id="L651" title="1 of 2 branches missed.">            if (!Files.isRegularFile(keepalive, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="fc" id="L652">                throw new IOException(&quot;Keepalive path exists but is not a regular file: &quot; + keepalive);</span>
             }
         } else {
-<span class="fc" id="L658">            Files.writeString(keepalive, &quot;true&quot;, StandardOpenOption.CREATE_NEW);</span>
-<span class="fc" id="L659">            Runtime.getRuntime().addShutdownHook(new Thread(() -&gt; {</span>
+<span class="fc" id="L655">            Files.writeString(keepalive, &quot;true&quot;, StandardOpenOption.CREATE_NEW);</span>
+<span class="fc" id="L656">            Runtime.getRuntime().addShutdownHook(new Thread(() -&gt; {</span>
                 try {
-<span class="fc" id="L661">                    deleteKeepAliveFile();</span>
-<span class="nc" id="L662">                } catch (MojoExecutionException e) {</span>
+<span class="fc" id="L658">                    deleteKeepAliveFile();</span>
+<span class="nc" id="L659">                } catch (MojoExecutionException e) {</span>
                     // ignore, we're in a shutdown hook
-<span class="fc" id="L664">                }</span>
-<span class="fc" id="L665">            }));</span>
+<span class="fc" id="L661">                }</span>
+<span class="fc" id="L662">            }));</span>
         }
-<span class="fc" id="L667">    }</span>
+<span class="fc" id="L664">    }</span>
 
     private void createKeepAliveDirectory() throws IOException {
-<span class="fc" id="L670">        synchronized (SESSION_STATE_MONITOR) {</span>
-<span class="fc" id="L671">            Path keepAliveDirectory = sessionState().keepAliveDirectory;</span>
-<span class="fc bfc" id="L672" title="All 2 branches covered.">            if (Files.exists(keepAliveDirectory, LinkOption.NOFOLLOW_LINKS)) {</span>
-<span class="fc bfc" id="L673" title="All 2 branches covered.">                if (!Files.isDirectory(keepAliveDirectory, LinkOption.NOFOLLOW_LINKS)) {</span>
-<span class="fc" id="L674">                    throw new IOException(&quot;Keepalive directory exists but is not a directory: &quot; + keepAliveDirectory);</span>
+<span class="fc" id="L667">        synchronized (SESSION_STATE_MONITOR) {</span>
+<span class="fc" id="L668">            Path keepAliveDirectory = sessionState().keepAliveDirectory;</span>
+<span class="fc bfc" id="L669" title="All 2 branches covered.">            if (Files.exists(keepAliveDirectory, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="fc bfc" id="L670" title="All 2 branches covered.">                if (!Files.isDirectory(keepAliveDirectory, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="fc" id="L671">                    throw new IOException(&quot;Keepalive directory exists but is not a directory: &quot; + keepAliveDirectory);</span>
                 }
-<span class="fc" id="L676">                return;</span>
+<span class="fc" id="L673">                return;</span>
             }
             try {
-<span class="fc" id="L679">                FileAttribute&lt;?&gt;[] attributes = keepAliveDirectoryAttributes(keepAliveDirectory.getParent());</span>
-<span class="pc bpc" id="L680" title="1 of 2 branches missed.">                if (attributes.length == 0) {</span>
-<span class="nc" id="L681">                    Files.createDirectory(keepAliveDirectory);</span>
+<span class="fc" id="L676">                FileAttribute&lt;?&gt;[] attributes = keepAliveDirectoryAttributes(keepAliveDirectory.getParent());</span>
+<span class="pc bpc" id="L677" title="1 of 2 branches missed.">                if (attributes.length == 0) {</span>
+<span class="nc" id="L678">                    Files.createDirectory(keepAliveDirectory);</span>
                 } else {
-<span class="fc" id="L683">                    Files.createDirectory(keepAliveDirectory, attributes);</span>
+<span class="fc" id="L680">                    Files.createDirectory(keepAliveDirectory, attributes);</span>
                 }
-<span class="nc" id="L685">            } catch (FileAlreadyExistsException e) {</span>
-<span class="nc bnc" id="L686" title="All 2 branches missed.">                if (!Files.isDirectory(keepAliveDirectory, LinkOption.NOFOLLOW_LINKS)) {</span>
-<span class="nc" id="L687">                    throw new IOException(&quot;Keepalive directory exists but is not a directory: &quot; + keepAliveDirectory, e);</span>
+<span class="nc" id="L682">            } catch (FileAlreadyExistsException e) {</span>
+<span class="nc bnc" id="L683" title="All 2 branches missed.">                if (!Files.isDirectory(keepAliveDirectory, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="nc" id="L684">                    throw new IOException(&quot;Keepalive directory exists but is not a directory: &quot; + keepAliveDirectory, e);</span>
                 }
-<span class="fc" id="L689">            }</span>
-<span class="fc" id="L690">        }</span>
-<span class="fc" id="L691">    }</span>
+<span class="fc" id="L686">            }</span>
+<span class="fc" id="L687">        }</span>
+<span class="fc" id="L688">    }</span>
 
     private static boolean isServerStarted(int port) {
-<span class="nc bnc" id="L694" title="All 2 branches missed.">        if (System.getProperty(&quot;test.resources.internal.server.started&quot;) != null) {</span>
-<span class="nc" id="L695">            return Boolean.getBoolean(&quot;test.resources.internal.server.started&quot;);</span>
+<span class="nc bnc" id="L691" title="All 2 branches missed.">        if (System.getProperty(&quot;test.resources.internal.server.started&quot;) != null) {</span>
+<span class="nc" id="L692">            return Boolean.getBoolean(&quot;test.resources.internal.server.started&quot;);</span>
         } else {
-<span class="nc bnc" id="L697" title="All 2 branches missed.">            return !SocketUtils.isTcpPortAvailable(port);</span>
+<span class="nc bnc" id="L694" title="All 2 branches missed.">            return !SocketUtils.isTcpPortAvailable(port);</span>
         }
     }
 
     private void log(String message, boolean quiet) {
-<span class="nc bnc" id="L702" title="All 2 branches missed.">        if (quiet) {</span>
-<span class="nc bnc" id="L703" title="All 2 branches missed.">            if (log.isDebugEnabled()) {</span>
-<span class="nc" id="L704">                log.debug(message);</span>
+<span class="nc bnc" id="L699" title="All 2 branches missed.">        if (quiet) {</span>
+<span class="nc bnc" id="L700" title="All 2 branches missed.">            if (log.isDebugEnabled()) {</span>
+<span class="nc" id="L701">                log.debug(message);</span>
             }
         } else {
-<span class="nc" id="L707">            log.info(message);</span>
+<span class="nc" id="L704">            log.info(message);</span>
         }
-<span class="nc" id="L709">    }</span>
+<span class="nc" id="L706">    }</span>
 
     private void doStop() throws IOException, MojoExecutionException {
         try {
-<span class="nc" id="L713">            Path settingsDirectory = getServerSettingsDirectory();</span>
-<span class="nc" id="L714">            ServerUtils.stopServer(settingsDirectory);</span>
+<span class="nc" id="L710">            Path settingsDirectory = getServerSettingsDirectory();</span>
+<span class="nc" id="L711">            ServerUtils.stopServer(settingsDirectory);</span>
         } finally {
-<span class="nc" id="L716">            deleteKeepAliveFile();</span>
+<span class="nc" id="L713">            deleteKeepAliveFile();</span>
         }
-<span class="nc" id="L718">    }</span>
+<span class="nc" id="L715">    }</span>
 
     private void deleteKeepAliveFile() throws MojoExecutionException {
-<span class="fc bfc" id="L721" title="All 2 branches covered.">        if (Files.exists(getKeepAliveFile(), LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="fc bfc" id="L718" title="All 2 branches covered.">        if (Files.exists(getKeepAliveFile(), LinkOption.NOFOLLOW_LINKS)) {</span>
             try {
-<span class="fc" id="L723">                Files.delete(getKeepAliveFile());</span>
-<span class="nc" id="L724">            } catch (IOException e) {</span>
-<span class="nc" id="L725">                throw new MojoExecutionException(&quot;Failed to delete keepalive file&quot;, e);</span>
-<span class="fc" id="L726">            }</span>
+<span class="fc" id="L720">                Files.delete(getKeepAliveFile());</span>
+<span class="nc" id="L721">            } catch (IOException e) {</span>
+<span class="nc" id="L722">                throw new MojoExecutionException(&quot;Failed to delete keepalive file&quot;, e);</span>
+<span class="fc" id="L723">            }</span>
         }
-<span class="fc" id="L728">        tryDeleteKeepAliveDirectory();</span>
-<span class="fc" id="L729">    }</span>
+<span class="fc" id="L725">        tryDeleteKeepAliveDirectory();</span>
+<span class="fc" id="L726">    }</span>
 
     private Path getServerSettingsDirectory() {
-<span class="nc bnc" id="L732" title="All 2 branches missed.">        if (shared) {</span>
-<span class="nc" id="L733">            return ServerUtils.getDefaultSharedSettingsPath(sharedServerNamespace);</span>
+<span class="nc bnc" id="L729" title="All 2 branches missed.">        if (shared) {</span>
+<span class="nc" id="L730">            return ServerUtils.getDefaultSharedSettingsPath(sharedServerNamespace);</span>
         }
-<span class="nc" id="L735">        return serverSettingsDirectoryOf(buildDirectory.toPath());</span>
+<span class="nc" id="L732">        return serverSettingsDirectoryOf(buildDirectory.toPath());</span>
     }
 
     private Path getKeepAliveFile() {
-<span class="fc" id="L739">        return sessionState().keepAliveDirectory.resolve(&quot;keepalive-&quot; + mavenSession.getRequest().getBuilderId());</span>
+<span class="fc" id="L736">        return sessionState().keepAliveDirectory.resolve(&quot;keepalive-&quot; + mavenSession.getRequest().getBuilderId());</span>
     }
 
     private void tryDeleteKeepAliveDirectory() throws MojoExecutionException {
-<span class="fc" id="L743">        Path keepAliveDirectory = sessionState().keepAliveDirectory;</span>
+<span class="fc" id="L740">        Path keepAliveDirectory = sessionState().keepAliveDirectory;</span>
         try {
-<span class="fc" id="L745">            Files.deleteIfExists(keepAliveDirectory);</span>
-<span class="fc" id="L746">        } catch (DirectoryNotEmptyException ignored) {</span>
+<span class="fc" id="L742">            Files.deleteIfExists(keepAliveDirectory);</span>
+<span class="fc" id="L743">        } catch (DirectoryNotEmptyException ignored) {</span>
             // Another keepalive file in the same session still owns the directory.
-<span class="nc" id="L748">        } catch (IOException e) {</span>
-<span class="nc" id="L749">            throw new MojoExecutionException(&quot;Failed to delete keepalive directory&quot;, e);</span>
-<span class="fc" id="L750">        }</span>
-<span class="fc" id="L751">    }</span>
+<span class="nc" id="L745">        } catch (IOException e) {</span>
+<span class="nc" id="L746">            throw new MojoExecutionException(&quot;Failed to delete keepalive directory&quot;, e);</span>
+<span class="fc" id="L747">        }</span>
+<span class="fc" id="L748">    }</span>
 
     @SuppressWarnings(&quot;unchecked&quot;)
     private static FileAttribute&lt;?&gt;[] keepAliveDirectoryAttributes(Path directory) {
         try {
-<span class="pc bpc" id="L756" title="1 of 4 branches missed.">            if (directory == null || !Files.getFileStore(directory).supportsFileAttributeView(&quot;posix&quot;)) {</span>
-<span class="fc" id="L757">                return new FileAttribute[0];</span>
+<span class="pc bpc" id="L753" title="1 of 4 branches missed.">            if (directory == null || !Files.getFileStore(directory).supportsFileAttributeView(&quot;posix&quot;)) {</span>
+<span class="fc" id="L754">                return new FileAttribute[0];</span>
             }
-<span class="fc" id="L759">            return new FileAttribute&lt;?&gt;[]{</span>
-<span class="fc" id="L760">                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString(&quot;rwx------&quot;))</span>
+<span class="fc" id="L756">            return new FileAttribute&lt;?&gt;[]{</span>
+<span class="fc" id="L757">                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString(&quot;rwx------&quot;))</span>
             };
-<span class="nc" id="L762">        } catch (IOException | UnsupportedOperationException | SecurityException e) {</span>
-<span class="nc" id="L763">            return new FileAttribute[0];</span>
+<span class="nc" id="L759">        } catch (IOException | UnsupportedOperationException | SecurityException e) {</span>
+<span class="nc" id="L760">            return new FileAttribute[0];</span>
         }
     }
 
     private void cleanupSharedProjectSettings() throws IOException {
-<span class="nc bnc" id="L768" title="All 4 branches missed.">        if (shared &amp;&amp; sharedServerNamespace != null) {</span>
-<span class="nc" id="L769">            Path projectSettingsDirectory = serverSettingsDirectoryOf(buildDirectory.toPath());</span>
-<span class="nc" id="L770">            Files.deleteIfExists(projectSettingsDirectory.resolve(TEST_RESOURCES_PROPERTIES));</span>
+<span class="nc bnc" id="L765" title="All 4 branches missed.">        if (shared &amp;&amp; sharedServerNamespace != null) {</span>
+<span class="nc" id="L766">            Path projectSettingsDirectory = serverSettingsDirectoryOf(buildDirectory.toPath());</span>
+<span class="nc" id="L767">            Files.deleteIfExists(projectSettingsDirectory.resolve(TEST_RESOURCES_PROPERTIES));</span>
         }
-<span class="nc" id="L772">    }</span>
+<span class="nc" id="L769">    }</span>
 
     private Path serverSettingsDirectoryOf(Path buildDir) {
-<span class="nc" id="L775">        return buildDir.resolve(&quot;../.micronaut/test-resources&quot;);</span>
+<span class="nc" id="L772">        return buildDir.resolve(&quot;../.micronaut/test-resources&quot;);</span>
     }
 
     /**
      * @param sharedServerNamespace The shared server namespace (if any).
      */
     public void setSharedServerNamespace(String sharedServerNamespace) {
-<span class="nc" id="L782">        this.sharedServerNamespace = sharedServerNamespace;</span>
-<span class="nc" id="L783">    }</span>
+<span class="nc" id="L779">        this.sharedServerNamespace = sharedServerNamespace;</span>
+<span class="nc" id="L780">    }</span>
 
-<span class="fc" id="L785">    private static final class SessionState {</span>
-<span class="fc" id="L786">        private final String scopePrefix = SCOPE_PREFIX + &quot;-&quot; + UUID.randomUUID();</span>
-<span class="fc" id="L787">        private final Path keepAliveDirectory = Path.of(System.getProperty(&quot;java.io.tmpdir&quot;))</span>
-<span class="fc" id="L788">            .resolve(&quot;mn-test-resources-&quot; + UUID.randomUUID());</span>
-<span class="fc" id="L789">        private final Map&lt;Path, SharedServerState&gt; sharedServers = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L782">    private static final class SessionState {</span>
+<span class="fc" id="L783">        private final String scopePrefix = SCOPE_PREFIX + &quot;-&quot; + UUID.randomUUID();</span>
+<span class="fc" id="L784">        private final Path keepAliveDirectory = Path.of(System.getProperty(&quot;java.io.tmpdir&quot;))</span>
+<span class="fc" id="L785">            .resolve(&quot;mn-test-resources-&quot; + UUID.randomUUID());</span>
+<span class="fc" id="L786">        private final Map&lt;Path, SharedServerState&gt; sharedServers = new LinkedHashMap&lt;&gt;();</span>
     }
 
     private static final class SharedServerState {
         private final int port;
-<span class="fc" id="L794">        private final Set&lt;String&gt; owners = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L791">        private final Set&lt;String&gt; owners = new HashSet&lt;&gt;();</span>
 
-<span class="fc" id="L796">        private SharedServerState(int port) {</span>
-<span class="fc" id="L797">            this.port = port;</span>
-<span class="fc" id="L798">        }</span>
+<span class="fc" id="L793">        private SharedServerState(int port) {</span>
+<span class="fc" id="L794">            this.port = port;</span>
+<span class="fc" id="L795">        }</span>
     }
 
     static final class SharedServerLock implements AutoCloseable {
         private final Path key;
         private final ReentrantLock lock;
 
-<span class="fc" id="L805">        private SharedServerLock(Path key, ReentrantLock lock) {</span>
-<span class="fc" id="L806">            this.key = key;</span>
-<span class="fc" id="L807">            this.lock = lock;</span>
-<span class="fc" id="L808">            this.lock.lock();</span>
-<span class="fc" id="L809">        }</span>
+<span class="fc" id="L802">        private SharedServerLock(Path key, ReentrantLock lock) {</span>
+<span class="fc" id="L803">            this.key = key;</span>
+<span class="fc" id="L804">            this.lock = lock;</span>
+<span class="fc" id="L805">            this.lock.lock();</span>
+<span class="fc" id="L806">        }</span>
 
         @Override
         public void close() {
-<span class="fc" id="L813">            releaseSharedServerLock(key, lock);</span>
-<span class="fc" id="L814">        }</span>
+<span class="fc" id="L810">            releaseSharedServerLock(key, lock);</span>
+<span class="fc" id="L811">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
