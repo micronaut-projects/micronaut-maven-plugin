@@ -7,6 +7,7 @@ import io.micronaut.maven.services.DependencyResolutionService;
 import io.micronaut.maven.services.ExecutorService;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Build;
+import org.apache.maven.model.Plugin;
 import org.apache.maven.plugin.BuildPluginManager;
 import org.apache.maven.plugin.logging.Log;
 import org.apache.maven.plugin.logging.SystemStreamLog;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -39,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -100,6 +103,46 @@ class RunMojoTest {
         mojo.warnDeprecatedOnExit();
 
         verify(log, times(1)).warn(contains("mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead"));
+    }
+
+    @Test
+    void theGoalWarnsOnceTheApplicationStartedAndAgainWhenItFinishes() throws Exception {
+        String warning = "mn:run is deprecated and will be removed in Micronaut 6: use mn:dev instead";
+        MavenProject project = new MavenProject();
+        project.setFile(tempDir.resolve("pom.xml").toFile());
+        project.getBuild().setDirectory(tempDir.resolve("target").toString());
+        Plugin plugin = new Plugin();
+        plugin.setGroupId("io.micronaut.maven");
+        plugin.setArtifactId("micronaut-maven-plugin");
+        project.getBuild().addPlugin(plugin);
+        MavenSession mavenSession = mock(MavenSession.class);
+        when(mavenSession.getCurrentProject()).thenReturn(project);
+        when(mavenSession.getAllProjects()).thenReturn(List.of(project));
+        Log mavenLog = mock(Log.class);
+        AtomicBoolean started = new AtomicBoolean();
+        RunMojo mojo = new RunMojo(
+            mavenSession,
+            mock(BuildPluginManager.class),
+            mock(ProjectBuilder.class),
+            mock(ToolchainManager.class),
+            mock(CompilerService.class),
+            mock(ExecutorService.class),
+            mock(DependencyResolutionService.class),
+            mock(ComponentConfigurator.class)
+        ) {
+            @Override
+            protected void runApplication() {
+                // the application of a goal that does not watch: it ends at once
+                verify(mavenLog, never()).warn(contains(warning));
+                started.set(true);
+            }
+        };
+        mojo.setLog(mavenLog);
+
+        mojo.execute();
+
+        assertTrue(started.get());
+        verify(mavenLog, times(2)).warn(contains(warning));
     }
 
     @Test
