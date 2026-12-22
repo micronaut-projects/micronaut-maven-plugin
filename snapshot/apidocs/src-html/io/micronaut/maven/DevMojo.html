@@ -95,7 +95,7 @@
 <span class="source-line-no">082</span><span id="line-82"> * launcher of Micronaut Core's {@code micronaut-dev} module: sources are compiled inside the running</span>
 <span class="source-line-no">083</span><span id="line-83"> * JVM and the application is restarted on a fresh class loader, with the singletons a retention</span>
 <span class="source-line-no">084</span><span id="line-84"> * policy names kept alive, or, for an edit that only changed method bodies, the classes are</span>
-<span class="source-line-no">085</span><span id="line-85"> * redefined in place. {@code mn:run} remains the alternative that recompiles through Maven and relaunches the JVM.</span>
+<span class="source-line-no">085</span><span id="line-85"> * redefined in place. This goal replaces {@code mn:run}, which is deprecated for removal in Micronaut 6.</span>
 <span class="source-line-no">086</span><span id="line-86"> *</span>
 <span class="source-line-no">087</span><span id="line-87"> * &lt;p&gt;The goal writes the manifest the launcher reads into {@code target/micronaut-dev} from the</span>
 <span class="source-line-no">088</span><span id="line-88"> * project model, the compiler plugin's configuration included, then launches the JVM with the</span>

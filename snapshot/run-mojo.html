@@ -42,7 +42,9 @@
       <li class="dropdown">
         <a class="dropdown-toggle" data-toggle="dropdown">Examples <b class="caret"></b></a>
         <ul class="dropdown-menu">
-            <li><a href="examples/run.html">Running in development mode</a></li>
+            <li><a href="examples/run.html">Running with mn:run (deprecated)</a></li>
+            <li><a href="examples/dev.html">Development mode with mn:dev</a></li>
+            <li><a href="examples/test.html">Continuous testing with mn:test</a></li>
             <li><a href="examples/package.html">Packaging</a></li>
             <li><a href="dockerfile-mojo.html">Generating Dockerfiles</a></li>
             <li><a href="examples/deploy.html">Deploying Docker images</a></li>
@@ -117,7 +119,7 @@
           <ul class="breadcrumb">
         <li id="publishDate">Last Published: 2026-11-27<span class="divider">|</span>
 </li>
-          <li id="projectVersion">Version: 5.1.1-SNAPSHOT</li>
+          <li id="projectVersion">Version: 5.2.0-SNAPSHOT</li>
           </ul>
         </div>
       </header>
@@ -125,7 +127,9 @@
 <section><a id="mn.3Arun"></a>
 <h1>mn:run</h1>
 <p><strong>Full name</strong>:</p>
-<p>io.micronaut.maven:micronaut-maven-plugin:5.1.1-SNAPSHOT:run</p>
+<p>io.micronaut.maven:micronaut-maven-plugin:5.2.0-SNAPSHOT:run</p>
+<p><strong>Deprecated</strong>:</p>
+<p><code>mn:run</code> will be removed in Micronaut 6: use <code>mn:dev</code> instead.</p>
 <p><strong>Description</strong>:</p>
 <p><p>Executes a Micronaut application in development mode.</p>
 <p>It watches for changes in the project tree. If there are changes in the <code>pom.xml</code> file, dependencies will be reloaded. If the changes are anywhere underneath <code>src/main</code>, it will recompile the project and restart the application.</p>

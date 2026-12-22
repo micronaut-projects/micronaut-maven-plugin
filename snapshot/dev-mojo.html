@@ -42,7 +42,7 @@
       <li class="dropdown">
         <a class="dropdown-toggle" data-toggle="dropdown">Examples <b class="caret"></b></a>
         <ul class="dropdown-menu">
-            <li><a href="examples/run.html">Running with mn:run</a></li>
+            <li><a href="examples/run.html">Running with mn:run (deprecated)</a></li>
             <li><a href="examples/dev.html">Development mode with mn:dev</a></li>
             <li><a href="examples/test.html">Continuous testing with mn:test</a></li>
             <li><a href="examples/package.html">Packaging</a></li>
@@ -129,7 +129,7 @@
 <p><strong>Full name</strong>:</p>
 <p>io.micronaut.maven:micronaut-maven-plugin:5.2.0-SNAPSHOT:dev</p>
 <p><strong>Description</strong>:</p>
-<p>Runs the application in development mode through <code>io.micronaut.dev.MicronautDevMain</code>, the launcher of Micronaut Core's <code>micronaut-dev</code> module: sources are compiled inside the running JVM and the application is restarted on a fresh class loader, with the singletons a retention policy names kept alive, or, for an edit that only changed method bodies, the classes are redefined in place. <code>mn:run</code> remains the alternative that recompiles through Maven and relaunches the JVM. 
+<p>Runs the application in development mode through <code>io.micronaut.dev.MicronautDevMain</code>, the launcher of Micronaut Core's <code>micronaut-dev</code> module: sources are compiled inside the running JVM and the application is restarted on a fresh class loader, with the singletons a retention policy names kept alive, or, for an edit that only changed method bodies, the classes are redefined in place. This goal replaces <code>mn:run</code>, which is deprecated for removal in Micronaut 6. 
 <p>The goal writes the manifest the launcher reads into <code>target/micronaut-dev</code> from the project model, the compiler plugin's configuration included, then launches the JVM with the runtime classpath plus the launcher. With <code>mn.dev.compile=build-tool</code> the launcher compiles nothing: this goal watches the sources, compiles through Maven as <code>mn:run</code> does, and touches the trigger file the launcher watches.</p></p>
 <p><strong>Attributes</strong>:</p>
 <ul>

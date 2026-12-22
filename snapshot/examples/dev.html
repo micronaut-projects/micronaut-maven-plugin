@@ -10,7 +10,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content="Apache Maven Doxia Site Renderer 2.0.0" />
-    <meta name="date" content="2026-12-22 15:12:57 UTC" />
+    <meta name="date" content="2026-12-22 18:45:50 UTC" />
     <title>Running an application in development mode with &lt;code&gt;mn:dev&lt;/code&gt; – Micronaut Maven Plugin - Plugin</title>
     <link rel="stylesheet" href="../css/apache-maven-fluido-2.0.0-M11.min.css" />
     <link rel="stylesheet" href="../css/site.css" />
@@ -43,7 +43,7 @@
       <li class="dropdown">
         <a class="dropdown-toggle" data-toggle="dropdown">Examples <b class="caret"></b></a>
         <ul class="dropdown-menu">
-            <li><a href="../examples/run.html">Running with mn:run</a></li>
+            <li><a href="../examples/run.html">Running with mn:run (deprecated)</a></li>
             <li><a>Development mode with mn:dev</a></li>
             <li><a href="../examples/test.html">Continuous testing with mn:test</a></li>
             <li><a href="../examples/package.html">Packaging</a></li>
@@ -132,7 +132,8 @@
 <p><code>mn:dev</code> runs the application through the development launcher of Micronaut Core 5.3 (<code>micronaut-dev</code>): sources are
 compiled inside the running JVM and the application is restarted on a fresh class loader, with the singletons a
 retention policy names kept alive, or, for an edit that only changed method bodies, the classes are redefined in place.
-<code>mn:run</code> remains the alternative that recompiles through Maven and relaunches the JVM.</p>
+<code>mn:dev</code> replaces <code>mn:run</code>, which recompiles through Maven and relaunches the JVM, and which is deprecated for removal
+in Micronaut 6.</p>
 </div>
 </div>
 </div>
@@ -254,7 +255,10 @@ FSEvents rather than by polling.</p>
 <div class="sectionbody">
 <div class="paragraph">
 <p>The outputs of the reactor projects the runnable one depends on are reloadable too, and their sources are compiled by
-the launcher into the runnable project&#8217;s output, with the runnable project&#8217;s compiler settings. A reactor whose modules
+the launcher with the runnable project&#8217;s compiler settings, into <code>target/micronaut-dev/siblings</code> of the runnable
+project: the manifest names it as <code>micronaut.dev.compile.sibling-output</code>, each generation reads it first, and <code>package</code>
+does not, so a later <code>mvn package</code> without <code>clean</code> leaves those classes out. The launcher empties it when it starts,
+unless <code>mn:test</code> or another <code>mn:dev</code> is using it. A reactor whose modules
 need different compiler settings runs with <code>-Dmn.dev.compile=build-tool</code>, where Maven compiles each module as it is
 configured.</p>
 </div>

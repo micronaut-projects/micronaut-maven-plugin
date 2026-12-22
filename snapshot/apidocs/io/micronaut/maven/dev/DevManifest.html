@@ -64,6 +64,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#TRIGGER_FILE_NAME" tabindex="0">TRIGGER_FILE_NAME</a></li>
 <li><a href="#DIRECTORY_NAME" tabindex="0">DIRECTORY_NAME</a></li>
 <li><a href="#GENERATIONS_DIRECTORY_NAME" tabindex="0">GENERATIONS_DIRECTORY_NAME</a></li>
+<li><a href="#SIBLINGS_DIRECTORY_NAME" tabindex="0">SIBLINGS_DIRECTORY_NAME</a></li>
 <li><a href="#BIND_LOOPBACK" tabindex="0">BIND_LOOPBACK</a></li>
 </ol>
 </li>
@@ -167,8 +168,14 @@ lowest precedence.</div>
 <div class="block">The name of the directory beside the manifest holding the launcher's generations.</div>
 </div>
 <div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#TRIGGER_FILE_NAME" class="member-name-link">TRIGGER_FILE_NAME</a></code></div>
+<div class="col-second even-row-color"><code><a href="#SIBLINGS_DIRECTORY_NAME" class="member-name-link">SIBLINGS_DIRECTORY_NAME</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">The name of the directory, under <a href="#DIRECTORY_NAME">"micronaut-dev"</a> in the runnable project's build directory, that the launcher
+compiles the sources of the other reactor projects into.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#TRIGGER_FILE_NAME" class="member-name-link">TRIGGER_FILE_NAME</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">The name of the trigger file the launcher watches in build-tool mode.</div>
 </div>
 </div>
@@ -353,10 +360,29 @@ application configures wins.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="SIBLINGS_DIRECTORY_NAME">
+<h3>SIBLINGS_DIRECTORY_NAME</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-83">SIBLINGS_DIRECTORY_NAME</a></span></div>
+<div class="block">The name of the directory, under <a href="#DIRECTORY_NAME">"micronaut-dev"</a> in the runnable project's build directory, that the launcher
+compiles the sources of the other reactor projects into. Package does not read it and clean removes it. The same for
+<code>mn:dev</code> and <code>mn:test</code>, which share it as they share the class output.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#io.micronaut.maven.dev.DevManifest.SIBLINGS_DIRECTORY_NAME">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="BIND_LOOPBACK">
 <h3>BIND_LOOPBACK</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-82">BIND_LOOPBACK</a></span></div>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-89">BIND_LOOPBACK</a></span></div>
 <div class="block">The entry of whether the launcher binds the application's HTTP server to <code>localhost</code> by default, at the
 lowest precedence.</div>
 <dl class="notes">
@@ -382,7 +408,7 @@ lowest precedence.</div>
 <section class="detail" id="of(org.apache.maven.project.MavenProject,java.util.List,io.micronaut.maven.dev.DevManifest.Settings,java.util.List,java.util.List,java.util.List,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator,java.nio.file.Path)">
 <h3>of</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-114">of</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-122">of</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.project.MavenProject&gt;&nbsp;reactor,
  <a href="DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a>&nbsp;settings,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/File.html" title="class or interface in java.io" class="external-link">File</a>&gt;&nbsp;runtimeClasspath,
@@ -411,7 +437,7 @@ lowest precedence.</div>
 <section class="detail" id="withTests(org.apache.maven.project.MavenProject,io.micronaut.maven.dev.DevManifest.TestSettings,java.util.List,java.util.List,java.util.List,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator)">
 <h3>withTests</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-207">withTests</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-235">withTests</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  <a href="DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a>&nbsp;settings,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/File.html" title="class or interface in java.io" class="external-link">File</a>&gt;&nbsp;testCompileClasspath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/File.html" title="class or interface in java.io" class="external-link">File</a>&gt;&nbsp;testProcessorPath,
@@ -427,8 +453,7 @@ and the settings of the <code>mn:test</code> goal are added to the entries of ru
 <dd><code>testCompileClasspath</code> - the test compile classpath: the reloadable outputs first, then the modules</dd>
 <dd><code>testProcessorPath</code> - the test annotation processor path</dd>
 <dd><code>reactorTestProjects</code> - the reactor projects whose test-jar the tests depend on: their test sources compile
-                           into the project's test output, which the generation reads first, as a dependency's
-                           sources compile into the application's output</dd>
+                           into the project's test output, which the generation reads first</dd>
 <dd><code>evaluator</code> - what evaluates the expressions of the compiler plugin's configuration</dd>
 <dt>Returns:</dt>
 <dd>this manifest</dd>
@@ -440,7 +465,7 @@ and the settings of the <code>mn:test</code> goal are added to the entries of ru
 <section class="detail" id="withBindLoopback(boolean)">
 <h3>withBindLoopback</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-290">withBindLoopback</a></span><wbr><span class="parameters">(boolean&nbsp;bindLoopback)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-318">withBindLoopback</a></span><wbr><span class="parameters">(boolean&nbsp;bindLoopback)</span></div>
 <div class="block">Sets whether the launcher binds the application's HTTP server to <code>localhost</code> by default: it applies
 <code>micronaut.server.host=localhost</code> as the property source of the lowest precedence, so that a host the
 application configures wins.</div>
@@ -457,7 +482,7 @@ application configures wins.</div>
 <section class="detail" id="entries()">
 <h3>entries</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-298">entries</a></span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-326">entries</a></span>()</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the entries of the manifest</dd>
@@ -469,7 +494,7 @@ application configures wins.</div>
 <section class="detail" id="writeTo(java.nio.file.Path)">
 <h3>writeTo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-309">writeTo</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;directory)</span>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-337">writeTo</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;directory)</span>
              throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
 <div class="block">Writes the manifest and its argument files.</div>
 <dl class="notes">
@@ -487,7 +512,7 @@ application configures wins.</div>
 <section class="detail" id="processorPaths(org.apache.maven.project.MavenProject,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator,org.eclipse.aether.artifact.ArtifactTypeRegistry)">
 <h3>processorPaths</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-335">processorPaths</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-363">processorPaths</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator&nbsp;evaluator,
  org.eclipse.aether.artifact.ArtifactTypeRegistry&nbsp;types)</span>
                                                  throws <span class="exceptions">org.codehaus.plexus.component.configurator.expression.ExpressionEvaluationException</span></div>
@@ -512,7 +537,7 @@ path names no version.</div>
 <section class="detail" id="testProcessorPaths(org.apache.maven.project.MavenProject,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator,org.eclipse.aether.artifact.ArtifactTypeRegistry)">
 <h3>testProcessorPaths</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-351">testProcessorPaths</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-379">testProcessorPaths</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator&nbsp;evaluator,
  org.eclipse.aether.artifact.ArtifactTypeRegistry&nbsp;types)</span>
                                                      throws <span class="exceptions">org.codehaus.plexus.component.configurator.expression.ExpressionEvaluationException</span></div>
@@ -536,7 +561,7 @@ the plugin's, where a build declares processors for its tests only.</div>
 <section class="detail" id="managementKey(org.eclipse.aether.graph.Dependency)">
 <h3>managementKey</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-404">managementKey</a></span><wbr><span class="parameters">(org.eclipse.aether.graph.Dependency&nbsp;dependency)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-432">managementKey</a></span><wbr><span class="parameters">(org.eclipse.aether.graph.Dependency&nbsp;dependency)</span></div>
 <div class="block">The key the dependency management versions a processor path entry by: its group, artifact, type and classifier
 as the path declares them, as Maven keys a managed dependency.</div>
 <dl class="notes">
@@ -552,7 +577,7 @@ as the path declares them, as Maven keys a managed dependency.</div>
 <section class="detail" id="managementKey(java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>managementKey</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-418">managementKey</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-446">managementKey</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;type,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;classifier)</span></div>
@@ -573,7 +598,7 @@ as the path declares them, as Maven keys a managed dependency.</div>
 <section class="detail" id="sourceRoots(org.apache.maven.project.MavenProject)">
 <h3>sourceRoots</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-541">sourceRoots</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-569">sourceRoots</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project)</span></div>
 <div class="block">The source and resource roots of a project as configured: the compile source roots, a build-helper's
 included, the resource directories, and <code>src/main/groovy</code>.</div>
 <dl class="notes">
@@ -589,7 +614,7 @@ included, the resource directories, and <code>src/main/groovy</code>.</div>
 <section class="detail" id="testSourceRoots(org.apache.maven.project.MavenProject)">
 <h3>testSourceRoots</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-573">testSourceRoots</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/dev/DevManifest.html#line-601">testSourceRoots</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project)</span></div>
 <div class="block">The test source and resource roots of a project as configured: the test compile source roots, the test
 resource directories, and <code>src/test/groovy</code>.</div>
 <dl class="notes">

@@ -10,7 +10,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content="Apache Maven Doxia Site Renderer 2.0.0" />
-    <meta name="date" content="2026-12-22 16:49:24 UTC" />
+    <meta name="date" content="2026-12-22 18:45:48 UTC" />
     <title>Running an application in development mode – Micronaut Maven Plugin - Plugin</title>
     <link rel="stylesheet" href="../css/apache-maven-fluido-2.0.0-M11.min.css" />
     <link rel="stylesheet" href="../css/site.css" />
@@ -43,7 +43,9 @@
       <li class="dropdown">
         <a class="dropdown-toggle" data-toggle="dropdown">Examples <b class="caret"></b></a>
         <ul class="dropdown-menu">
-            <li><a>Running in development mode</a></li>
+            <li><a>Running with mn:run (deprecated)</a></li>
+            <li><a href="../examples/dev.html">Development mode with mn:dev</a></li>
+            <li><a href="../examples/test.html">Continuous testing with mn:test</a></li>
             <li><a href="../examples/package.html">Packaging</a></li>
             <li><a href="../dockerfile-mojo.html">Generating Dockerfiles</a></li>
             <li><a href="../examples/deploy.html">Deploying Docker images</a></li>
@@ -118,7 +120,7 @@
           <ul class="breadcrumb">
         <li id="publishDate">Last Published: 2026-11-27<span class="divider">|</span>
 </li>
-          <li id="projectVersion">Version: 5.1.1-SNAPSHOT</li>
+          <li id="projectVersion">Version: 5.2.0-SNAPSHOT</li>
           </ul>
         </div>
       </header>
@@ -126,6 +128,21 @@
 <h1>Running an application in development mode</h1>
 <div id="preamble">
 <div class="sectionbody">
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<code>mn:run</code> is deprecated and will be removed in Micronaut 6. Use <a href="dev.html"><code>mn:dev</code></a> instead. The goal logs
+a warning saying so when the application starts and when the goal finishes. <code>mn:dev</code> needs Micronaut Core 5.3 or later
+in the application&#8217;s dependency management, while <code>mn:run</code> also works with older versions: an application on an older
+version keeps using <code>mn:run</code> until it upgrades.
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
 <p>It watches for changes in the project tree, and if they match certain conditions, it will recompile and restart the
 application.</p>
@@ -204,7 +221,7 @@ deals with file changes and JVM restarts.</p>
             <span style="color:#070;font-weight:bold">&lt;plugin&gt;</span>
                 <span style="color:#070;font-weight:bold">&lt;groupId&gt;</span>io.micronaut.maven<span style="color:#070;font-weight:bold">&lt;/groupId&gt;</span>
                 <span style="color:#070;font-weight:bold">&lt;artifactId&gt;</span>micronaut-maven-plugin<span style="color:#070;font-weight:bold">&lt;/artifactId&gt;</span>
-                <span style="color:#070;font-weight:bold">&lt;version&gt;</span>5.1.1-SNAPSHOT<span style="color:#070;font-weight:bold">&lt;/version&gt;</span>
+                <span style="color:#070;font-weight:bold">&lt;version&gt;</span>5.2.0-SNAPSHOT<span style="color:#070;font-weight:bold">&lt;/version&gt;</span>
                 <span style="color:#070;font-weight:bold">&lt;configuration&gt;</span>
                     <span style="color:#070;font-weight:bold">&lt;watches&gt;</span>
                         <span style="color:#070;font-weight:bold">&lt;watch&gt;</span>
