@@ -228,8 +228,7 @@ public final class DevManifest {
      * @param testCompileClasspath the test compile classpath: the reloadable outputs first, then the modules
      * @param testProcessorPath the test annotation processor path
      * @param reactorTestProjects the reactor projects whose test-jar the tests depend on: their test sources compile
-     *                            into the project's test output, which the generation reads first, as a dependency's
-     *                            sources compile into the application's output
+     *                            into the project's test output, which the generation reads first
      * @param evaluator what evaluates the expressions of the compiler plugin's configuration
      * @return this manifest
      */
