@@ -135,7 +135,7 @@
 <span class="source-line-no">122</span><span id="line-122">    /**</span>
 <span class="source-line-no">123</span><span id="line-123">     * List of additional arguments that will be passed to the application.</span>
 <span class="source-line-no">124</span><span id="line-124">     */</span>
-<span class="source-line-no">125</span><span id="line-125">    @Parameter(property = RunMojo.MN_APP_ARGS)</span>
+<span class="source-line-no">125</span><span id="line-125">    @Parameter(property = MojoUtils.MN_APP_ARGS)</span>
 <span class="source-line-no">126</span><span id="line-126">    protected List&lt;String&gt; appArguments;</span>
 <span class="source-line-no">127</span><span id="line-127"></span>
 <span class="source-line-no">128</span><span id="line-128">    /**</span>
@@ -150,7 +150,7 @@
 <span class="source-line-no">137</span><span id="line-137">     * The main class of the application, as defined in the</span>
 <span class="source-line-no">138</span><span id="line-138">     * &lt;a href="https://www.mojohaus.org/exec-maven-plugin/java-mojo.html#mainClass"&gt;Exec Maven Plugin&lt;/a&gt;.</span>
 <span class="source-line-no">139</span><span id="line-139">     */</span>
-<span class="source-line-no">140</span><span id="line-140">    @Parameter(defaultValue = RunMojo.EXEC_MAIN_CLASS, required = true)</span>
+<span class="source-line-no">140</span><span id="line-140">    @Parameter(defaultValue = MojoUtils.EXEC_MAIN_CLASS, required = true)</span>
 <span class="source-line-no">141</span><span id="line-141">    protected String mainClass;</span>
 <span class="source-line-no">142</span><span id="line-142"></span>
 <span class="source-line-no">143</span><span id="line-143">    /**</span>

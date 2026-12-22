@@ -1,0 +1,807 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DevManifest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven.dev</a> &gt; <span class="el_source">DevManifest.java</span></div><h1>DevManifest.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven.dev;
+
+import org.apache.maven.model.Plugin;
+import org.apache.maven.model.PluginExecution;
+import org.apache.maven.model.Resource;
+import org.apache.maven.project.MavenProject;
+import org.codehaus.plexus.component.configurator.expression.ExpressionEvaluationException;
+import org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator;
+import org.codehaus.plexus.util.xml.Xpp3Dom;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.ArtifactType;
+import org.eclipse.aether.artifact.ArtifactTypeRegistry;
+import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.artifact.DefaultArtifactType;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.graph.Exclusion;
+import org.eclipse.aether.util.artifact.JavaScopes;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+
+/**
+ * The manifest {@code io.micronaut.dev.MicronautDevMain} reads, built from the Maven model: the
+ * classpaths, the roots, the compiler options as the compiler plugin is configured, and the settings
+ * of the {@code mn:dev} goal. Written as a properties file beside argument files holding the long
+ * classpaths, under {@code target/micronaut-dev}.
+ *
+ * @since 5.2.0
+ */
+public final class DevManifest {
+
+    /**
+     * The name of the manifest file.
+     */
+    public static final String FILE_NAME = &quot;dev.properties&quot;;
+
+    /**
+     * The name of the trigger file the launcher watches in build-tool mode.
+     */
+    public static final String TRIGGER_FILE_NAME = &quot;reload&quot;;
+
+    /**
+     * The name of the directory under the build directory holding the manifest.
+     */
+    public static final String DIRECTORY_NAME = &quot;micronaut-dev&quot;;
+
+    /**
+     * The name of the directory beside the manifest holding the launcher's generations.
+     */
+    public static final String GENERATIONS_DIRECTORY_NAME = &quot;generations&quot;;
+
+    /**
+     * The entry of whether the launcher binds the application's HTTP server to {@code localhost} by default, at the
+     * lowest precedence.
+     */
+    public static final String BIND_LOOPBACK = &quot;micronaut.dev.bind-loopback&quot;;
+
+    private static final String PREFIX = &quot;micronaut.dev.&quot;;
+    private static final String RELOADABLE = PREFIX + &quot;reloadable&quot;;
+    // the type and classifier a processor path declares, which the dependency management keys a version by
+    private static final String DECLARED_TYPE = &quot;micronaut.maven.declaredType&quot;;
+    private static final String DECLARED_CLASSIFIER = &quot;micronaut.maven.declaredClassifier&quot;;
+    private static final String COMPILER_PLUGIN = &quot;org.apache.maven.plugins:maven-compiler-plugin&quot;;
+    private static final String DEFAULT_COMPILE_EXECUTION = &quot;default-compile&quot;;
+    private static final String DEFAULT_TEST_COMPILE_EXECUTION = &quot;default-testCompile&quot;;
+    private static final String GENERATED_SOURCES = &quot;generated-sources/annotations&quot;;
+    private static final String GENERATED_TEST_SOURCES = &quot;generated-test-sources/test-annotations&quot;;
+
+<span class="fc" id="L95">    private final Map&lt;String, String&gt; entries = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L96">    private final Map&lt;String, List&lt;String&gt;&gt; argumentFiles = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L98">    private DevManifest() {</span>
+<span class="fc" id="L99">    }</span>
+
+    /**
+     * Builds the manifest of a project.
+     *
+     * @param project the runnable project
+     * @param reactor the reactor projects the runnable one depends on, itself included, whose outputs are reloadable
+     * @param settings the goal's settings
+     * @param runtimeClasspath the runtime classpath: the modules, never a reactor project's output
+     * @param compileClasspath the compile classpath, the modules only
+     * @param processorPath the annotation processor path
+     * @param evaluator what evaluates the expressions of the compiler plugin's configuration
+     * @param directory the directory the manifest is written to, which holds the trigger file
+     * @return the manifest
+     */
+    public static DevManifest of(MavenProject project,
+                                 List&lt;MavenProject&gt; reactor,
+                                 Settings settings,
+                                 List&lt;File&gt; runtimeClasspath,
+                                 List&lt;File&gt; compileClasspath,
+                                 List&lt;File&gt; processorPath,
+                                 ExpressionEvaluator evaluator,
+                                 Path directory) {
+<span class="fc" id="L122">        DevManifest manifest = new DevManifest();</span>
+<span class="fc" id="L123">        Path build = Path.of(project.getBuild().getDirectory());</span>
+        // a test run has no application main: the launcher only requires one in run mode
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (settings.mainClass() != null) {</span>
+<span class="fc" id="L126">            manifest.entries.put(PREFIX + &quot;main-class&quot;, settings.mainClass());</span>
+        }
+<span class="fc" id="L128">        manifest.entries.put(PREFIX + &quot;project-dir&quot;, project.getBasedir().getAbsolutePath());</span>
+<span class="fc" id="L129">        manifest.entries.put(PREFIX + &quot;strategy&quot;, settings.strategy());</span>
+<span class="fc" id="L130">        manifest.entries.put(PREFIX + &quot;runtime-classpath&quot;, manifest.argumentFile(&quot;runtime.argfile&quot;, paths(runtimeClasspath)));</span>
+        // the runnable project's output first: a dependency's source compiles into it, and the generation reads the
+        // roots in order, so the new class is found before the dependency's own copy
+<span class="fc" id="L133">        List&lt;String&gt; reloadable = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L134">        reloadable.add(project.getBuild().getOutputDirectory());</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        for (MavenProject reactorProject : reactor) {</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">            if (!reloadable.contains(reactorProject.getBuild().getOutputDirectory())) {</span>
+<span class="fc" id="L137">                reloadable.add(reactorProject.getBuild().getOutputDirectory());</span>
+            }
+<span class="fc" id="L139">        }</span>
+<span class="fc" id="L140">        manifest.entries.put(RELOADABLE, String.join(File.pathSeparator, reloadable));</span>
+<span class="fc" id="L141">        manifest.entries.put(PREFIX + &quot;compile-classpath&quot;, manifest.argumentFile(&quot;compile.argfile&quot;, paths(compileClasspath)));</span>
+<span class="fc" id="L142">        manifest.entries.put(PREFIX + &quot;processor-path&quot;, manifest.argumentFile(&quot;processors.argfile&quot;, paths(processorPath)));</span>
+        // the sources of every reloadable project, the runnable one and the reactor projects it depends on: a
+        // change in a dependency compiles into the runnable project's output, which the generation reads first
+<span class="fc" id="L145">        List&lt;String&gt; javaSources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L146">        List&lt;String&gt; groovySources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L147">        List&lt;String&gt; resources = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        for (MavenProject reactorProject : reactor) {</span>
+<span class="fc" id="L149">            javaSources.addAll(existing(userSourceRoots(reactorProject)));</span>
+<span class="fc" id="L150">            groovySources.addAll(existing(List.of(groovyRoot(reactorProject))));</span>
+<span class="fc" id="L151">            resources.addAll(liveResourceRoots(reactorProject));</span>
+<span class="fc" id="L152">        }</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (!javaSources.isEmpty()) {</span>
+<span class="fc" id="L154">            manifest.entries.put(PREFIX + &quot;sources.java&quot;, String.join(File.pathSeparator, javaSources));</span>
+        }
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (!groovySources.isEmpty()) {</span>
+<span class="fc" id="L157">            manifest.entries.put(PREFIX + &quot;sources.groovy&quot;, String.join(File.pathSeparator, groovySources));</span>
+        }
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (!resources.isEmpty()) {</span>
+<span class="fc" id="L160">            manifest.entries.put(PREFIX + &quot;resources.config&quot;, String.join(File.pathSeparator, resources));</span>
+<span class="fc" id="L161">            putResourceKind(manifest.entries, &quot;views&quot;, resources, &quot;views&quot;);</span>
+<span class="fc" id="L162">            putResourceKind(manifest.entries, &quot;static&quot;, resources, &quot;static&quot;, &quot;public&quot;);</span>
+<span class="fc" id="L163">            putResourceKind(manifest.entries, &quot;i18n&quot;, resources, &quot;i18n&quot;);</span>
+        }
+<span class="fc" id="L165">        manifest.entries.put(PREFIX + &quot;compile.mode&quot;, settings.compile());</span>
+<span class="fc" id="L166">        manifest.entries.put(PREFIX + &quot;compile.incremental&quot;, String.valueOf(settings.incremental()));</span>
+<span class="fc" id="L167">        String output = project.getBuild().getOutputDirectory();</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (!javaSources.isEmpty()) {</span>
+<span class="fc" id="L169">            manifest.entries.put(PREFIX + &quot;compile.java.output&quot;, output);</span>
+<span class="fc" id="L170">            manifest.entries.put(PREFIX + &quot;compile.java.generated-sources&quot;, build.resolve(GENERATED_SOURCES).toString());</span>
+<span class="fc" id="L171">            List&lt;String&gt; options = javacOptions(project, evaluator, false);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (!options.isEmpty()) {</span>
+<span class="fc" id="L173">                manifest.entries.put(PREFIX + &quot;compile.java.options&quot;, manifest.argumentFile(&quot;java-options.argfile&quot;, options));</span>
+            }
+        }
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (!groovySources.isEmpty()) {</span>
+<span class="fc" id="L177">            manifest.entries.put(PREFIX + &quot;compile.groovy.output&quot;, output);</span>
+        }
+<span class="fc" id="L179">        manifest.entries.put(PREFIX + &quot;build-tool&quot;, &quot;maven&quot;);</span>
+<span class="fc" id="L180">        manifest.entries.put(PREFIX + &quot;build-tool.trigger&quot;, directory.resolve(TRIGGER_FILE_NAME).toString());</span>
+        // the snapshots of the reloadable roots go beside the manifest, under target, never into a build directory
+        // the key is named after the directory it names
+<span class="fc" id="L183">        manifest.entries.put(PREFIX + GENERATIONS_DIRECTORY_NAME, directory.resolve(GENERATIONS_DIRECTORY_NAME).toString());</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        if (!settings.retain().isEmpty()) {</span>
+<span class="fc" id="L185">            manifest.entries.put(PREFIX + &quot;retain&quot;, String.join(&quot;,&quot;, settings.retain()));</span>
+        }
+<span class="fc" id="L187">        manifest.entries.put(PREFIX + &quot;livereload.port&quot;, String.valueOf(settings.liveReloadPort()));</span>
+<span class="fc" id="L188">        manifest.entries.put(PREFIX + &quot;livereload.inject-script&quot;, String.valueOf(settings.liveReloadInjectScript()));</span>
+<span class="fc" id="L189">        return manifest;</span>
+    }
+
+    /**
+     * Switches the manifest to test mode: the runtime runs the project's tests instead of its application. The
+     * test sources and resources of the project, their output, the test compile classpath and processor path,
+     * and the settings of the {@code mn:test} goal are added to the entries of run mode, which stay.
+     *
+     * @param project the project whose tests run
+     * @param settings the goal's test settings
+     * @param testCompileClasspath the test compile classpath: the reloadable outputs first, then the modules
+     * @param testProcessorPath the test annotation processor path
+     * @param reactorTestProjects the reactor projects whose test-jar the tests depend on: their test sources compile
+     *                            into the project's test output, which the generation reads first, as a dependency's
+     *                            sources compile into the application's output
+     * @param evaluator what evaluates the expressions of the compiler plugin's configuration
+     * @return this manifest
+     */
+    public DevManifest withTests(MavenProject project,
+                                 TestSettings settings,
+                                 List&lt;File&gt; testCompileClasspath,
+                                 List&lt;File&gt; testProcessorPath,
+                                 List&lt;MavenProject&gt; reactorTestProjects,
+                                 ExpressionEvaluator evaluator) {
+<span class="fc" id="L213">        Path build = Path.of(project.getBuild().getDirectory());</span>
+<span class="fc" id="L214">        entries.put(PREFIX + &quot;mode&quot;, &quot;test&quot;);</span>
+<span class="fc" id="L215">        List&lt;String&gt; javaSources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L216">        List&lt;String&gt; groovySources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L217">        List&lt;String&gt; resources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L218">        List&lt;MavenProject&gt; testProjects = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L219">        testProjects.add(project);</span>
+<span class="fc" id="L220">        testProjects.addAll(reactorTestProjects);</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        for (MavenProject testProject : testProjects) {</span>
+<span class="fc" id="L222">            List&lt;String&gt; java = existing(userTestSourceRoots(testProject));</span>
+<span class="fc" id="L223">            List&lt;String&gt; groovy = existing(List.of(groovyTestRoot(testProject)));</span>
+<span class="pc bpc" id="L224" title="1 of 4 branches missed.">            if (java.isEmpty() &amp;&amp; groovy.isEmpty()) {</span>
+                // every test source of the project is generated under its build directory: the runtime finds the
+                // tests to run in the outputs of the test source roots, so those the build compiled them from stand
+                // for them
+<span class="fc" id="L228">                java = existing(generatedTestSourceRoots(testProject));</span>
+            }
+<span class="fc" id="L230">            javaSources.addAll(java);</span>
+<span class="fc" id="L231">            groovySources.addAll(groovy);</span>
+<span class="fc" id="L232">            resources.addAll(liveTestResourceRoots(testProject));</span>
+<span class="fc" id="L233">        }</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">        if (!javaSources.isEmpty()) {</span>
+<span class="fc" id="L235">            entries.put(PREFIX + &quot;test.sources.java&quot;, String.join(File.pathSeparator, javaSources));</span>
+        }
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (!groovySources.isEmpty()) {</span>
+<span class="fc" id="L238">            entries.put(PREFIX + &quot;test.sources.groovy&quot;, String.join(File.pathSeparator, groovySources));</span>
+        }
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">        if (!resources.isEmpty()) {</span>
+<span class="nc" id="L241">            entries.put(PREFIX + &quot;test.resources.config&quot;, String.join(File.pathSeparator, resources));</span>
+        }
+        // the tests compile into the test output whatever their language, as the build does
+<span class="fc" id="L244">        String output = project.getBuild().getTestOutputDirectory();</span>
+        // the test output is reloadable, ahead of the application's as on the build's test classpath, even when no
+        // test source root is watched: tests generated under the build directory were compiled there by the build
+<span class="fc" id="L247">        List&lt;String&gt; reloadable = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L248">        reloadable.add(output);</span>
+<span class="fc" id="L249">        reloadable.add(entries.get(RELOADABLE));</span>
+        // a sibling's test-jar loads from its test output, after the main outputs its classes use
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        for (MavenProject reactorProject : reactorTestProjects) {</span>
+<span class="fc" id="L252">            reloadable.add(reactorProject.getBuild().getTestOutputDirectory());</span>
+<span class="fc" id="L253">        }</span>
+<span class="fc" id="L254">        entries.put(RELOADABLE, String.join(File.pathSeparator, reloadable));</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (!javaSources.isEmpty()) {</span>
+<span class="fc" id="L256">            entries.put(PREFIX + &quot;test.compile.java.output&quot;, output);</span>
+<span class="fc" id="L257">            entries.put(PREFIX + &quot;test.compile.java.generated-sources&quot;, testProcessorOutput(build, javaSources).toString());</span>
+<span class="fc" id="L258">            List&lt;String&gt; options = javacOptions(project, evaluator, true);</span>
+<span class="pc bpc" id="L259" title="1 of 2 branches missed.">            if (!options.isEmpty()) {</span>
+<span class="nc" id="L260">                entries.put(PREFIX + &quot;test.compile.java.options&quot;, argumentFile(&quot;test-java-options.argfile&quot;, options));</span>
+            }
+        }
+<span class="fc bfc" id="L263" title="All 2 branches covered.">        if (!groovySources.isEmpty()) {</span>
+<span class="fc" id="L264">            entries.put(PREFIX + &quot;test.compile.groovy.output&quot;, output);</span>
+        }
+<span class="fc" id="L266">        entries.put(PREFIX + &quot;test.compile-classpath&quot;, argumentFile(&quot;test-compile.argfile&quot;, paths(testCompileClasspath)));</span>
+<span class="fc" id="L267">        entries.put(PREFIX + &quot;test.processor-path&quot;, argumentFile(&quot;test-processors.argfile&quot;, paths(testProcessorPath)));</span>
+<span class="fc" id="L268">        entries.put(PREFIX + &quot;test.runner&quot;, settings.runner());</span>
+<span class="fc" id="L269">        entries.put(PREFIX + &quot;test.selection&quot;, settings.selection());</span>
+<span class="fc" id="L270">        entries.put(PREFIX + &quot;test.initial-run&quot;, String.valueOf(settings.initialRun()));</span>
+<span class="fc" id="L271">        entries.put(PREFIX + &quot;test.once&quot;, String.valueOf(settings.once()));</span>
+<span class="fc" id="L272">        entries.put(PREFIX + &quot;test.reports&quot;, settings.reports().toString());</span>
+<span class="fc" id="L273">        entries.put(PREFIX + &quot;test.html-report&quot;, settings.htmlReport().toString());</span>
+<span class="fc" id="L274">        entries.put(PREFIX + &quot;test.html-report-path&quot;, settings.reportPath());</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">        if (!settings.filter().isEmpty()) {</span>
+<span class="fc" id="L276">            entries.put(PREFIX + &quot;test.filter&quot;, String.join(&quot;,&quot;, settings.filter()));</span>
+        }
+<span class="fc" id="L278">        settings.parameters().forEach((key, value) -&gt; entries.put(PREFIX + &quot;test.parameters.&quot; + key, value));</span>
+<span class="fc" id="L279">        return this;</span>
+    }
+
+    /**
+     * Sets whether the launcher binds the application's HTTP server to {@code localhost} by default: it applies
+     * {@code micronaut.server.host=localhost} as the property source of the lowest precedence, so that a host the
+     * application configures wins.
+     *
+     * @param bindLoopback whether to bind to {@code localhost}
+     * @return this manifest
+     */
+    public DevManifest withBindLoopback(boolean bindLoopback) {
+<span class="fc" id="L291">        entries.put(BIND_LOOPBACK, String.valueOf(bindLoopback));</span>
+<span class="fc" id="L292">        return this;</span>
+    }
+
+    /**
+     * @return the entries of the manifest
+     */
+    public Map&lt;String, String&gt; entries() {
+<span class="fc" id="L299">        return Map.copyOf(entries);</span>
+    }
+
+    /**
+     * Writes the manifest and its argument files.
+     *
+     * @param directory the directory, {@code target/micronaut-dev}
+     * @return the manifest file
+     * @throws IOException if a file cannot be written
+     */
+    public Path writeTo(Path directory) throws IOException {
+<span class="fc" id="L310">        Files.createDirectories(directory);</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        for (Map.Entry&lt;String, List&lt;String&gt;&gt; argumentFile : argumentFiles.entrySet()) {</span>
+<span class="fc" id="L312">            Files.write(directory.resolve(argumentFile.getKey()), argumentFile.getValue(), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L313">        }</span>
+<span class="fc" id="L314">        Properties properties = new Properties();</span>
+<span class="fc" id="L315">        properties.putAll(entries);</span>
+<span class="fc" id="L316">        Path file = directory.resolve(FILE_NAME);</span>
+<span class="fc" id="L317">        try (OutputStream out = Files.newOutputStream(file)) {</span>
+<span class="fc" id="L318">            properties.store(out, &quot;Written by the Micronaut Maven Plugin for io.micronaut.dev.MicronautDevMain&quot;);</span>
+        }
+<span class="fc" id="L320">        return file;</span>
+    }
+
+    /**
+     * The annotation processor path the compiler plugin is configured with: every {@code &lt;path&gt;} of
+     * {@code annotationProcessorPaths}, as dependencies to resolve with the exclusions the path declares,
+     * versioned by the dependency management when {@code annotationProcessorPathsUseDepMgmt} is set or the
+     * path names no version.
+     *
+     * @param project the project
+     * @param evaluator what evaluates expressions
+     * @param types the session's artifact types, which map a path's {@code type} to its artifact
+     * @return the artifacts, and whether the dependency management applies
+     * @throws ExpressionEvaluationException if an expression cannot be evaluated
+     */
+    public static ProcessorPaths processorPaths(MavenProject project, ExpressionEvaluator evaluator, ArtifactTypeRegistry types) throws ExpressionEvaluationException {
+<span class="fc" id="L336">        Xpp3Dom configuration = compilerConfiguration(project, DEFAULT_COMPILE_EXECUTION);</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        return processorPaths(configuration, configuration == null ? null : configuration.getChild(&quot;annotationProcessorPaths&quot;), evaluator, types);</span>
+    }
+
+    /**
+     * The annotation processor path the tests compile with, as the compiler plugin's {@code testCompile} reads it:
+     * {@code annotationProcessorPaths}, with the {@code default-testCompile} execution's configuration merged over
+     * the plugin's, where a build declares processors for its tests only.
+     *
+     * @param project the project
+     * @param evaluator what evaluates expressions
+     * @param types the session's artifact types, which map a path's {@code type} to its artifact
+     * @return the artifacts, and whether the dependency management applies
+     * @throws ExpressionEvaluationException if an expression cannot be evaluated
+     */
+    public static ProcessorPaths testProcessorPaths(MavenProject project, ExpressionEvaluator evaluator, ArtifactTypeRegistry types) throws ExpressionEvaluationException {
+<span class="fc" id="L352">        Xpp3Dom configuration = compilerConfiguration(project, DEFAULT_TEST_COMPILE_EXECUTION);</span>
+<span class="pc bpc" id="L353" title="1 of 2 branches missed.">        return processorPaths(configuration, configuration == null ? null : configuration.getChild(&quot;annotationProcessorPaths&quot;), evaluator, types);</span>
+    }
+
+    private static ProcessorPaths processorPaths(Xpp3Dom configuration, Xpp3Dom paths, ExpressionEvaluator evaluator, ArtifactTypeRegistry types) throws ExpressionEvaluationException {
+<span class="fc bfc" id="L357" title="All 2 branches covered.">        if (configuration == null) {</span>
+<span class="fc" id="L358">            return new ProcessorPaths(List.of(), false);</span>
+        }
+<span class="fc" id="L360">        boolean managed = Boolean.parseBoolean(childValue(configuration, &quot;annotationProcessorPathsUseDepMgmt&quot;, evaluator));</span>
+<span class="fc" id="L361">        List&lt;Dependency&gt; dependencies = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L362" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">            for (Xpp3Dom path : paths.getChildren()) {</span>
+<span class="fc" id="L364">                Dependency dependency = processorPath(path, evaluator, types);</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">                if (dependency != null) {</span>
+                    // a path without a version takes its own from the dependency management, which manages what
+                    // the paths depend on only with annotationProcessorPathsUseDepMgmt
+<span class="fc" id="L368">                    dependencies.add(dependency);</span>
+                }
+            }
+        }
+<span class="fc" id="L372">        return new ProcessorPaths(dependencies, managed);</span>
+    }
+
+    /**
+     * A {@code &lt;path&gt;} of {@code annotationProcessorPaths} as a dependency to resolve, or null when it names
+     * no group or artifact.
+     */
+    private static Dependency processorPath(Xpp3Dom path, ExpressionEvaluator evaluator, ArtifactTypeRegistry types) throws ExpressionEvaluationException {
+<span class="fc" id="L380">        String groupId = childValue(path, &quot;groupId&quot;, evaluator);</span>
+<span class="fc" id="L381">        String artifactId = childValue(path, &quot;artifactId&quot;, evaluator);</span>
+<span class="pc bpc" id="L382" title="1 of 4 branches missed.">        if (groupId == null || artifactId == null) {</span>
+<span class="fc" id="L383">            return null;</span>
+        }
+<span class="fc" id="L385">        String version = childValue(path, &quot;version&quot;, evaluator);</span>
+<span class="fc" id="L386">        String classifier = childValue(path, &quot;classifier&quot;, evaluator);</span>
+<span class="fc" id="L387">        String type = childValue(path, &quot;type&quot;, evaluator);</span>
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        String typeId = type == null ? &quot;jar&quot; : type;</span>
+<span class="fc" id="L389">        ArtifactType artifactType = types.get(typeId);</span>
+        // the type gives the extension and, unless the path names one, the classifier: test-jar is a jar classified tests
+<span class="fc bfc" id="L391" title="All 2 branches covered.">        Artifact artifact = new DefaultArtifact(groupId, artifactId, classifier, null, version == null ? &quot;&quot; : version,</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">            Map.of(DECLARED_TYPE, typeId, DECLARED_CLASSIFIER, classifier == null ? &quot;&quot; : classifier),</span>
+<span class="fc bfc" id="L393" title="All 2 branches covered.">            artifactType == null ? new DefaultArtifactType(typeId) : artifactType);</span>
+<span class="fc" id="L394">        return new Dependency(artifact, JavaScopes.RUNTIME, false, exclusions(path, evaluator));</span>
+    }
+
+    /**
+     * The key the dependency management versions a processor path entry by: its group, artifact, type and classifier
+     * as the path declares them, as Maven keys a managed dependency.
+     *
+     * @param dependency the processor path entry, from {@link #processorPaths}
+     * @return the key
+     */
+    public static String managementKey(Dependency dependency) {
+<span class="fc" id="L405">        Artifact artifact = dependency.getArtifact();</span>
+<span class="fc" id="L406">        return managementKey(artifact.getGroupId(), artifact.getArtifactId(), artifact.getProperty(DECLARED_TYPE, &quot;jar&quot;), artifact.getProperty(DECLARED_CLASSIFIER, &quot;&quot;));</span>
+    }
+
+    /**
+     * The key the dependency management versions a dependency by.
+     *
+     * @param groupId the group
+     * @param artifactId the artifact
+     * @param type the type, {@code jar} when null
+     * @param classifier the classifier, none when null
+     * @return the key
+     */
+    public static String managementKey(String groupId, String artifactId, String type, String classifier) {
+<span class="fc bfc" id="L419" title="All 4 branches covered.">        return groupId + &quot;:&quot; + artifactId + &quot;:&quot; + (type == null ? &quot;jar&quot; : type) + &quot;:&quot; + (classifier == null ? &quot;&quot; : classifier);</span>
+    }
+
+    /**
+     * The exclusions of a processor path entry, as Maven applies them: every classifier and extension of the
+     * excluded module, and a {@code *} matching any group or artifact.
+     */
+    private static List&lt;Exclusion&gt; exclusions(Xpp3Dom path, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+<span class="fc" id="L427">        Xpp3Dom exclusions = path.getChild(&quot;exclusions&quot;);</span>
+<span class="fc bfc" id="L428" title="All 2 branches covered.">        if (exclusions == null) {</span>
+<span class="fc" id="L429">            return List.of();</span>
+        }
+<span class="fc" id="L431">        List&lt;Exclusion&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L432" title="All 2 branches covered.">        for (Xpp3Dom exclusion : exclusions.getChildren(&quot;exclusion&quot;)) {</span>
+<span class="fc" id="L433">            String groupId = childValue(exclusion, &quot;groupId&quot;, evaluator);</span>
+<span class="fc" id="L434">            String artifactId = childValue(exclusion, &quot;artifactId&quot;, evaluator);</span>
+<span class="pc bpc" id="L435" title="1 of 4 branches missed.">            result.add(new Exclusion(groupId == null ? &quot;*&quot; : groupId, artifactId == null ? &quot;*&quot; : artifactId, &quot;*&quot;, &quot;*&quot;));</span>
+        }
+<span class="fc" id="L437">        return result;</span>
+    }
+
+    /**
+     * The javac options as the compiler plugin is configured: {@code -parameters}, the release or the
+     * source and target, the encoding, and the compiler arguments. For the tests, the {@code default-testCompile}
+     * execution's configuration applies, and {@code testRelease}, {@code testSource}, {@code testTarget} and
+     * {@code testCompilerArgument} and {@code testCompilerArguments} win over their main counterparts, as
+     * {@code testCompile} reads them.
+     */
+    static List&lt;String&gt; javacOptions(MavenProject project, ExpressionEvaluator evaluator, boolean test) {
+<span class="fc" id="L448">        List&lt;String&gt; options = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L449" title="All 2 branches covered.">        Xpp3Dom configuration = compilerConfiguration(project, test ? DEFAULT_TEST_COMPILE_EXECUTION : DEFAULT_COMPILE_EXECUTION);</span>
+        try {
+<span class="fc bfc" id="L451" title="All 2 branches covered.">            if (Boolean.parseBoolean(setting(configuration, &quot;parameters&quot;, &quot;maven.compiler.parameters&quot;, project, evaluator))) {</span>
+<span class="fc" id="L452">                options.add(&quot;-parameters&quot;);</span>
+            }
+<span class="fc" id="L454">            String release = compilerSetting(configuration, &quot;release&quot;, test, project, evaluator);</span>
+<span class="fc bfc" id="L455" title="All 2 branches covered.">            if (isPresent(release)) {</span>
+<span class="fc" id="L456">                addOption(options, &quot;--release&quot;, release);</span>
+            } else {
+<span class="fc" id="L458">                addOption(options, &quot;-source&quot;, compilerSetting(configuration, &quot;source&quot;, test, project, evaluator));</span>
+<span class="fc" id="L459">                addOption(options, &quot;-target&quot;, compilerSetting(configuration, &quot;target&quot;, test, project, evaluator));</span>
+            }
+<span class="fc" id="L461">            addOption(options, &quot;-encoding&quot;, setting(configuration, &quot;encoding&quot;, &quot;project.build.sourceEncoding&quot;, project, evaluator));</span>
+<span class="fc bfc" id="L462" title="All 2 branches covered.">            if (configuration != null) {</span>
+<span class="fc" id="L463">                options.addAll(compilerArguments(configuration, evaluator, test));</span>
+            }
+<span class="fc" id="L465">        } catch (ExpressionEvaluationException e) {</span>
+<span class="fc" id="L466">            throw new IllegalStateException(&quot;Cannot read the compiler plugin's configuration: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L467">        }</span>
+<span class="fc" id="L468">        return options;</span>
+    }
+
+    /**
+     * The {@code compilerArgs} of the compiler plugin's configuration, then its {@code compilerArgument} and its
+     * {@code compilerArguments}, the tests' {@code testCompilerArgument} and {@code testCompilerArguments} winning
+     * for the tests when configured.
+     */
+    private static List&lt;String&gt; compilerArguments(Xpp3Dom configuration, ExpressionEvaluator evaluator, boolean test) throws ExpressionEvaluationException {
+<span class="fc" id="L477">        List&lt;String&gt; arguments = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L478">        Xpp3Dom compilerArgs = configuration.getChild(&quot;compilerArgs&quot;);</span>
+<span class="fc bfc" id="L479" title="All 2 branches covered.">        if (compilerArgs != null) {</span>
+<span class="fc bfc" id="L480" title="All 2 branches covered.">            for (Xpp3Dom arg : compilerArgs.getChildren()) {</span>
+<span class="fc" id="L481">                addArgument(arguments, evaluate(arg.getValue(), evaluator));</span>
+            }
+        }
+<span class="fc bfc" id="L484" title="All 2 branches covered.">        String compilerArgument = test ? childValue(configuration, &quot;testCompilerArgument&quot;, evaluator) : null;</span>
+<span class="pc bpc" id="L485" title="1 of 2 branches missed.">        if (compilerArgument == null) {</span>
+<span class="fc" id="L486">            compilerArgument = childValue(configuration, &quot;compilerArgument&quot;, evaluator);</span>
+        }
+<span class="fc" id="L488">        addArgument(arguments, compilerArgument);</span>
+        // the map form, each key an option and each value its argument, the tests' own when configured
+<span class="fc bfc" id="L490" title="All 2 branches covered.">        Xpp3Dom compilerArguments = test ? configuration.getChild(&quot;testCompilerArguments&quot;) : null;</span>
+<span class="fc bfc" id="L491" title="All 2 branches covered.">        if (compilerArguments == null) {</span>
+<span class="fc" id="L492">            compilerArguments = configuration.getChild(&quot;compilerArguments&quot;);</span>
+        }
+<span class="fc bfc" id="L494" title="All 2 branches covered.">        if (compilerArguments != null) {</span>
+<span class="fc" id="L495">            addArgumentMap(arguments, compilerArguments, evaluator);</span>
+        }
+<span class="fc" id="L497">        return arguments;</span>
+    }
+
+    /**
+     * The map form of the compiler arguments: each key an option and each value its argument.
+     */
+    private static void addArgumentMap(List&lt;String&gt; arguments, Xpp3Dom compilerArguments, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+<span class="fc bfc" id="L504" title="All 2 branches covered.">        for (Xpp3Dom argument : compilerArguments.getChildren()) {</span>
+<span class="pc bpc" id="L505" title="1 of 2 branches missed.">            String name = argument.getName().startsWith(&quot;-&quot;) ? argument.getName() : &quot;-&quot; + argument.getName();</span>
+<span class="fc" id="L506">            String value = evaluate(argument.getValue(), evaluator);</span>
+<span class="fc bfc" id="L507" title="All 4 branches covered.">            if (name.startsWith(&quot;-A&quot;) &amp;&amp; isPresent(value)) {</span>
+                // an annotation processor option is one argument, -Akey=value, as the compiler plugin passes it
+<span class="fc" id="L509">                arguments.add(name + &quot;=&quot; + value);</span>
+            } else {
+<span class="fc" id="L511">                arguments.add(name);</span>
+<span class="fc" id="L512">                addArgument(arguments, value);</span>
+            }
+        }
+<span class="fc" id="L515">    }</span>
+
+    private static void addOption(List&lt;String&gt; options, String option, String value) {
+<span class="fc bfc" id="L518" title="All 2 branches covered.">        if (isPresent(value)) {</span>
+<span class="fc" id="L519">            options.add(option);</span>
+<span class="fc" id="L520">            options.add(value);</span>
+        }
+<span class="fc" id="L522">    }</span>
+
+    private static void addArgument(List&lt;String&gt; arguments, String value) {
+<span class="fc bfc" id="L525" title="All 4 branches covered.">        if (value != null &amp;&amp; !value.isBlank()) {</span>
+<span class="fc" id="L526">            arguments.add(value.trim());</span>
+        }
+<span class="fc" id="L528">    }</span>
+
+    private static boolean isPresent(String value) {
+<span class="fc bfc" id="L531" title="All 4 branches covered.">        return value != null &amp;&amp; !value.isEmpty();</span>
+    }
+
+    /**
+     * The source and resource roots of a project as configured: the compile source roots, a build-helper's
+     * included, the resource directories, and {@code src/main/groovy}.
+     *
+     * @param project the project
+     * @return the roots, which may not exist
+     */
+    public static List&lt;String&gt; sourceRoots(MavenProject project) {
+<span class="fc" id="L542">        Set&lt;String&gt; roots = new LinkedHashSet&lt;&gt;(userSourceRoots(project));</span>
+<span class="fc bfc" id="L543" title="All 2 branches covered.">        for (Resource resource : project.getResources()) {</span>
+<span class="fc" id="L544">            roots.add(resource.getDirectory());</span>
+<span class="fc" id="L545">        }</span>
+<span class="fc" id="L546">        roots.add(groovyRoot(project));</span>
+<span class="fc" id="L547">        return new ArrayList&lt;&gt;(roots);</span>
+    }
+
+    /**
+     * The compile source roots a build declares, without those under the build directory: the compiler
+     * plugin registers the generated-sources directory as a root once it ran, and what the processors
+     * generated is an output of the embedded compilation, not an input to it.
+     */
+    private static List&lt;String&gt; userSourceRoots(MavenProject project) {
+<span class="fc" id="L556">        Path build = Path.of(project.getBuild().getDirectory()).toAbsolutePath().normalize();</span>
+<span class="fc" id="L557">        return project.getCompileSourceRoots().stream()</span>
+<span class="fc bfc" id="L558" title="All 2 branches covered.">            .filter(root -&gt; !Path.of(root).toAbsolutePath().normalize().startsWith(build))</span>
+<span class="fc" id="L559">            .toList();</span>
+    }
+
+    private static String groovyRoot(MavenProject project) {
+<span class="fc" id="L563">        return new File(project.getBasedir(), &quot;src/main/groovy&quot;).getAbsolutePath();</span>
+    }
+
+    /**
+     * The test source and resource roots of a project as configured: the test compile source roots, the test
+     * resource directories, and {@code src/test/groovy}.
+     *
+     * @param project the project
+     * @return the roots, which may not exist
+     */
+    public static List&lt;String&gt; testSourceRoots(MavenProject project) {
+<span class="fc" id="L574">        Set&lt;String&gt; roots = new LinkedHashSet&lt;&gt;(userTestSourceRoots(project));</span>
+<span class="pc bpc" id="L575" title="1 of 2 branches missed.">        for (Resource resource : project.getTestResources()) {</span>
+<span class="nc" id="L576">            roots.add(resource.getDirectory());</span>
+<span class="nc" id="L577">        }</span>
+<span class="fc" id="L578">        roots.add(groovyTestRoot(project));</span>
+<span class="fc" id="L579">        return new ArrayList&lt;&gt;(roots);</span>
+    }
+
+    /**
+     * The test compile source roots a build declares, without the generated ones under the build directory.
+     */
+    private static List&lt;String&gt; userTestSourceRoots(MavenProject project) {
+<span class="fc" id="L586">        Path build = Path.of(project.getBuild().getDirectory()).toAbsolutePath().normalize();</span>
+<span class="fc" id="L587">        List&lt;String&gt; roots = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L588" title="All 2 branches covered.">        for (String root : project.getTestCompileSourceRoots()) {</span>
+<span class="fc bfc" id="L589" title="All 2 branches covered.">            if (!Path.of(root).toAbsolutePath().normalize().startsWith(build)) {</span>
+<span class="fc" id="L590">                roots.add(root);</span>
+            }
+<span class="fc" id="L592">        }</span>
+<span class="fc" id="L593">        return roots;</span>
+    }
+
+    /**
+     * The test compile source roots under the build directory, a generator's, without the one the annotation
+     * processors write to, an output of the build's compilation, nor one inside it. A root holding it stays: the
+     * runtime finds the tests in the outputs of the source roots, and the embedded compilation then writes what
+     * the processors generate outside the watched roots, see {@link #testProcessorOutput}.
+     */
+    private static List&lt;String&gt; generatedTestSourceRoots(MavenProject project) {
+<span class="fc" id="L603">        Path build = Path.of(project.getBuild().getDirectory()).toAbsolutePath().normalize();</span>
+<span class="fc" id="L604">        Path processorOutput = build.resolve(GENERATED_TEST_SOURCES);</span>
+<span class="fc" id="L605">        List&lt;String&gt; roots = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L606" title="All 2 branches covered.">        for (String root : project.getTestCompileSourceRoots()) {</span>
+<span class="fc" id="L607">            Path path = Path.of(root).toAbsolutePath().normalize();</span>
+<span class="fc bfc" id="L608" title="All 4 branches covered.">            if (path.startsWith(build) &amp;&amp; !path.startsWith(processorOutput)) {</span>
+<span class="fc" id="L609">                roots.add(root);</span>
+            }
+<span class="fc" id="L611">        }</span>
+<span class="fc" id="L612">        return roots;</span>
+    }
+
+    /**
+     * Where the embedded compilation of the tests writes what the processors generate: the build's directory, unless
+     * a watched test source root holds it, as when the tests are generated into {@code target/generated-test-sources}
+     * itself, where the files the compilation writes and removes would be seen as edits of the sources. Then a
+     * directory of the session's own, beside the manifest.
+     */
+    private static Path testProcessorOutput(Path build, List&lt;String&gt; javaSources) {
+<span class="fc" id="L622">        Path processorOutput = build.toAbsolutePath().normalize().resolve(GENERATED_TEST_SOURCES);</span>
+<span class="fc bfc" id="L623" title="All 2 branches covered.">        for (String root : javaSources) {</span>
+<span class="fc bfc" id="L624" title="All 2 branches covered.">            if (processorOutput.startsWith(Path.of(root).toAbsolutePath().normalize())) {</span>
+<span class="fc" id="L625">                return build.resolve(DIRECTORY_NAME).resolve(&quot;test&quot;).resolve(&quot;generated-test-sources&quot;);</span>
+            }
+<span class="fc" id="L627">        }</span>
+<span class="fc" id="L628">        return build.resolve(GENERATED_TEST_SOURCES);</span>
+    }
+
+    private static String groovyTestRoot(MavenProject project) {
+<span class="fc" id="L632">        return new File(project.getBasedir(), &quot;src/test/groovy&quot;).getAbsolutePath();</span>
+    }
+
+    /**
+     * The test resource roots read live, by the same rule as the main resources.
+     */
+    private static List&lt;String&gt; liveTestResourceRoots(MavenProject project) {
+<span class="fc" id="L639">        List&lt;String&gt; roots = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L640" title="1 of 2 branches missed.">        for (Resource resource : project.getTestResources()) {</span>
+<span class="nc bnc" id="L641" title="All 4 branches missed.">            if (isLive(resource) &amp;&amp; new File(resource.getDirectory()).isDirectory()) {</span>
+<span class="nc" id="L642">                roots.add(new File(resource.getDirectory()).getAbsolutePath());</span>
+            }
+<span class="nc" id="L644">        }</span>
+<span class="fc" id="L645">        return roots;</span>
+    }
+
+    /**
+     * The resource roots read live: a filtered one is not, since the build expands it and its copy is in the output,
+     * nor one that selects files or copies them under a target path, whose copies are where the build put them.
+     */
+    private static List&lt;String&gt; liveResourceRoots(MavenProject project) {
+<span class="fc" id="L653">        return project.getResources().stream()</span>
+<span class="fc" id="L654">            .filter(DevManifest::isLive)</span>
+<span class="fc" id="L655">            .map(resource -&gt; new File(resource.getDirectory()))</span>
+<span class="fc" id="L656">            .filter(File::isDirectory)</span>
+<span class="fc" id="L657">            .map(File::getAbsolutePath)</span>
+<span class="fc" id="L658">            .toList();</span>
+    }
+
+    /**
+     * Whether a resource root is read live: not when filtered, nor when it selects files or copies them under a
+     * target path, as its copies in the output differ from the directory.
+     */
+    private static boolean isLive(Resource resource) {
+<span class="fc bfc" id="L666" title="All 6 branches covered.">        return !resource.isFiltering() &amp;&amp; resource.getIncludes().isEmpty() &amp;&amp; resource.getExcludes().isEmpty()</span>
+<span class="pc bpc" id="L667" title="1 of 4 branches missed.">            &amp;&amp; (resource.getTargetPath() == null || resource.getTargetPath().isBlank());</span>
+    }
+
+    /**
+     * The compiler plugin's configuration as a compilation sees it: the execution's, {@code default-compile} or
+     * {@code default-testCompile}, where a build commonly puts the processor paths, the release or the compiler
+     * arguments, which the effective model holds with the plugin-level configuration merged in already; else the
+     * plugin-level configuration.
+     */
+    private static Xpp3Dom compilerConfiguration(MavenProject project, String executionId) {
+<span class="fc" id="L677">        Plugin plugin = project.getPlugin(COMPILER_PLUGIN);</span>
+<span class="fc bfc" id="L678" title="All 2 branches covered.">        if (plugin == null) {</span>
+<span class="fc" id="L679">            return null;</span>
+        }
+<span class="pc bpc" id="L681" title="1 of 2 branches missed.">        Xpp3Dom configuration = plugin.getConfiguration() instanceof Xpp3Dom dom ? dom : null;</span>
+<span class="fc bfc" id="L682" title="All 2 branches covered.">        for (PluginExecution execution : plugin.getExecutions()) {</span>
+<span class="pc bpc" id="L683" title="1 of 4 branches missed.">            if (executionId.equals(execution.getId()) &amp;&amp; execution.getConfiguration() instanceof Xpp3Dom executionDom) {</span>
+                // merging the plugin-level configuration again would repeat the arguments of a list it appends to
+<span class="fc" id="L685">                configuration = executionDom;</span>
+            }
+<span class="fc" id="L687">        }</span>
+<span class="fc" id="L688">        return configuration;</span>
+    }
+
+    /**
+     * A setting of the compiler plugin: its configuration, then the property its parameter defaults to, as Maven
+     * evaluates it, a user property such as {@code -Dmaven.compiler.release=21} before the project's.
+     */
+    private static String setting(Xpp3Dom configuration, String child, String property, MavenProject project, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+<span class="fc bfc" id="L696" title="All 2 branches covered.">        String value = configuration == null ? null : childValue(configuration, child, evaluator);</span>
+<span class="fc bfc" id="L697" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L698">            String expression = &quot;${&quot; + property + &quot;}&quot;;</span>
+<span class="fc" id="L699">            value = evaluate(expression, evaluator);</span>
+<span class="fc bfc" id="L700" title="All 4 branches covered.">            if (value == null || value.equals(expression)) {</span>
+<span class="fc" id="L701">                value = project.getProperties().getProperty(property);</span>
+            }
+        }
+<span class="fc" id="L704">        return value;</span>
+    }
+
+    /**
+     * A setting of the compiler plugin, {@code release}, {@code source} or {@code target}: for the tests its
+     * {@code test} counterpart and property first, as {@code testCompile} reads them.
+     */
+    private static String compilerSetting(Xpp3Dom configuration, String name, boolean test, MavenProject project, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+<span class="fc bfc" id="L712" title="All 2 branches covered.">        if (test) {</span>
+<span class="fc" id="L713">            String testName = &quot;test&quot; + Character.toUpperCase(name.charAt(0)) + name.substring(1);</span>
+<span class="fc" id="L714">            String value = setting(configuration, testName, &quot;maven.compiler.&quot; + testName, project, evaluator);</span>
+<span class="pc bpc" id="L715" title="3 of 4 branches missed.">            if (value != null &amp;&amp; !value.isEmpty()) {</span>
+<span class="nc" id="L716">                return value;</span>
+            }
+        }
+<span class="fc" id="L719">        return setting(configuration, name, &quot;maven.compiler.&quot; + name, project, evaluator);</span>
+    }
+
+    private static String childValue(Xpp3Dom parent, String name, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+<span class="fc" id="L723">        Xpp3Dom child = parent.getChild(name);</span>
+<span class="fc bfc" id="L724" title="All 2 branches covered.">        return child == null ? null : evaluate(child.getValue(), evaluator);</span>
+    }
+
+    private static String evaluate(String value, ExpressionEvaluator evaluator) throws ExpressionEvaluationException {
+<span class="fc bfc" id="L728" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L729">            return null;</span>
+        }
+<span class="fc" id="L731">        Object evaluated = evaluator.evaluate(value);</span>
+<span class="fc bfc" id="L732" title="All 2 branches covered.">        return evaluated == null ? null : evaluated.toString();</span>
+    }
+
+    private static void putResourceKind(Map&lt;String, String&gt; entries, String kind, List&lt;String&gt; resources, String... names) {
+<span class="fc" id="L736">        Set&lt;String&gt; found = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L737" title="All 2 branches covered.">        for (String resourceDir : resources) {</span>
+<span class="fc bfc" id="L738" title="All 2 branches covered.">            for (String name : names) {</span>
+<span class="fc" id="L739">                File candidate = new File(resourceDir, name);</span>
+<span class="fc bfc" id="L740" title="All 2 branches covered.">                if (candidate.isDirectory()) {</span>
+<span class="fc" id="L741">                    found.add(candidate.getAbsolutePath());</span>
+                }
+            }
+<span class="fc" id="L744">        }</span>
+<span class="fc bfc" id="L745" title="All 2 branches covered.">        if (!found.isEmpty()) {</span>
+<span class="fc" id="L746">            entries.put(PREFIX + &quot;resources.&quot; + kind, String.join(File.pathSeparator, found));</span>
+        }
+<span class="fc" id="L748">    }</span>
+
+    private static List&lt;String&gt; existing(List&lt;String&gt; directories) {
+<span class="fc" id="L751">        return directories.stream()</span>
+<span class="fc" id="L752">            .map(File::new)</span>
+<span class="fc" id="L753">            .filter(File::isDirectory)</span>
+<span class="fc" id="L754">            .map(File::getAbsolutePath)</span>
+<span class="fc" id="L755">            .toList();</span>
+    }
+
+    private static List&lt;String&gt; paths(List&lt;File&gt; files) {
+<span class="fc" id="L759">        return files.stream().map(File::getAbsolutePath).toList();</span>
+    }
+
+    private String argumentFile(String name, List&lt;String&gt; lines) {
+<span class="fc" id="L763">        argumentFiles.put(name, lines);</span>
+<span class="fc" id="L764">        return &quot;@&quot; + name;</span>
+    }
+
+    /**
+     * The settings of the goal that go into the manifest.
+     *
+     * @param mainClass the application's main class
+     * @param strategy the reload strategy
+     * @param compile the compile mode
+     * @param incremental whether compilation is incremental
+     * @param retain the types retained across a restart
+     * @param liveReloadPort the LiveReload port
+     * @param liveReloadInjectScript whether the LiveReload script is injected
+     */
+<span class="fc" id="L778">    public record Settings(String mainClass, String strategy, String compile, boolean incremental, List&lt;String&gt; retain, int liveReloadPort, boolean liveReloadInjectScript) {</span>
+    }
+
+    /**
+     * The settings of the {@code mn:test} goal that go into the manifest.
+     *
+     * @param runner the test runner, {@code junit-platform}
+     * @param selection the tests a change runs, {@code affected} or {@code all}
+     * @param initialRun whether every test runs at start
+     * @param once whether the launcher exits after one run, with its status
+     * @param reports the directory of the JUnit XML reports
+     * @param htmlReport the directory of the HTML report
+     * @param reportPath the path the LiveReload server serves the HTML report at
+     * @param filter the test patterns: globs, classes or {@code Class.method}
+     * @param parameters the JUnit Platform configuration parameters
+     */
+<span class="fc" id="L794">    public record TestSettings(String runner, String selection, boolean initialRun, boolean once, Path reports, Path htmlReport,</span>
+                               String reportPath, List&lt;String&gt; filter, Map&lt;String, String&gt; parameters) {
+    }
+
+    /**
+     * The annotation processor path to resolve.
+     *
+     * @param dependencies the dependencies, some without a version, with their exclusions
+     * @param managed whether the dependency management supplies versions
+     */
+<span class="fc" id="L804">    public record ProcessorPaths(List&lt;Dependency&gt; dependencies, boolean managed) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

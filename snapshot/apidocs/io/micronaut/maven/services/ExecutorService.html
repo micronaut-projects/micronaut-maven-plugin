@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#invokeGoal(java.lang.String,java.lang.String)" tabindex="0">invokeGoal(String, String)</a></li>
 <li><a href="#invokeGoals(java.lang.String...)" tabindex="0">invokeGoals(String...)</a></li>
 <li><a href="#invokeGoals(org.apache.maven.project.MavenProject,java.lang.String...)" tabindex="0">invokeGoals(MavenProject, String...)</a></li>
+<li><a href="#invokeGoals(org.apache.maven.project.MavenProject,java.util.List,java.lang.String...)" tabindex="0">invokeGoals(MavenProject, List, String...)</a></li>
 </ol>
 </li>
 </ol>
@@ -87,7 +88,7 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Singleton
-</span><span class="modifiers">public class </span><span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-53">ExecutorService</a></span>
+</span><span class="modifiers">public class </span><span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-55">ExecutorService</a></span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Provides methods to execute goals on the current project.</div>
 <dl class="notes">
@@ -170,6 +171,15 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Executes goals using the Maven shared invoker.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.apache.maven.shared.invoker.InvocationResult</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invokeGoals(org.apache.maven.project.MavenProject,java.util.List,java.lang.String...)" class="member-name-link">invokeGoals</a><wbr>(org.apache.maven.project.MavenProject&nbsp;root,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.project.MavenProject&gt;&nbsp;projects,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;goals)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Executes goals using the Maven shared invoker on projects of a reactor, those only, against the model of the
+current build: the session's user properties and its active and inactive profiles, with Test Resources
+disabled whatever the session sets.</div>
+</div>
 </div>
 </div>
 </div>
@@ -192,7 +202,7 @@ loadScripts(document, 'script');</script>
 <h3>ExecutorService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-64">ExecutorService</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;mavenProject,
+</span><span class="modifiers">public</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-66">ExecutorService</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;mavenProject,
  org.apache.maven.execution.MavenSession&nbsp;mavenSession,
  org.apache.maven.plugin.BuildPluginManager&nbsp;pluginManager,
  org.apache.maven.shared.invoker.Invoker&nbsp;invoker)</span></div>
@@ -211,7 +221,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="executeGoal(java.lang.String,java.lang.String)">
 <h3>executeGoal</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-83">executeGoal</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginKey,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-85">executeGoal</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginKey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal)</span>
                  throws <span class="exceptions">org.apache.maven.plugin.MojoExecutionException</span></div>
 <div class="block">Executes the given goal from the given plugin coordinates.</div>
@@ -229,7 +239,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="executeGoal(org.apache.maven.project.MavenProject,java.lang.String,java.lang.String)">
 <h3>executeGoal</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-87">executeGoal</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-89">executeGoal</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginKey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal)</span>
                        throws <span class="exceptions">org.apache.maven.plugin.MojoExecutionException</span></div>
@@ -244,7 +254,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="executeGoal(org.apache.maven.project.MavenProject,java.lang.String,java.lang.String,org.codehaus.plexus.util.xml.Xpp3Dom)">
 <h3>executeGoal</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-91">executeGoal</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-93">executeGoal</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginKey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal,
  org.codehaus.plexus.util.xml.Xpp3Dom&nbsp;overriddenConfiguration)</span>
@@ -260,7 +270,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="executeGoal(java.lang.String,java.lang.String,java.lang.String,java.lang.String,org.codehaus.plexus.util.xml.Xpp3Dom)">
 <h3>executeGoal</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-162">executeGoal</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginGroup,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-164">executeGoal</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginGroup,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginArtifact,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginVersion,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal,
@@ -284,7 +294,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="invokeGoal(java.lang.String,java.lang.String)">
 <h3>invokeGoal</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-175">invokeGoal</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginKey,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-177">invokeGoal</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pluginKey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal)</span>
                                                             throws <span class="exceptions">org.apache.maven.shared.invoker.MavenInvocationException</span></div>
 <div class="block">Executes a goal using the Maven shared invoker.</div>
@@ -304,7 +314,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="invokeGoals(java.lang.String...)">
 <h3>invokeGoals</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-186">invokeGoals</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;goals)</span>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-188">invokeGoals</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;goals)</span>
                                                              throws <span class="exceptions">org.apache.maven.shared.invoker.MavenInvocationException</span></div>
 <div class="block">Executes goals using the Maven shared invoker.</div>
 <dl class="notes">
@@ -322,13 +332,38 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="invokeGoals(org.apache.maven.project.MavenProject,java.lang.String...)">
 <h3>invokeGoals</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-198">invokeGoals</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-200">invokeGoals</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;project,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;goals)</span>
                                                              throws <span class="exceptions">org.apache.maven.shared.invoker.MavenInvocationException</span></div>
 <div class="block">Executes goals using the Maven shared invoker.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>project</code> - The Maven project</dd>
+<dd><code>goals</code> - The goals to execute</dd>
+<dt>Returns:</dt>
+<dd>The result of the invocation</dd>
+<dt>Throws:</dt>
+<dd><code>org.apache.maven.shared.invoker.MavenInvocationException</code> - If the goal execution fails</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="invokeGoals(org.apache.maven.project.MavenProject,java.util.List,java.lang.String...)">
+<h3>invokeGoals</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.shared.invoker.InvocationResult</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/services/ExecutorService.html#line-218">invokeGoals</a></span><wbr><span class="parameters">(org.apache.maven.project.MavenProject&nbsp;root,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.project.MavenProject&gt;&nbsp;projects,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;goals)</span>
+                                                             throws <span class="exceptions">org.apache.maven.shared.invoker.MavenInvocationException</span></div>
+<div class="block">Executes goals using the Maven shared invoker on projects of a reactor, those only, against the model of the
+current build: the session's user properties and its active and inactive profiles, with Test Resources
+disabled whatever the session sets. A reactor project left out resolves from the repository, as it does in
+the current build when it did not select that project.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>root</code> - The Maven project whose POM the invocation reads</dd>
+<dd><code>projects</code> - The projects of the reactor of <code>root</code> to build</dd>
 <dd><code>goals</code> - The goals to execute</dd>
 <dt>Returns:</dt>
 <dd>The result of the invocation</dd>

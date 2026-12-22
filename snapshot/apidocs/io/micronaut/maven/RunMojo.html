@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService)" tabindex="0">RunMojo(MavenSession, BuildPluginManager, ProjectBuilder, ToolchainManager, CompilerService, ExecutorService, DependencyResolutionService)</a></li>
+<li><a href="#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService,org.codehaus.plexus.component.configurator.ComponentConfigurator)" tabindex="0">RunMojo(MavenSession, BuildPluginManager, ProjectBuilder, ToolchainManager, CompilerService, ExecutorService, DependencyResolutionService, ComponentConfigurator)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -104,7 +105,7 @@ loadScripts(document, 'script');</script>
       defaultPhase=PREPARE_PACKAGE,
       aggregator=true)
 @Execute(phase=PROCESS_CLASSES)
-</span><span class="modifiers">public class </span><span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-84">RunMojo</a></span>
+</span><span class="modifiers">public class </span><span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-88">RunMojo</a></span>
 <span class="extends-implements">extends <a href="testresources/AbstractTestResourcesMojo.html" title="class in io.micronaut.maven.testresources">AbstractTestResourcesMojo</a></span></div>
 <div class="block"><p>Executes a Micronaut application in development mode.</p>
 
@@ -167,7 +168,18 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
  <a href="services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a>&nbsp;compilerService,
  <a href="services/ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a>&nbsp;executorService,
  <a href="services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a>&nbsp;dependencyResolutionService)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">The constructor of earlier versions.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService,org.codehaus.plexus.component.configurator.ComponentConfigurator)" class="member-name-link">RunMojo</a><wbr>(org.apache.maven.execution.MavenSession&nbsp;mavenSession,
+ org.apache.maven.plugin.BuildPluginManager&nbsp;pluginManager,
+ org.apache.maven.project.ProjectBuilder&nbsp;projectBuilder,
+ org.apache.maven.toolchain.ToolchainManager&nbsp;toolchainManager,
+ <a href="services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a>&nbsp;compilerService,
+ <a href="services/ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a>&nbsp;executorService,
+ <a href="services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a>&nbsp;dependencyResolutionService,
+ org.codehaus.plexus.component.configurator.ComponentConfigurator&nbsp;configurator)</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -223,7 +235,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="MN_APP_ARGS">
 <h3>MN_APP_ARGS</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-89">MN_APP_ARGS</a></span></div>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-93">MN_APP_ARGS</a></span></div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -239,7 +251,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="EXEC_MAIN_CLASS">
 <h3>EXEC_MAIN_CLASS</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-90">EXEC_MAIN_CLASS</a></span></div>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-94">EXEC_MAIN_CLASS</a></span></div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -255,7 +267,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="RESOURCES_DIR">
 <h3>RESOURCES_DIR</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-91">RESOURCES_DIR</a></span></div>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-95">RESOURCES_DIR</a></span></div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -279,14 +291,42 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="&lt;init&gt;(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService)">
 <h3>RunMojo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-229">RunMojo</a></span><wbr><span class="parameters">(org.apache.maven.execution.MavenSession&nbsp;mavenSession,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-250">RunMojo</a></span><wbr><span class="parameters">(org.apache.maven.execution.MavenSession&nbsp;mavenSession,
  org.apache.maven.plugin.BuildPluginManager&nbsp;pluginManager,
  org.apache.maven.project.ProjectBuilder&nbsp;projectBuilder,
  org.apache.maven.toolchain.ToolchainManager&nbsp;toolchainManager,
  <a href="services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a>&nbsp;compilerService,
  <a href="services/ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a>&nbsp;executorService,
  <a href="services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a>&nbsp;dependencyResolutionService)</span></div>
+<div class="block">The constructor of earlier versions. Without Maven's configurator, the configuration of an application the goal
+selects from a reactor is not applied: the goal keeps the configuration Maven gave it.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>mavenSession</code> - the session</dd>
+<dd><code>pluginManager</code> - the plugin manager</dd>
+<dd><code>projectBuilder</code> - the project builder</dd>
+<dd><code>toolchainManager</code> - the toolchain manager</dd>
+<dd><code>compilerService</code> - the compiler service</dd>
+<dd><code>executorService</code> - the executor service</dd>
+<dd><code>dependencyResolutionService</code> - the dependency resolution service</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService,org.codehaus.plexus.component.configurator.ComponentConfigurator)">
+<h3>RunMojo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Inject
+</span><span class="modifiers">public</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-261">RunMojo</a></span><wbr><span class="parameters">(org.apache.maven.execution.MavenSession&nbsp;mavenSession,
+ org.apache.maven.plugin.BuildPluginManager&nbsp;pluginManager,
+ org.apache.maven.project.ProjectBuilder&nbsp;projectBuilder,
+ org.apache.maven.toolchain.ToolchainManager&nbsp;toolchainManager,
+ <a href="services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a>&nbsp;compilerService,
+ <a href="services/ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a>&nbsp;executorService,
+ <a href="services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a>&nbsp;dependencyResolutionService,
+ @Named("basic")
+ org.codehaus.plexus.component.configurator.ComponentConfigurator&nbsp;configurator)</span></div>
 </div>
 </section>
 </li>
@@ -302,7 +342,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="execute()">
 <h3>execute</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-247">execute</a></span>()
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-281">execute</a></span>()
              throws <span class="exceptions">org.apache.maven.plugin.MojoExecutionException</span></div>
 <dl class="notes">
 <dt>Throws:</dt>
@@ -315,7 +355,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="initialize()">
 <h3>initialize</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-317">initialize</a></span>()</div>
+<div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-351">initialize</a></span>()</div>
 </div>
 </section>
 </li>
@@ -323,7 +363,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="setWatches(java.util.List)">
 <h3>setWatches</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-379">setWatches</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.model.FileSet&gt;&nbsp;watches)</span></div>
+<div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-435">setWatches</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.model.FileSet&gt;&nbsp;watches)</span></div>
 </div>
 </section>
 </li>
@@ -331,7 +371,7 @@ the changes are anywhere underneath <code>src/main</code>, it will recompile the
 <section class="detail" id="runApplication()">
 <h3>runApplication</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-537">runApplication</a></span>()
+<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../src-html/io/micronaut/maven/RunMojo.html#line-593">runApplication</a></span>()
                        throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a></span></div>
 <div class="block">Runs or restarts the application. Only visible for testing, shouldn't
 be called directly.</div>

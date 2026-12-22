@@ -1,0 +1,534 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TestMojo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven</a> &gt; <span class="el_source">TestMojo.java</span></div><h1>TestMojo.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven;
+
+import io.micronaut.maven.dev.DevManifest;
+import io.micronaut.maven.services.CompilerService;
+import io.micronaut.maven.services.ExecutorService;
+import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
+import org.apache.maven.plugins.annotations.Execute;
+import org.apache.maven.plugins.annotations.LifecyclePhase;
+import org.apache.maven.plugins.annotations.Mojo;
+import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.plugins.annotations.ResolutionScope;
+import org.apache.maven.project.MavenProject;
+import org.apache.maven.toolchain.ToolchainManager;
+import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.eclipse.aether.RepositorySystem;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.util.artifact.JavaScopes;
+
+import javax.inject.Inject;
+import javax.inject.Named;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.function.Supplier;
+
+/**
+ * Runs the project's tests continuously through {@code io.micronaut.dev.MicronautDevMain} in test mode: the
+ * launcher watches the sources, compiles a change inside its JVM, and runs the tests the change can affect on a
+ * new generation, so the libraries, the compilers and the JIT stay warm from one run to the next. Each run writes
+ * JUnit XML reports, in the Surefire shape, and a live HTML report.
+ *
+ * &lt;p&gt;The goal writes a test-mode manifest into {@code target/micronaut-dev/test}, with everything {@code mn:dev}
+ * writes plus the test sources, their output, the test classpaths and the settings below, then launches the JVM
+ * with the test runtime classpath, the launcher, {@code micronaut-dev-test-report} and
+ * {@code junit-platform-launcher}. On a terminal, space runs the last tests again, {@code a} every test,
+ * {@code f} the failures, {@code w} turns watching on or off and {@code q} quits. The build fails when the last
+ * run did not pass.&lt;/p&gt;
+ *
+ * @since 5.2.0
+ */
+@SuppressWarnings(&quot;unused&quot;)
+@Mojo(name = TestMojo.MOJO_NAME, requiresDependencyResolution = ResolutionScope.TEST, defaultPhase = LifecyclePhase.TEST, aggregator = true)
+@Execute(phase = LifecyclePhase.PROCESS_TEST_CLASSES)
+public class TestMojo extends DevMojo {
+
+    /**
+     * The name of the goal.
+     */
+    public static final String MOJO_NAME = &quot;test&quot;;
+
+    /**
+     * The name of the directory under {@code target/micronaut-dev} holding the test-mode manifest, apart from
+     * {@code mn:dev}'s, whose runtime classpath differs.
+     */
+    public static final String DIRECTORY_NAME = &quot;test&quot;;
+
+    /**
+     * The {@code junit-platform-launcher} version used when the test classpath has no JUnit Platform and the
+     * dependency management names none: the version micronaut-dev is built against, which the build writes into
+     * {@code test-goal.properties} from its {@code junit-platform-launcher.version} property.
+     */
+<span class="fc" id="L88">    static final String DEFAULT_JUNIT_PLATFORM_VERSION = defaultJunitPlatformVersion();</span>
+
+    private static final String TEST_REPORT_ARTIFACT = &quot;micronaut-dev-test-report&quot;;
+<span class="fc" id="L91">    private static final List&lt;String&gt; SELECTIONS = List.of(&quot;affected&quot;, &quot;all&quot;);</span>
+    private static final String JUNIT_PLATFORM_RUNNER = &quot;junit-platform&quot;;
+    private static final String JUNIT_PLATFORM_GROUP = &quot;org.junit.platform&quot;;
+    private static final String JUNIT_PLATFORM_LAUNCHER = &quot;junit-platform-launcher&quot;;
+    private static final String JUNIT_PLATFORM_ENGINE = &quot;junit-platform-engine&quot;;
+    private static final String DEFAULTS_RESOURCE = &quot;test-goal.properties&quot;;
+    private static final String JUNIT_PLATFORM_VERSION_KEY = &quot;junit-platform-launcher.version&quot;;
+
+    /**
+     * Runs the tests once and exits with their status, for CI.
+     */
+    @Parameter(property = &quot;mn.test.once&quot;, defaultValue = &quot;false&quot;)
+    private boolean once;
+
+    /**
+     * The tests a change runs: {@code affected}, those that reference a changed class and those that failed, or {@code all}.
+     */
+    @Parameter(property = &quot;mn.test.selection&quot;, defaultValue = &quot;affected&quot;)
+    private String selection;
+
+    /**
+     * Whether every test runs at start.
+     */
+    @Parameter(property = &quot;mn.test.initialRun&quot;, defaultValue = &quot;true&quot;)
+    private boolean initialRun;
+
+    /**
+     * Whether the tests run with Java assertions enabled, {@code -ea}, as Surefire runs them by default. A
+     * {@code -da} in {@code jvmArguments} still disables them.
+     */
+<span class="fc" id="L121">    @Parameter(property = &quot;mn.test.enableAssertions&quot;, defaultValue = &quot;true&quot;)</span>
+    private boolean enableAssertions = true;
+
+    /**
+     * The test runner, a {@code TestRunner} service of the launcher's classpath.
+     */
+    @Parameter(property = &quot;mn.test.runner&quot;, defaultValue = &quot;junit-platform&quot;)
+    private String runner;
+
+    /**
+     * The tests to run, comma separated: globs, a class or {@code Class.method}. A class matches by its binary or
+     * its simple name, and {@code *} matches any characters, dots included.
+     */
+    @Parameter(property = &quot;mn.test.filter&quot;)
+    private String filter;
+
+    /**
+     * The tests to run, as Surefire reads them: {@code Class}, {@code Class#method}, {@code Class#m1+m2} or a
+     * pattern, comma separated. Mapped to the filter, alongside {@code mn.test.filter}; exclusions and
+     * {@code %regex[]} patterns are not supported.
+     */
+    @Parameter(property = &quot;test&quot;)
+    private String test;
+
+    /**
+     * The directory of the JUnit XML reports, one {@code TEST-&lt;class&gt;.xml} per class; by default the
+     * {@code target/surefire-reports} of the project whose tests run.
+     */
+    @Parameter(property = &quot;mn.test.reportsDirectory&quot;)
+    private String reportsDirectory;
+
+    /**
+     * The directory of the HTML report, {@code index.html}, which the LiveReload server also serves at
+     * {@code /tests/}; by default {@code target/micronaut-dev/test-report} of the project whose tests run.
+     */
+    @Parameter(property = &quot;mn.test.htmlReportDirectory&quot;)
+    private String htmlReportDirectory;
+
+    /**
+     * The path the LiveReload server serves the HTML report at; the launcher adds the leading and trailing slashes,
+     * and rejects {@code /}, {@code ..} and the server's own paths.
+     */
+    @Parameter(property = &quot;mn.test.reportPath&quot;, defaultValue = &quot;/tests/&quot;)
+    private String reportPath;
+
+    /**
+     * The port the LiveReload server of the test runs listens on, which serves the HTML report: one of its own, apart
+     * from {@code mn.dev.livereload.port}, so that {@code mn:test} runs beside {@code mn:dev}.
+     */
+    @Parameter(property = &quot;mn.test.livereload.port&quot;, defaultValue = &quot;35730&quot;)
+    private int testLiveReloadPort;
+
+    /**
+     * Whether {@code micronaut-dev-test-report}, which writes the HTML report, is added to the launcher's classpath.
+     */
+    @Parameter(property = &quot;mn.test.htmlReport&quot;, defaultValue = &quot;true&quot;)
+    private boolean htmlReport;
+
+    /**
+     * JUnit Platform configuration parameters, such as {@code junit.jupiter.execution.parallel.enabled}.
+     */
+    @Parameter
+    private Map&lt;String, String&gt; configurationParameters;
+
+    private final Supplier&lt;TestMojo&gt; newInstance;
+
+    /**
+     * Constructor.
+     *
+     * @param mavenSession the session
+     * @param toolchainManager the toolchain manager
+     * @param compilerService the compiler service
+     * @param executorService the executor service
+     * @param repositorySystem the repository system
+     * @param configurator Maven's configurator of mojos, which applies the selected application's configuration
+     */
+    @Inject
+    public TestMojo(MavenSession mavenSession,
+                    ToolchainManager toolchainManager,
+                    CompilerService compilerService,
+                    ExecutorService executorService,
+                    RepositorySystem repositorySystem,
+                    @Named(&quot;basic&quot;) ComponentConfigurator configurator) {
+<span class="fc" id="L204">        super(mavenSession, toolchainManager, compilerService, executorService, repositorySystem, configurator);</span>
+<span class="fc" id="L205">        this.newInstance = () -&gt; new TestMojo(mavenSession, toolchainManager, compilerService, executorService, repositorySystem, configurator);</span>
+<span class="fc" id="L206">    }</span>
+
+    @Override
+    protected DevMojo newInstance() {
+<span class="fc" id="L210">        return newInstance.get();</span>
+    }
+
+    @Override
+    protected void validateSettings() throws MojoExecutionException {
+<span class="fc" id="L215">        super.validateSettings();</span>
+<span class="fc" id="L216">        selection = oneOf(&quot;mn.test.selection&quot;, selection, SELECTIONS);</span>
+<span class="fc" id="L217">    }</span>
+
+    @Override
+    protected Path manifestDirectory() {
+<span class="fc" id="L221">        return super.manifestDirectory().resolve(DIRECTORY_NAME);</span>
+    }
+
+    @Override
+    protected String exitFailure(int exit) {
+<span class="fc" id="L226">        return &quot;The tests did not pass (status &quot; + exit + &quot;): see the reports in &quot; + reportsDirectory();</span>
+    }
+
+    @Override
+    protected String[] runtimeScopes() {
+<span class="fc" id="L231">        return new String[] {JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME, JavaScopes.TEST};</span>
+    }
+
+    @Override
+    protected boolean requiresMainClass() {
+<span class="fc" id="L236">        return false;</span>
+    }
+
+    @Override
+    protected String buildToolGoal() {
+<span class="fc" id="L241">        return &quot;test-compile&quot;;</span>
+    }
+
+    /**
+     * {@code test-compile} writes the test output as well as the application's.
+     *
+     * @return true
+     */
+    @Override
+    protected boolean compilesTests() {
+<span class="fc" id="L251">        return true;</span>
+    }
+
+    @Override
+    protected int liveReloadPort() {
+<span class="fc" id="L256">        return testLiveReloadPort;</span>
+    }
+
+    /**
+     * The tests start their own contexts, as they do in the build: none of them serves a Control Panel.
+     *
+     * @return false
+     */
+    @Override
+    protected boolean controlPanelEnabled() {
+<span class="fc" id="L266">        return false;</span>
+    }
+
+    /**
+     * The tests start their own servers, as they do in the build: the launcher binds none.
+     *
+     * @return false
+     */
+    @Override
+    protected boolean launcherBindsServer() {
+<span class="fc" id="L276">        return false;</span>
+    }
+
+    @Override
+    protected List&lt;String&gt; watchedRoots(MavenProject project) {
+<span class="fc" id="L281">        List&lt;String&gt; roots = new ArrayList&lt;&gt;(super.watchedRoots(project));</span>
+<span class="pc bpc" id="L282" title="1 of 4 branches missed.">        if (project.equals(runnableProject()) || reactorTestProjects().contains(project)) {</span>
+<span class="fc" id="L283">            roots.addAll(DevManifest.testSourceRoots(project));</span>
+        }
+<span class="fc" id="L285">        return roots;</span>
+    }
+
+    @Override
+    protected DevManifest buildManifest(Path manifestDirectory) throws MojoExecutionException {
+<span class="fc" id="L290">        DevManifest manifest = super.buildManifest(manifestDirectory);</span>
+<span class="fc" id="L291">        PluginParameterExpressionEvaluator evaluator = runnableEvaluator();</span>
+        List&lt;File&gt; testProcessorPath;
+        try {
+<span class="fc" id="L294">            DevManifest.ProcessorPaths paths = DevManifest.testProcessorPaths(runnableProject(), evaluator, artifactTypes());</span>
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">            testProcessorPath = paths.dependencies().isEmpty() ? List.of() : resolveProcessorPath(paths);</span>
+<span class="nc" id="L296">        } catch (Exception e) {</span>
+<span class="nc" id="L297">            throw new MojoExecutionException(&quot;Cannot resolve the test annotation processor path: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L298">        }</span>
+<span class="fc" id="L299">        DevManifest.TestSettings settings = new DevManifest.TestSettings(runner, selection, initialRun, once,</span>
+<span class="fc" id="L300">            reportsDirectory(), htmlReportDirectory(), reportPath, filter(),</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">            configurationParameters == null ? Map.of() : new LinkedHashMap&lt;&gt;(configurationParameters));</span>
+<span class="fc" id="L302">        return manifest.withTests(runnableProject(), settings, testCompileClasspath(), testProcessorPath, reactorTestProjects(), evaluator);</span>
+    }
+
+    /**
+     * The test-jars of the reactor projects whose test outputs the manifest supplies leave the classpath too, whatever
+     * their classifier.
+     */
+    @Override
+    protected boolean isSuppliedOutput(Artifact artifact, List&lt;MavenProject&gt; reloadable) {
+<span class="fc bfc" id="L311" title="All 4 branches covered.">        return super.isSuppliedOutput(artifact, reloadable) || isReactorTestJar(artifact);</span>
+    }
+
+    private boolean isReactorTestJar(Artifact artifact) {
+<span class="fc" id="L315">        String classifier = artifact.getClassifier();</span>
+<span class="pc bpc" id="L316" title="1 of 4 branches missed.">        if (classifier == null || classifier.isEmpty()</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">            || reactorTestProjects().stream().noneMatch(project -&gt; isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()))) {</span>
+<span class="fc" id="L318">            return false;</span>
+        }
+<span class="fc" id="L320">        return runnableProject().getArtifacts().stream()</span>
+<span class="fc bfc" id="L321" title="All 4 branches covered.">            .anyMatch(declared -&gt; isTestJar(declared) &amp;&amp; classifier.equals(declared.getClassifier())</span>
+<span class="pc bpc" id="L322" title="2 of 4 branches missed.">                &amp;&amp; declared.getGroupId().equals(artifact.getGroupId()) &amp;&amp; declared.getArtifactId().equals(artifact.getArtifactId()));</span>
+    }
+
+    private static boolean isTestJar(org.apache.maven.artifact.Artifact artifact) {
+<span class="fc bfc" id="L326" title="All 4 branches covered.">        return &quot;tests&quot;.equals(artifact.getClassifier()) || &quot;test-jar&quot;.equals(artifact.getType());</span>
+    }
+
+    /**
+     * The reactor projects whose test-jar the tests depend on: the runtime classpath leaves the reactor projects'
+     * artifacts out, and their test classes use their main classes, which are reloadable, so their test outputs are
+     * reloadable as well, and their test sources are watched.
+     */
+    private List&lt;MavenProject&gt; reactorTestProjects() {
+<span class="fc" id="L335">        List&lt;MavenProject&gt; projects = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">        for (org.apache.maven.artifact.Artifact artifact : runnableProject().getArtifacts()) {</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">            if (!isTestJar(artifact)) {</span>
+<span class="fc" id="L338">                continue;</span>
+            }
+<span class="fc bfc" id="L340" title="All 2 branches covered.">            for (MavenProject project : reactorDependencies()) {</span>
+<span class="pc bpc" id="L341" title="1 of 4 branches missed.">                if (!project.equals(runnableProject()) &amp;&amp; project.getGroupId().equals(artifact.getGroupId())</span>
+<span class="pc bpc" id="L342" title="2 of 4 branches missed.">                    &amp;&amp; project.getArtifactId().equals(artifact.getArtifactId()) &amp;&amp; project.getVersion().equals(artifact.getBaseVersion())</span>
+<span class="pc bpc" id="L343" title="1 of 2 branches missed.">                    &amp;&amp; !projects.contains(project)) {</span>
+<span class="fc" id="L344">                    projects.add(project);</span>
+                }
+<span class="fc" id="L346">            }</span>
+<span class="fc" id="L347">        }</span>
+<span class="fc" id="L348">        return projects;</span>
+    }
+
+    /**
+     * The reports directory, defaulted and resolved against the project whose tests run: an aggregator invocation
+     * would evaluate the goal's defaults, and resolve a relative value, against the reactor root.
+     */
+    private Path reportsDirectory() {
+<span class="fc" id="L356">        return projectDirectory(reportsDirectory, Path.of(runnableProject().getBuild().getDirectory(), &quot;surefire-reports&quot;));</span>
+    }
+
+    private Path htmlReportDirectory() {
+<span class="fc" id="L360">        return projectDirectory(htmlReportDirectory, Path.of(runnableProject().getBuild().getDirectory(), DevManifest.DIRECTORY_NAME, &quot;test-report&quot;));</span>
+    }
+
+    private Path projectDirectory(String configured, Path defaultDirectory) {
+<span class="pc bpc" id="L364" title="1 of 4 branches missed.">        Path directory = configured == null || configured.isBlank() ? defaultDirectory : runnableProject().getBasedir().toPath().resolve(configured.trim());</span>
+<span class="fc" id="L365">        return directory.toAbsolutePath().normalize();</span>
+    }
+
+    /**
+     * The classpath the tests compile with, as {@code testCompile} sees it: the reloadable outputs first, the
+     * runnable project's ahead of the reactor projects', where a changed class of a dependency is compiled to, the
+     * test outputs of the reactor test-jars, and then the modules of every scope.
+     */
+    private List&lt;File&gt; testCompileClasspath() {
+<span class="fc" id="L374">        List&lt;File&gt; classpath = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L375">        classpath.add(new File(runnableProject().getBuild().getOutputDirectory()));</span>
+<span class="fc bfc" id="L376" title="All 2 branches covered.">        for (MavenProject project : reactorDependencies()) {</span>
+<span class="fc" id="L377">            File output = new File(project.getBuild().getOutputDirectory());</span>
+<span class="fc bfc" id="L378" title="All 2 branches covered.">            if (!classpath.contains(output)) {</span>
+<span class="fc" id="L379">                classpath.add(output);</span>
+            }
+<span class="fc" id="L381">        }</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">        for (MavenProject project : reactorTestProjects()) {</span>
+<span class="fc" id="L383">            File output = new File(project.getBuild().getTestOutputDirectory());</span>
+<span class="pc bpc" id="L384" title="1 of 2 branches missed.">            if (!classpath.contains(output)) {</span>
+<span class="fc" id="L385">                classpath.add(output);</span>
+            }
+<span class="fc" id="L387">        }</span>
+<span class="fc" id="L388">        classpath.addAll(files(runtimeDependencies()));</span>
+<span class="fc" id="L389">        return classpath;</span>
+    }
+
+    private List&lt;String&gt; filter() {
+<span class="fc" id="L393">        List&lt;String&gt; patterns = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">        if (filter != null) {</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">            for (String pattern : filter.split(&quot;,&quot;)) {</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">                if (!pattern.isBlank()) {</span>
+<span class="fc" id="L397">                    patterns.add(pattern.trim());</span>
+                }
+            }
+        }
+<span class="fc bfc" id="L401" title="All 2 branches covered.">        for (String pattern : surefireFilter(test)) {</span>
+<span class="pc bpc" id="L402" title="1 of 4 branches missed.">            if (pattern.startsWith(&quot;!&quot;) || pattern.startsWith(&quot;%regex[&quot;)) {</span>
+<span class="fc" id="L403">                getLog().warn(&quot;The test pattern &quot; + pattern + &quot; is not supported by mn:test and is ignored&quot;);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">            } else if (!patterns.contains(pattern)) {</span>
+<span class="fc" id="L405">                patterns.add(pattern);</span>
+            }
+<span class="fc" id="L407">        }</span>
+<span class="fc" id="L408">        return patterns;</span>
+    }
+
+    /**
+     * Maps Surefire's {@code -Dtest} to the launcher's patterns: {@code Class#method} becomes {@code Class.method},
+     * {@code Class#m1+m2} a pattern per method, and a path such as {@code **}{@code /FooTest.java} the class
+     * pattern {@code FooTest}. Exclusions and {@code %regex[]} patterns are returned as they are.
+     *
+     * @param test the value of {@code -Dtest}
+     * @return the patterns
+     */
+    static List&lt;String&gt; surefireFilter(String test) {
+<span class="fc" id="L420">        List&lt;String&gt; patterns = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L421" title="All 2 branches covered.">        if (test != null) {</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">            for (String entry : test.split(&quot;,&quot;)) {</span>
+<span class="fc" id="L423">                addSurefirePatterns(patterns, entry.trim());</span>
+            }
+        }
+<span class="fc" id="L426">        return patterns;</span>
+    }
+
+    private static void addSurefirePatterns(List&lt;String&gt; patterns, String pattern) {
+<span class="fc bfc" id="L430" title="All 2 branches covered.">        if (pattern.isEmpty()) {</span>
+<span class="fc" id="L431">            return;</span>
+        }
+<span class="fc bfc" id="L433" title="All 4 branches covered.">        if (pattern.startsWith(&quot;!&quot;) || pattern.startsWith(&quot;%regex[&quot;)) {</span>
+<span class="fc" id="L434">            patterns.add(pattern);</span>
+<span class="fc" id="L435">            return;</span>
+        }
+<span class="fc" id="L437">        int hash = pattern.indexOf('#');</span>
+<span class="fc bfc" id="L438" title="All 2 branches covered.">        String type = classPattern(hash &gt;= 0 ? pattern.substring(0, hash) : pattern);</span>
+<span class="fc bfc" id="L439" title="All 2 branches covered.">        String methods = hash &gt;= 0 ? pattern.substring(hash + 1) : &quot;&quot;;</span>
+<span class="fc bfc" id="L440" title="All 2 branches covered.">        if (methods.isEmpty()) {</span>
+<span class="fc" id="L441">            patterns.add(type);</span>
+<span class="fc" id="L442">            return;</span>
+        }
+<span class="fc bfc" id="L444" title="All 2 branches covered.">        for (String method : methods.split(&quot;\\+&quot;)) {</span>
+<span class="pc bpc" id="L445" title="1 of 2 branches missed.">            if (!method.isBlank()) {</span>
+<span class="fc" id="L446">                patterns.add(type + &quot;.&quot; + method.trim());</span>
+            }
+        }
+<span class="fc" id="L449">    }</span>
+
+    /**
+     * A Surefire class pattern as a class name, its path separators either slash: the leading {@code **}{@code /} and the {@code .java} or
+     * {@code .class} extension dropped, and the path separators become dots.
+     */
+    private static String classPattern(String pattern) {
+        // a Windows path as well
+<span class="fc" id="L457">        String result = pattern.replace('\\', '/');</span>
+<span class="fc bfc" id="L458" title="All 2 branches covered.">        while (result.startsWith(&quot;**/&quot;)) {</span>
+<span class="fc" id="L459">            result = result.substring(3);</span>
+        }
+<span class="fc bfc" id="L461" title="All 2 branches covered.">        if (result.endsWith(&quot;.java&quot;)) {</span>
+<span class="fc" id="L462">            result = result.substring(0, result.length() - &quot;.java&quot;.length());</span>
+<span class="fc bfc" id="L463" title="All 2 branches covered.">        } else if (result.endsWith(&quot;.class&quot;)) {</span>
+<span class="fc" id="L464">            result = result.substring(0, result.length() - &quot;.class&quot;.length());</span>
+        }
+<span class="fc" id="L466">        result = result.replace('/', '.');</span>
+<span class="fc bfc" id="L467" title="All 2 branches covered.">        return result.isEmpty() ? &quot;*&quot; : result;</span>
+    }
+
+    @Override
+    protected List&lt;String&gt; goalJvmArguments() {
+<span class="fc bfc" id="L472" title="All 2 branches covered.">        return enableAssertions ? List.of(&quot;-ea&quot;) : List.of();</span>
+    }
+
+    @Override
+    protected List&lt;Artifact&gt; launcherArtifacts() {
+<span class="fc" id="L477">        List&lt;Artifact&gt; artifacts = new ArrayList&lt;&gt;(super.launcherArtifacts());</span>
+<span class="fc bfc" id="L478" title="All 2 branches covered.">        if (htmlReport) {</span>
+<span class="fc" id="L479">            artifacts.add(new DefaultArtifact(LAUNCHER_GROUP, TEST_REPORT_ARTIFACT, &quot;jar&quot;, &quot;&quot;));</span>
+        }
+        // another runner brings what it needs, and must not fail to start for lack of an artifact it never uses
+<span class="fc bfc" id="L482" title="All 2 branches covered.">        if (JUNIT_PLATFORM_RUNNER.equals(runner)) {</span>
+<span class="fc" id="L483">            Artifact launcher = junitPlatformLauncher();</span>
+<span class="fc bfc" id="L484" title="All 2 branches covered.">            if (launcher != null) {</span>
+<span class="fc" id="L485">                artifacts.add(launcher);</span>
+            }
+        }
+<span class="fc" id="L488">        return artifacts;</span>
+    }
+
+    private static String defaultJunitPlatformVersion() {
+<span class="fc" id="L492">        Properties defaults = new Properties();</span>
+<span class="fc" id="L493">        try (InputStream in = TestMojo.class.getResourceAsStream(DEFAULTS_RESOURCE)) {</span>
+<span class="pc bpc" id="L494" title="1 of 2 branches missed.">            if (in == null) {</span>
+<span class="nc" id="L495">                throw new IllegalStateException(&quot;The plugin's &quot; + DEFAULTS_RESOURCE + &quot; is missing&quot;);</span>
+            }
+<span class="fc" id="L497">            defaults.load(in);</span>
+<span class="nc" id="L498">        } catch (IOException e) {</span>
+<span class="nc" id="L499">            throw new UncheckedIOException(&quot;Cannot read the plugin's &quot; + DEFAULTS_RESOURCE, e);</span>
+<span class="fc" id="L500">        }</span>
+<span class="fc" id="L501">        String version = defaults.getProperty(JUNIT_PLATFORM_VERSION_KEY);</span>
+<span class="pc bpc" id="L502" title="3 of 6 branches missed.">        if (version == null || version.isBlank() || version.startsWith(&quot;${&quot;)) {</span>
+<span class="nc" id="L503">            throw new IllegalStateException(&quot;The plugin's &quot; + DEFAULTS_RESOURCE + &quot; names no &quot; + JUNIT_PLATFORM_VERSION_KEY);</span>
+        }
+<span class="fc" id="L505">        return version.trim();</span>
+    }
+
+    /**
+     * The JUnit Platform launcher, which the launcher's runner needs: none when the tests already depend on it,
+     * else at the version of the project's JUnit Platform, else as the dependency management names it, else a
+     * default.
+     */
+    private Artifact junitPlatformLauncher() {
+<span class="fc" id="L514">        String platformVersion = null;</span>
+<span class="fc bfc" id="L515" title="All 2 branches covered.">        for (Dependency dependency : runtimeDependencies()) {</span>
+<span class="fc" id="L516">            Artifact artifact = dependency.getArtifact();</span>
+<span class="pc bpc" id="L517" title="1 of 2 branches missed.">            if (JUNIT_PLATFORM_GROUP.equals(artifact.getGroupId())) {</span>
+<span class="fc bfc" id="L518" title="All 2 branches covered.">                if (JUNIT_PLATFORM_LAUNCHER.equals(artifact.getArtifactId())) {</span>
+<span class="fc" id="L519">                    return null;</span>
+                }
+<span class="pc bpc" id="L521" title="1 of 2 branches missed.">                if (JUNIT_PLATFORM_ENGINE.equals(artifact.getArtifactId())) {</span>
+<span class="fc" id="L522">                    platformVersion = artifact.getVersion();</span>
+                }
+            }
+<span class="fc" id="L525">        }</span>
+<span class="fc bfc" id="L526" title="All 2 branches covered.">        if (platformVersion == null) {</span>
+<span class="fc bfc" id="L527" title="All 2 branches covered.">            boolean managed = runnableProject().getDependencyManagement() != null &amp;&amp; runnableProject().getDependencyManagement().getDependencies().stream()</span>
+<span class="pc bpc" id="L528" title="3 of 6 branches missed.">                .anyMatch(managedDependency -&gt; JUNIT_PLATFORM_GROUP.equals(managedDependency.getGroupId()) &amp;&amp; JUNIT_PLATFORM_LAUNCHER.equals(managedDependency.getArtifactId()));</span>
+<span class="fc bfc" id="L529" title="All 2 branches covered.">            platformVersion = managed ? &quot;&quot; : DEFAULT_JUNIT_PLATFORM_VERSION;</span>
+        }
+<span class="fc" id="L531">        return new DefaultArtifact(JUNIT_PLATFORM_GROUP, JUNIT_PLATFORM_LAUNCHER, &quot;jar&quot;, platformVersion);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

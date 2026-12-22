@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BuildToolWatcher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven.dev</a> &gt; <span class="el_source">BuildToolWatcher.java</span></div><h1>BuildToolWatcher.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven.dev;
+
+import io.methvin.watcher.DirectoryWatcher;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Watches the source roots of the reactor in build-tool mode, and runs an action, the compilation through Maven,
+ * once a burst of changes is quiet. It lives as long as the goal that started it: {@link #close() closing} it stops
+ * the watch, cancels a pending action, and waits for a running one, so that no compilation is launched after the
+ * goal finished, in a Maven host that outlives it, such as mvnd or an embedded Maven.
+ *
+ * @author graemerocher
+ * @since 5.2.0
+ */
+public final class BuildToolWatcher implements AutoCloseable {
+
+    private static final long STOP_TIMEOUT_SECONDS = 30;
+
+    private final DirectoryWatcher watcher;
+    private final ScheduledExecutorService scheduler;
+    private final Thread thread;
+    private final long quietPeriodMillis;
+    private final Runnable action;
+    private ScheduledFuture&lt;?&gt; pending;
+    private volatile boolean closed;
+<span class="fc" id="L50">    private final AtomicLong changes = new AtomicLong();</span>
+
+<span class="fc" id="L52">    private BuildToolWatcher(List&lt;Path&gt; paths, long quietPeriodMillis, Runnable action) throws IOException {</span>
+<span class="fc" id="L53">        this.quietPeriodMillis = quietPeriodMillis;</span>
+<span class="fc" id="L54">        this.action = action;</span>
+<span class="fc" id="L55">        this.scheduler = Executors.newSingleThreadScheduledExecutor(runnable -&gt; {</span>
+<span class="fc" id="L56">            Thread compileThread = new Thread(runnable, &quot;micronaut-dev-maven-compile&quot;);</span>
+<span class="fc" id="L57">            compileThread.setDaemon(true);</span>
+<span class="fc" id="L58">            return compileThread;</span>
+        });
+<span class="fc" id="L60">        this.watcher = DirectoryWatcher.builder()</span>
+<span class="fc" id="L61">            .paths(paths)</span>
+<span class="fc" id="L62">            .listener(event -&gt; changed())</span>
+<span class="fc" id="L63">            .build();</span>
+<span class="fc" id="L64">        this.thread = new Thread(watcher::watch, &quot;micronaut-dev-maven-watcher&quot;);</span>
+<span class="fc" id="L65">        this.thread.setDaemon(true);</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Starts watching.
+     *
+     * @param paths the directories to watch
+     * @param quietPeriodMillis how long the changes must be quiet before the action runs
+     * @param action the action, run on a thread of its own, one run at a time
+     * @return the watcher, to close when the goal finishes
+     * @throws IOException if the directories cannot be watched
+     */
+    public static BuildToolWatcher start(List&lt;Path&gt; paths, long quietPeriodMillis, Runnable action) throws IOException {
+<span class="fc" id="L78">        BuildToolWatcher buildToolWatcher = new BuildToolWatcher(paths, quietPeriodMillis, action);</span>
+<span class="fc" id="L79">        buildToolWatcher.thread.start();</span>
+<span class="fc" id="L80">        return buildToolWatcher;</span>
+    }
+
+    /**
+     * @return whether the watcher was closed: an action still running stops short of its effects
+     */
+    public boolean isClosed() {
+<span class="fc" id="L87">        return closed;</span>
+    }
+
+    private synchronized void changed() {
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (closed) {</span>
+<span class="nc" id="L92">            return;</span>
+        }
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (pending != null) {</span>
+<span class="nc" id="L95">            pending.cancel(false);</span>
+        }
+<span class="fc" id="L97">        changes.incrementAndGet();</span>
+<span class="fc" id="L98">        notifyAll();</span>
+        try {
+            // a burst of events from one save becomes one run
+<span class="fc" id="L101">            pending = scheduler.schedule(this::run, quietPeriodMillis, TimeUnit.MILLISECONDS);</span>
+<span class="nc" id="L102">        } catch (RejectedExecutionException _) {</span>
+            // closed meanwhile
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">    }</span>
+
+    private void run() {
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (!closed) {</span>
+<span class="fc" id="L109">            action.run();</span>
+        }
+<span class="fc" id="L111">    }</span>
+
+    /**
+     * Stops the watch, cancels a pending action, and waits for a running one to finish, without interrupting it.
+     */
+    @Override
+    public void close() {
+<span class="fc" id="L118">        synchronized (this) {</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">            if (closed) {</span>
+<span class="fc" id="L120">                return;</span>
+            }
+<span class="fc" id="L122">            closed = true;</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            if (pending != null) {</span>
+<span class="fc" id="L124">                pending.cancel(false);</span>
+            }
+<span class="fc" id="L126">        }</span>
+        try {
+<span class="fc" id="L128">            watcher.close();</span>
+<span class="nc" id="L129">        } catch (IOException _) {</span>
+            // the watch stops with its thread
+<span class="fc" id="L131">        }</span>
+        // a running compilation finishes, however long it takes, so that it leaves no partial build output: the
+        // pending one is cancelled. An interrupt of the closing thread does not cut the wait short: the flag is
+        // restored when it is caught, cleared, so that the next wait blocks, before each wait, and restored once the
+        // work has stopped
+<span class="fc" id="L136">        scheduler.shutdown();</span>
+<span class="fc" id="L137">        boolean interrupted = false;</span>
+<span class="fc" id="L138">        boolean terminated = false;</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        while (!terminated) {</span>
+<span class="fc" id="L140">            interrupted |= Thread.interrupted();</span>
+            try {
+<span class="fc" id="L142">                terminated = scheduler.awaitTermination(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS);</span>
+<span class="fc" id="L143">            } catch (InterruptedException e) {</span>
+<span class="fc" id="L144">                Thread.currentThread().interrupt();</span>
+<span class="fc" id="L145">            }</span>
+        }
+<span class="fc" id="L147">        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(STOP_TIMEOUT_SECONDS);</span>
+<span class="pc bpc" id="L148" title="1 of 4 branches missed.">        while (thread.isAlive() &amp;&amp; System.nanoTime() &lt; deadline) {</span>
+<span class="fc" id="L149">            interrupted |= Thread.interrupted();</span>
+            try {
+<span class="fc" id="L151">                thread.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));</span>
+<span class="nc" id="L152">            } catch (InterruptedException e) {</span>
+<span class="nc" id="L153">                Thread.currentThread().interrupt();</span>
+<span class="pc" id="L154">            }</span>
+        }
+<span class="pc bpc" id="L156" title="1 of 4 branches missed.">        if (interrupted || Thread.interrupted()) {</span>
+<span class="fc" id="L157">            Thread.currentThread().interrupt();</span>
+        }
+<span class="fc" id="L159">    }</span>
+
+    /**
+     * @return how many changes the watch observed, each of which scheduled the action
+     */
+    long changes() {
+<span class="nc" id="L165">        return changes.get();</span>
+    }
+
+    /**
+     * Waits for the watch to observe a change.
+     *
+     * @param timeoutMillis how long to wait
+     * @return whether a change was observed
+     * @throws InterruptedException if the wait is interrupted
+     */
+    synchronized boolean awaitChange(long timeoutMillis) throws InterruptedException {
+<span class="fc" id="L176">        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);</span>
+<span class="fc" id="L177">        long remaining = deadline - System.nanoTime();</span>
+<span class="fc bfc" id="L178" title="All 4 branches covered.">        while (changes.get() == 0 &amp;&amp; remaining &gt; 0) {</span>
+<span class="fc" id="L179">            TimeUnit.NANOSECONDS.timedWait(this, remaining);</span>
+<span class="fc" id="L180">            remaining = deadline - System.nanoTime();</span>
+        }
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        return changes.get() &gt; 0;</span>
+    }
+
+    /**
+     * @return whether the watch and the action threads stopped
+     */
+    boolean isStopped() {
+<span class="pc bpc" id="L189" title="2 of 4 branches missed.">        return scheduler.isTerminated() &amp;&amp; !thread.isAlive();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

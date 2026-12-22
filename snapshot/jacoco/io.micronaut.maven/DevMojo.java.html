@@ -1,0 +1,1188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DevMojo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven</a> &gt; <span class="el_source">DevMojo.java</span></div><h1>DevMojo.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven;
+
+import io.micronaut.maven.core.MojoUtils;
+import io.micronaut.maven.dev.BuildToolWatcher;
+import io.micronaut.maven.dev.ControlPanel;
+import io.micronaut.maven.dev.DevManifest;
+import io.micronaut.maven.dev.OutputLock;
+import io.micronaut.maven.services.CompilerService;
+import io.micronaut.maven.services.DependencyResolutionService;
+import io.micronaut.maven.services.ExecutorService;
+import io.micronaut.maven.testresources.AbstractTestResourcesMojo;
+import io.micronaut.testresources.buildtools.ServerSettings;
+import io.micronaut.testresources.buildtools.ServerUtils;
+import org.apache.maven.execution.MavenSession;
+import org.apache.maven.execution.ProjectDependencyGraph;
+import org.apache.maven.plugin.MojoExecution;
+import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
+import org.apache.maven.plugins.annotations.Execute;
+import org.apache.maven.plugins.annotations.LifecyclePhase;
+import org.apache.maven.plugins.annotations.Mojo;
+import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.plugins.annotations.ResolutionScope;
+import org.apache.maven.project.MavenProject;
+import org.apache.maven.shared.invoker.InvocationResult;
+import org.apache.maven.toolchain.ToolchainManager;
+import org.codehaus.plexus.component.configurator.ComponentConfigurationException;
+import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.codehaus.plexus.util.cli.CommandLineUtils;
+import org.eclipse.aether.artifact.ArtifactTypeRegistry;
+import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.RepositorySystem;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.collection.CollectRequest;
+import org.eclipse.aether.resolution.DependencyRequest;
+import org.eclipse.aether.resolution.DependencyResolutionException;
+import org.eclipse.aether.resolution.ArtifactResult;
+import org.eclipse.aether.resolution.DependencyResult;
+import org.eclipse.aether.util.filter.DependencyFilterUtils;
+import org.eclipse.aether.util.artifact.JavaScopes;
+
+import javax.inject.Inject;
+import javax.inject.Named;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
+
+import static io.micronaut.maven.core.MojoUtils.findJavaExecutable;
+import static io.micronaut.maven.core.MojoUtils.hasMicronautMavenPlugin;
+
+/**
+ * Runs the application in development mode through {@code io.micronaut.dev.MicronautDevMain}, the
+ * launcher of Micronaut Core's {@code micronaut-dev} module: sources are compiled inside the running
+ * JVM and the application is restarted on a fresh class loader, with the singletons a retention
+ * policy names kept alive, or, for an edit that only changed method bodies, the classes are
+ * redefined in place. {@code mn:run} remains the alternative that recompiles through Maven and relaunches the JVM.
+ *
+ * &lt;p&gt;The goal writes the manifest the launcher reads into {@code target/micronaut-dev} from the
+ * project model, the compiler plugin's configuration included, then launches the JVM with the
+ * runtime classpath plus the launcher. With {@code mn.dev.compile=build-tool} the launcher compiles
+ * nothing: this goal watches the sources, compiles through Maven as {@code mn:run} does, and touches
+ * the trigger file the launcher watches.&lt;/p&gt;
+ *
+ * @since 5.2.0
+ */
+@SuppressWarnings(&quot;unused&quot;)
+@Mojo(name = DevMojo.MOJO_NAME, requiresDependencyResolution = ResolutionScope.COMPILE_PLUS_RUNTIME, defaultPhase = LifecyclePhase.PREPARE_PACKAGE, aggregator = true)
+@Execute(phase = LifecyclePhase.PROCESS_CLASSES)
+public class DevMojo extends AbstractTestResourcesMojo {
+
+    /**
+     * The name of the goal.
+     */
+    public static final String MOJO_NAME = &quot;dev&quot;;
+
+    /**
+     * The launcher's main class.
+     */
+    public static final String LAUNCHER_MAIN_CLASS = &quot;io.micronaut.dev.MicronautDevMain&quot;;
+
+    /**
+     * The group of the launcher and its modules.
+     */
+    protected static final String LAUNCHER_GROUP = &quot;io.micronaut&quot;;
+
+    private static final String LAUNCHER_ARTIFACT = &quot;micronaut-dev&quot;;
+    private static final String LIVERELOAD_ARTIFACT = &quot;micronaut-dev-livereload&quot;;
+    private static final String TEST_RESOURCES_CLIENT = &quot;micronaut-test-resources-client&quot;;
+    private static final String MAC_WATCH_ARTIFACT = &quot;micronaut-runtime-osx&quot;;
+    /**
+     * The status the launcher exits with when its generation budget, {@code micronaut.dev.max-generations}, is spent:
+     * {@code MicronautDevMain.RELAUNCH}, for whoever started it to start it again.
+     */
+    private static final int RELAUNCH_STATUS = 3;
+    private static final long QUIET_PERIOD_MILLIS = 300;
+<span class="fc" id="L125">    private static final List&lt;String&gt; STRATEGIES = List.of(&quot;restart&quot;, &quot;reload&quot;, &quot;auto&quot;);</span>
+<span class="fc" id="L126">    private static final List&lt;String&gt; COMPILE_MODES = List.of(&quot;embedded&quot;, &quot;build-tool&quot;);</span>
+    /**
+     * The system property that overrides the compile mode of the manifest in the launcher.
+     */
+    private static final String COMPILE_MODE_PROPERTY = &quot;micronaut.dev.compile.mode&quot;;
+    private static final String LAUNCHER_ARGUMENT_FILE = &quot;launcher.argfile&quot;;
+
+    private final MavenSession mavenSession;
+    private final ToolchainManager toolchainManager;
+    private final CompilerService compilerService;
+    private final ExecutorService executorService;
+    private final RepositorySystem repositorySystem;
+    private final ComponentConfigurator configurator;
+    private final String javaExecutable;
+    /**
+     * Resolves for the runnable project, which an aggregator invocation selects among the reactor: the
+     * service bound to the current project would read the reactor root's management and repositories.
+     */
+    private DependencyResolutionService dependencyResolutionService;
+
+    /**
+     * The application's main class.
+     */
+    @Parameter(defaultValue = MojoUtils.EXEC_MAIN_CLASS)
+    private String mainClass;
+
+    /**
+     * The reload strategy: {@code restart}, {@code reload} or {@code auto}.
+     */
+    @Parameter(property = &quot;mn.dev.strategy&quot;, defaultValue = &quot;auto&quot;)
+    private String strategy;
+
+    /**
+     * How sources are compiled after a change: {@code embedded}, in the development JVM, or
+     * {@code build-tool}, by Maven.
+     */
+    @Parameter(property = &quot;mn.dev.compile&quot;, defaultValue = &quot;embedded&quot;)
+    private String compile;
+
+    /**
+     * Whether the embedded compilers compile incrementally.
+     */
+    @Parameter(property = &quot;mn.dev.incremental&quot;, defaultValue = &quot;true&quot;)
+    private boolean incremental;
+
+    /**
+     * The types whose singletons are kept across a restart, comma separated.
+     */
+    @Parameter(property = &quot;mn.dev.retain&quot;)
+    private String retain;
+
+    /**
+     * Whether the LiveReload module is added to the launcher's classpath.
+     */
+    @Parameter(property = &quot;mn.dev.livereload&quot;, defaultValue = &quot;true&quot;)
+    private boolean liveReload;
+
+    /**
+     * The port the LiveReload server listens on.
+     */
+    @Parameter(property = &quot;mn.dev.livereload.port&quot;, defaultValue = &quot;35729&quot;)
+    private int liveReloadPort;
+
+    /**
+     * Whether the LiveReload client script is appended to HTML responses; false for users of a browser extension.
+     */
+    @Parameter(property = &quot;mn.dev.livereload.injectScript&quot;, defaultValue = &quot;true&quot;)
+    private boolean liveReloadInjectScript;
+
+    /**
+     * Whether Micronaut Control Panel is added to the development runtime: its UI and management panels, the testing
+     * panels, and the panels of the modules the application uses, such as Kafka's, resolved through the dependency
+     * management. The project's own classpath and packaging do not change.
+     */
+    @Parameter(property = &quot;mn.dev.controlPanel&quot;, defaultValue = &quot;true&quot;)
+    private boolean controlPanel;
+
+    /**
+     * Whether the application listens on {@code localhost} by default, so that the development server is not
+     * reachable from other machines. Written to the manifest as {@code micronaut.dev.bind-loopback}, which the
+     * launcher applies at the lowest precedence: a {@code micronaut.server.host} the application sets in its
+     * configuration, as an environment variable or as a system property wins. Set it to false to reach the
+     * application from a phone or a container.
+     */
+    @Parameter(property = &quot;mn.dev.bindLoopback&quot;, defaultValue = &quot;true&quot;)
+    private boolean bindLoopback;
+
+    /**
+     * Writes the manifest and stops, without launching anything.
+     */
+    @Parameter(property = &quot;mn.dev.manifestOnly&quot;, defaultValue = &quot;false&quot;)
+    private boolean manifestOnly;
+
+    /**
+     * Whether to start the application in debug mode (suspended until a debugger connects when {@code mn.debug.suspend} is set).
+     */
+    @Parameter(property = &quot;mn.debug&quot;, defaultValue = &quot;false&quot;)
+    private boolean debug;
+
+    /**
+     * Whether to suspend the application until a debugger connects.
+     */
+    @Parameter(property = &quot;mn.debug.suspend&quot;, defaultValue = &quot;false&quot;)
+    private boolean debugSuspend;
+
+    /**
+     * The debug port.
+     */
+    @Parameter(property = &quot;mn.debug.port&quot;, defaultValue = &quot;5005&quot;)
+    private int debugPort;
+
+    /**
+     * The debug host.
+     */
+    @Parameter(property = &quot;mn.debug.host&quot;, defaultValue = &quot;127.0.0.1&quot;)
+    private String debugHost;
+
+    /**
+     * JVM arguments for the application.
+     */
+    @Parameter(property = &quot;mn.jvmArgs&quot;)
+    private String jvmArguments;
+
+    /**
+     * Arguments for the application's {@code main}.
+     */
+    @Parameter(property = MojoUtils.MN_APP_ARGS)
+    private String appArguments;
+
+    @Parameter(defaultValue = &quot;${mojoExecution}&quot;, readonly = true, required = true)
+    private MojoExecution mojoExecution;
+
+    private MavenProject runnableProject;
+    private List&lt;Dependency&gt; runtimeDependencies;
+    private List&lt;File&gt; controlPanelClasspath;
+    /**
+     * The application's process, read by the shutdown hook and the goal's own thread.
+     */
+<span class="fc" id="L264">    private final AtomicReference&lt;Process&gt; process = new AtomicReference&lt;&gt;();</span>
+    /**
+     * Set when the build is shutting down, Ctrl+C for one: the application is stopped, and the status it
+     * exits with is not a failure.
+     */
+    private volatile boolean stopping;
+    /**
+     * Set once the goal finishes: a compilation the watcher started no longer touches the trigger.
+     */
+    private volatile boolean finished;
+
+    /**
+     * Constructor.
+     *
+     * @param mavenSession the session
+     * @param toolchainManager the toolchain manager
+     * @param compilerService the compiler service
+     * @param executorService the executor service
+     * @param repositorySystem the repository system
+     * @param configurator Maven's configurator of mojos, which applies the selected application's configuration
+     */
+    @Inject
+    public DevMojo(MavenSession mavenSession,
+                   ToolchainManager toolchainManager,
+                   CompilerService compilerService,
+                   ExecutorService executorService,
+                   RepositorySystem repositorySystem,
+<span class="fc" id="L291">                   @Named(&quot;basic&quot;) ComponentConfigurator configurator) {</span>
+<span class="fc" id="L292">        this.mavenSession = mavenSession;</span>
+<span class="fc" id="L293">        this.toolchainManager = toolchainManager;</span>
+<span class="fc" id="L294">        this.compilerService = compilerService;</span>
+<span class="fc" id="L295">        this.executorService = executorService;</span>
+<span class="fc" id="L296">        this.repositorySystem = repositorySystem;</span>
+<span class="fc" id="L297">        this.configurator = configurator;</span>
+<span class="fc" id="L298">        this.javaExecutable = findJavaExecutable(toolchainManager, mavenSession);</span>
+<span class="fc" id="L299">    }</span>
+
+    @Override
+    public void execute() throws MojoExecutionException {
+        // a command line goal, mn:dev@id included, has no phase; only an execution the lifecycle runs does
+<span class="fc" id="L304">        String phase = mojoExecution.getLifecyclePhase();</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">        if (phase != null) {</span>
+<span class="fc" id="L306">            throw new MojoExecutionException(&quot;mn:%s cannot be bound to a lifecycle phase, as it is here to %s: remove the execution and run it from the command line, mvn mn:%s&quot;</span>
+<span class="fc" id="L307">                .formatted(mojoExecution.getGoal(), phase, mojoExecution.getGoal()));</span>
+        }
+<span class="fc" id="L309">        runnableProject = findRunnableProject();</span>
+<span class="fc" id="L310">        dependencyResolutionService = new DependencyResolutionService(mavenSession, runnableProject, repositorySystem);</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        if (!runnableProject.equals(mavenSession.getCurrentProject())) {</span>
+<span class="fc" id="L312">            applyRunnableProjectConfiguration();</span>
+        }
+<span class="fc" id="L314">        validateSettings();</span>
+<span class="fc" id="L315">        Path manifestDirectory = manifestDirectory();</span>
+        Path manifestFile;
+        try {
+<span class="fc" id="L318">            manifestFile = buildManifest(manifestDirectory).writeTo(manifestDirectory);</span>
+<span class="nc" id="L319">        } catch (IOException e) {</span>
+<span class="nc" id="L320">            throw new MojoExecutionException(&quot;Cannot write the development mode manifest&quot;, e);</span>
+<span class="fc" id="L321">        }</span>
+<span class="fc" id="L322">        getLog().info(&quot;Development mode manifest written to &quot; + manifestFile);</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">        if (manifestOnly) {</span>
+<span class="fc" id="L324">            return;</span>
+        }
+<span class="fc" id="L326">        TestResourcesHelperAccess testResources = new TestResourcesHelperAccess();</span>
+<span class="fc" id="L327">        BuildToolWatcher watcher = null;</span>
+<span class="fc" id="L328">        Thread shutdownHook = null;</span>
+        try {
+<span class="fc" id="L330">            testResources.start();</span>
+<span class="fc" id="L331">            List&lt;String&gt; args = launchArguments(manifestFile);</span>
+<span class="pc bpc" id="L332" title="1 of 2 branches missed.">            if (getLog().isDebugEnabled()) {</span>
+<span class="nc" id="L333">                getLog().debug(&quot;Launching &quot; + LAUNCHER_MAIN_CLASS + &quot; with &quot; + javaExecutable + &quot; and the manifest &quot; + manifestFile);</span>
+            }
+<span class="fc" id="L335">            ProcessBuilder launch = new ProcessBuilder(args).inheritIO().directory(runnableProject.getBasedir());</span>
+<span class="fc" id="L336">            Process started = launch.start();</span>
+<span class="fc" id="L337">            process.set(started);</span>
+<span class="fc" id="L338">            shutdownHook = new Thread(() -&gt; {</span>
+<span class="nc" id="L339">                stopping = true;</span>
+<span class="nc" id="L340">                killProcess();</span>
+<span class="nc" id="L341">            });</span>
+<span class="fc" id="L342">            Runtime.getRuntime().addShutdownHook(shutdownHook);</span>
+<span class="pc bpc" id="L343" title="1 of 2 branches missed.">            if (isBuildToolMode()) {</span>
+<span class="fc" id="L344">                watcher = watchAndCompile(manifestDirectory.resolve(DevManifest.TRIGGER_FILE_NAME));</span>
+            }
+<span class="fc" id="L346">            int exit = awaitExit(started, launch);</span>
+<span class="pc bpc" id="L347" title="2 of 4 branches missed.">            if (exit != 0 &amp;&amp; !stopping) {</span>
+                // the application failed to start, or stopped on an error: the build says so
+<span class="fc" id="L349">                throw new MojoExecutionException(exitFailure(exit));</span>
+            }
+<span class="nc" id="L351">        } catch (InterruptedException _) {</span>
+<span class="nc" id="L352">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L353">        } catch (IOException | DependencyResolutionException e) {</span>
+<span class="nc" id="L354">            throw new MojoExecutionException(&quot;Cannot launch the development runtime: &quot; + e.getMessage(), e);</span>
+        } finally {
+            // in a Maven host that outlives the goal, such as mvnd, nothing of it keeps watching or compiling
+<span class="fc" id="L357">            finished = true;</span>
+<span class="pc bpc" id="L358" title="1 of 2 branches missed.">            if (watcher != null) {</span>
+<span class="fc" id="L359">                watcher.close();</span>
+            }
+<span class="fc" id="L361">            killProcess();</span>
+<span class="fc" id="L362">            testResources.stop();</span>
+<span class="fc" id="L363">            removeShutdownHook(shutdownHook);</span>
+        }
+<span class="nc" id="L365">    }</span>
+
+    /**
+     * @return the project that runs, selected among the reactor
+     */
+    protected MavenProject runnableProject() {
+<span class="fc" id="L371">        return runnableProject;</span>
+    }
+
+    /**
+     * The directory the manifest and its argument files are written to.
+     *
+     * @return {@code target/micronaut-dev}
+     */
+    protected Path manifestDirectory() {
+<span class="fc" id="L380">        return Path.of(runnableProject.getBuild().getDirectory()).resolve(DevManifest.DIRECTORY_NAME);</span>
+    }
+
+    /**
+     * The message the build fails with when the launcher exits with a nonzero status.
+     *
+     * @param exit the status
+     * @return the message
+     */
+    protected String exitFailure(int exit) {
+<span class="fc" id="L390">        return &quot;The application exited with status &quot; + exit;</span>
+    }
+
+    /**
+     * The dependency scopes of the runtime classpath, which the launcher's JVM runs with.
+     *
+     * @return the scopes
+     */
+    protected String[] runtimeScopes() {
+<span class="fc" id="L399">        return new String[] {JavaScopes.PROVIDED, JavaScopes.COMPILE, JavaScopes.RUNTIME};</span>
+    }
+
+    /**
+     * The runtime classpath without the reloadable projects, whose outputs the launcher reads from the reloadable tier.
+     *
+     * @return the dependencies, resolved once
+     */
+    protected List&lt;Dependency&gt; runtimeDependencies() {
+<span class="fc bfc" id="L408" title="All 2 branches covered.">        if (runtimeDependencies == null) {</span>
+<span class="fc" id="L409">            runtimeDependencies = withoutReloadable(compilerService.resolveDependencies(runnableProject, false, runtimeScopes()), reactorDependencies());</span>
+        }
+<span class="fc" id="L411">        return runtimeDependencies;</span>
+    }
+
+    /**
+     * An evaluator of the runnable project's configuration: its expressions resolve against it, not against
+     * the reactor root an aggregator invocation started from.
+     *
+     * @return the evaluator
+     */
+    protected PluginParameterExpressionEvaluator runnableEvaluator() {
+<span class="fc" id="L421">        return RunnableProjectConfiguration.evaluator(mavenSession, runnableProject, mojoExecution);</span>
+    }
+
+    /**
+     * The goal's parameters as the selected application declares them, not as the reactor root Maven configured this
+     * mojo from when {@code mn:dev} runs from an aggregator.
+     */
+    private void applyRunnableProjectConfiguration() throws MojoExecutionException {
+        try {
+<span class="fc" id="L430">            RunnableProjectConfiguration.apply(this, newInstance(), mojoExecution, runnableEvaluator(), runnableProject, configurator);</span>
+<span class="nc" id="L431">        } catch (ComponentConfigurationException e) {</span>
+<span class="nc" id="L432">            throw new MojoExecutionException(&quot;Cannot apply the micronaut-maven-plugin configuration of &quot; + runnableProject.getArtifactId() + &quot;: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L433">        }</span>
+<span class="fc" id="L434">    }</span>
+
+    /**
+     * Checks the settings the launcher reads as enumerations before anything starts, the launcher's stack trace
+     * being all a typo would otherwise get, and holds them as the launcher names them: it reads them ignoring case, so
+     * that {@code BUILD_TOOL} would have it wait for a trigger this goal does not touch.
+     *
+     * @throws MojoExecutionException if a setting has an unknown value
+     */
+    protected void validateSettings() throws MojoExecutionException {
+<span class="fc" id="L444">        strategy = oneOf(&quot;mn.dev.strategy&quot;, strategy, STRATEGIES);</span>
+<span class="fc" id="L445">        String override = compileModeOverride();</span>
+<span class="fc bfc" id="L446" title="All 2 branches covered.">        if (override != null) {</span>
+<span class="fc" id="L447">            compile = oneOf(COMPILE_MODE_PROPERTY, override, COMPILE_MODES);</span>
+        } else {
+<span class="fc" id="L449">            compile = oneOf(&quot;mn.dev.compile&quot;, compile, COMPILE_MODES);</span>
+        }
+<span class="fc" id="L451">    }</span>
+
+    /**
+     * The compile mode a system property of the launch names, which overrides the manifest's entry in the launcher:
+     * the goal then follows it too, so that in build-tool mode it compiles and touches the trigger the launcher waits for.
+     * The launch passes the JVM arguments and then the user properties, the last of which the JVM keeps, so a user
+     * property wins over the JVM arguments here too.
+     *
+     * @return the mode, or null when no system property of the launch names one
+     * @throws MojoExecutionException if the JVM arguments cannot be parsed
+     */
+    private String compileModeOverride() throws MojoExecutionException {
+<span class="fc" id="L463">        String userProperty = mavenSession.getUserProperties().getProperty(COMPILE_MODE_PROPERTY);</span>
+<span class="fc bfc" id="L464" title="All 2 branches covered.">        if (userProperty != null) {</span>
+<span class="fc" id="L465">            return userProperty;</span>
+        }
+<span class="fc" id="L467">        String override = null;</span>
+<span class="fc" id="L468">        String prefix = &quot;-D&quot; + COMPILE_MODE_PROPERTY + &quot;=&quot;;</span>
+<span class="fc bfc" id="L469" title="All 2 branches covered.">        for (String argument : translateArguments(jvmArguments)) {</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">            if (argument.startsWith(prefix)) {</span>
+<span class="fc" id="L471">                override = argument.substring(prefix.length());</span>
+            }
+<span class="fc" id="L473">        }</span>
+<span class="fc" id="L474">        return override;</span>
+    }
+
+    /**
+     * The valid value a setting names, as the launcher reads it: ignoring surrounding space and case, with {@code _} for {@code -}.
+     *
+     * @param property the setting's property
+     * @param value the setting's value
+     * @param valid the valid values
+     * @return the valid value it names
+     * @throws MojoExecutionException if it names none
+     */
+    protected static String oneOf(String property, String value, List&lt;String&gt; valid) throws MojoExecutionException {
+<span class="pc bpc" id="L487" title="1 of 2 branches missed.">        String normalized = value == null ? null : value.trim().replace('_', '-').toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L488" title="All 2 branches covered.">        if (!valid.contains(normalized)) {</span>
+<span class="fc" id="L489">            throw new MojoExecutionException(&quot;Unknown value '%s' for %s: the valid values are %s&quot;.formatted(value, property, String.join(&quot;, &quot;, valid)));</span>
+        }
+<span class="fc" id="L491">        return normalized;</span>
+    }
+
+    /**
+     * @return a new instance of this goal, holding the values its parameters start with
+     */
+    protected DevMojo newInstance() {
+<span class="fc" id="L498">        return new DevMojo(mavenSession, toolchainManager, compilerService, executorService, repositorySystem, configurator);</span>
+    }
+
+    /**
+     * Resolves the processor path as Maven does: each path with the exclusions it declares, a path without a
+     * version versioned by the runnable project's dependency management.
+     *
+     * @param paths the paths
+     * @return the resolved processor path
+     * @throws DependencyResolutionException if a path cannot be resolved
+     */
+    protected List&lt;File&gt; resolveProcessorPath(DevManifest.ProcessorPaths paths) throws DependencyResolutionException {
+<span class="fc" id="L510">        CollectRequest request = new CollectRequest();</span>
+<span class="fc" id="L511">        request.setRepositories(runnableProject.getRemoteProjectRepositories());</span>
+<span class="fc" id="L512">        Map&lt;String, String&gt; managedVersions = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L513" title="1 of 2 branches missed.">        if (runnableProject.getDependencyManagement() != null) {</span>
+<span class="fc bfc" id="L514" title="All 2 branches covered.">            for (org.apache.maven.model.Dependency managed : runnableProject.getDependencyManagement().getDependencies()) {</span>
+<span class="fc" id="L515">                managedVersions.putIfAbsent(DevManifest.managementKey(managed.getGroupId(), managed.getArtifactId(), managed.getType(), managed.getClassifier()), managed.getVersion());</span>
+<span class="fc" id="L516">            }</span>
+<span class="pc bpc" id="L517" title="1 of 2 branches missed.">            if (paths.managed()) {</span>
+<span class="fc" id="L518">                request.setManagedDependencies(runnableProject.getDependencyManagement().getDependencies().stream()</span>
+<span class="fc" id="L519">                    .map(DependencyResolutionService::mavenDependencyToAetherDependency)</span>
+<span class="fc" id="L520">                    .toList());</span>
+            }
+        }
+<span class="fc bfc" id="L523" title="All 2 branches covered.">        for (Dependency dependency : paths.dependencies()) {</span>
+<span class="fc" id="L524">            org.eclipse.aether.artifact.Artifact artifact = dependency.getArtifact();</span>
+<span class="pc bpc" id="L525" title="1 of 4 branches missed.">            if (artifact.getVersion() == null || artifact.getVersion().isEmpty()) {</span>
+<span class="fc" id="L526">                String version = managedVersions.get(DevManifest.managementKey(dependency));</span>
+<span class="fc bfc" id="L527" title="All 2 branches covered.">                if (version == null) {</span>
+<span class="fc" id="L528">                    getLog().warn(&quot;No version for the processor path entry &quot; + artifact.getGroupId() + &quot;:&quot; + artifact.getArtifactId() + &quot;: it is left out&quot;);</span>
+<span class="fc" id="L529">                    continue;</span>
+                }
+<span class="fc" id="L531">                dependency = dependency.setArtifact(artifact.setVersion(version));</span>
+            }
+<span class="fc" id="L533">            request.addDependency(dependency);</span>
+<span class="fc" id="L534">        }</span>
+<span class="fc" id="L535">        DependencyRequest dependencyRequest = new DependencyRequest(request, DependencyFilterUtils.classpathFilter(JavaScopes.RUNTIME));</span>
+<span class="fc" id="L536">        DependencyResult result = repositorySystem.resolveDependencies(mavenSession.getRepositorySession(), dependencyRequest);</span>
+<span class="fc" id="L537">        return DependencyResolutionService.toClasspathFiles(result.getArtifactResults());</span>
+    }
+
+    private MavenProject findRunnableProject() {
+<span class="fc" id="L541">        MavenProject currentProject = mavenSession.getCurrentProject();</span>
+<span class="fc bfc" id="L542" title="All 2 branches covered.">        if (hasMicronautMavenPlugin(currentProject)) {</span>
+<span class="fc" id="L543">            return currentProject;</span>
+        }
+<span class="fc" id="L545">        List&lt;MavenProject&gt; projectsWithPlugin = mavenSession.getProjects().stream()</span>
+<span class="fc" id="L546">            .filter(MojoUtils::hasMicronautMavenPlugin)</span>
+<span class="fc" id="L547">            .toList();</span>
+<span class="fc bfc" id="L548" title="All 2 branches covered.">        if (projectsWithPlugin.size() == 1) {</span>
+<span class="fc" id="L549">            getLog().info(&quot;Running project %s&quot;.formatted(projectsWithPlugin.get(0).getArtifactId()));</span>
+<span class="fc" id="L550">            return projectsWithPlugin.get(0);</span>
+        }
+<span class="fc" id="L552">        throw new IllegalStateException(&quot;The Micronaut Maven Plugin is declared in the following projects: %s. Please specify the project to run with the -pl option.&quot;</span>
+<span class="fc" id="L553">            .formatted(projectsWithPlugin.stream().map(MavenProject::getArtifactId).toList()));</span>
+    }
+
+    /**
+     * Builds the manifest from the project model and the goal's settings.
+     *
+     * @param manifestDirectory the directory the manifest is written to
+     * @return the manifest
+     * @throws MojoExecutionException if it cannot be built
+     */
+    protected DevManifest buildManifest(Path manifestDirectory) throws MojoExecutionException {
+<span class="fc" id="L564">        PluginParameterExpressionEvaluator evaluator = runnableEvaluator();</span>
+<span class="fc" id="L565">        List&lt;MavenProject&gt; reactor = reactorDependencies();</span>
+<span class="fc" id="L566">        List&lt;File&gt; runtimeClasspath = new ArrayList&lt;&gt;(files(runtimeDependencies()));</span>
+<span class="fc" id="L567">        runtimeClasspath.addAll(controlPanelClasspath());</span>
+<span class="fc" id="L568">        List&lt;File&gt; compileClasspath = files(withoutReloadable(compilerService.resolveDependencies(runnableProject, false, JavaScopes.PROVIDED, JavaScopes.COMPILE), reactor));</span>
+        List&lt;File&gt; processorPath;
+        try {
+<span class="fc" id="L571">            DevManifest.ProcessorPaths paths = DevManifest.processorPaths(runnableProject, evaluator, artifactTypes());</span>
+<span class="pc bpc" id="L572" title="1 of 2 branches missed.">            processorPath = paths.dependencies().isEmpty() ? List.of() : resolveProcessorPath(paths);</span>
+<span class="nc" id="L573">        } catch (Exception e) {</span>
+<span class="nc" id="L574">            throw new MojoExecutionException(&quot;Cannot resolve the annotation processor path: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L575">        }</span>
+<span class="fc bfc" id="L576" title="All 2 branches covered.">        String main = mainClass != null ? mainClass : runnableProject.getProperties().getProperty(&quot;exec.mainClass&quot;);</span>
+<span class="fc bfc" id="L577" title="All 4 branches covered.">        if (main == null &amp;&amp; requiresMainClass()) {</span>
+<span class="fc" id="L578">            throw new MojoExecutionException(&quot;No main class: set exec.mainClass or the mainClass parameter&quot;);</span>
+        }
+<span class="pc bpc" id="L580" title="1 of 6 branches missed.">        List&lt;String&gt; retained = retain == null || retain.isBlank() ? List.of() : Arrays.stream(retain.split(&quot;,&quot;)).map(String::trim).filter(s -&gt; !s.isEmpty()).toList();</span>
+<span class="fc" id="L581">        DevManifest.Settings settings = new DevManifest.Settings(main, strategy, compile, incremental, retained, liveReloadPort(), liveReloadInjectScript);</span>
+<span class="fc" id="L582">        DevManifest manifest = DevManifest.of(runnableProject, reactor, settings, runtimeClasspath, compileClasspath, processorPath, evaluator, manifestDirectory);</span>
+<span class="fc bfc" id="L583" title="All 2 branches covered.">        return launcherBindsServer() ? manifest.withBindLoopback(bindLoopback) : manifest;</span>
+    }
+
+    /**
+     * Whether the launcher binds the application's HTTP server, which the {@code bindLoopback} parameter applies to.
+     *
+     * @return true, since the application runs
+     */
+    protected boolean launcherBindsServer() {
+<span class="fc" id="L592">        return true;</span>
+    }
+
+    /**
+     * The port the LiveReload server listens on.
+     *
+     * @return the {@code liveReloadPort} parameter
+     */
+    protected int liveReloadPort() {
+<span class="fc" id="L601">        return liveReloadPort;</span>
+    }
+
+    /**
+     * Whether the launch needs the application's main class.
+     *
+     * @return true, since the application runs
+     */
+    protected boolean requiresMainClass() {
+<span class="fc" id="L610">        return true;</span>
+    }
+
+    /**
+     * Waits for the launcher to exit, and starts it again whenever it exits because its generation budget is spent,
+     * as it asks whoever started it to: the new process starts from the classes the last change compiled.
+     *
+     * @param started the launcher's process
+     * @param launch what starts it again
+     * @return the status of the last process
+     */
+    private int awaitExit(Process started, ProcessBuilder launch) throws IOException, InterruptedException {
+<span class="fc" id="L622">        int exit = started.waitFor();</span>
+<span class="fc bfc" id="L623" title="All 4 branches covered.">        while (exit == RELAUNCH_STATUS &amp;&amp; !stopping) {</span>
+<span class="fc" id="L624">            getLog().info(&quot;The development runtime spent its generation budget, micronaut.dev.max-generations: launching it again&quot;);</span>
+<span class="fc" id="L625">            Process relaunched = launch.start();</span>
+<span class="fc" id="L626">            process.set(relaunched);</span>
+            // the shutdown hook may have run while the old process was still the one it could stop
+<span class="pc bpc" id="L628" title="1 of 2 branches missed.">            if (stopping) {</span>
+<span class="nc" id="L629">                killProcess();</span>
+            }
+<span class="fc" id="L631">            exit = relaunched.waitFor();</span>
+<span class="fc" id="L632">        }</span>
+<span class="fc" id="L633">        return exit;</span>
+    }
+
+    /**
+     * The JVM arguments this goal adds, ahead of {@code jvmArguments}, which can override them.
+     *
+     * @return the arguments, none for {@code mn:dev}
+     */
+    protected List&lt;String&gt; goalJvmArguments() {
+<span class="fc" id="L642">        return List.of();</span>
+    }
+
+    private List&lt;String&gt; launchArguments(Path manifestFile) throws MojoExecutionException, DependencyResolutionException {
+<span class="fc" id="L646">        List&lt;ArtifactResult&gt; launcherResults = dependencyResolutionService.artifactResultsFor(launcherArtifacts().stream(), true);</span>
+<span class="fc" id="L647">        List&lt;File&gt; launcher = DependencyResolutionService.toClasspathFiles(launcherResults);</span>
+        // the launcher itself, not merely any of the artifacts: one with a version of its own resolves without it
+<span class="fc" id="L649">        org.eclipse.aether.artifact.Artifact launcherArtifact = launcherResults.stream()</span>
+<span class="fc" id="L650">            .map(ArtifactResult::getArtifact)</span>
+<span class="pc bpc" id="L651" title="1 of 4 branches missed.">            .filter(artifact -&gt; LAUNCHER_GROUP.equals(artifact.getGroupId()) &amp;&amp; LAUNCHER_ARTIFACT.equals(artifact.getArtifactId()))</span>
+<span class="fc" id="L652">            .findFirst()</span>
+<span class="fc" id="L653">            .orElse(null);</span>
+<span class="fc bfc" id="L654" title="All 2 branches covered.">        if (launcherArtifact == null) {</span>
+<span class="fc" id="L655">            throw new MojoExecutionException(&quot;Cannot resolve &quot; + LAUNCHER_GROUP + &quot;:&quot; + LAUNCHER_ARTIFACT + &quot;: development mode needs Micronaut Core 5.3 or later in the dependency management&quot;);</span>
+        }
+<span class="fc" id="L657">        List&lt;File&gt; runtime = files(runtimeDependencies());</span>
+        // the runtime classpath, then what of the Control Panel, the launcher and the test resources client it does not hold already
+<span class="fc" id="L659">        List&lt;String&gt; classpath = Stream.of(runtime, controlPanelClasspath(), launcher, testResourcesClient())</span>
+<span class="fc" id="L660">            .flatMap(List::stream)</span>
+<span class="fc" id="L661">            .map(File::getAbsolutePath)</span>
+<span class="fc" id="L662">            .distinct()</span>
+<span class="fc" id="L663">            .toList();</span>
+<span class="fc" id="L664">        List&lt;String&gt; translatedJvmArguments = translateArguments(jvmArguments);</span>
+<span class="fc" id="L665">        List&lt;String&gt; args = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L666">        args.add(javaExecutable);</span>
+<span class="fc bfc" id="L667" title="All 2 branches covered.">        if (debug) {</span>
+<span class="pc bpc" id="L668" title="1 of 2 branches missed.">            args.add(&quot;-agentlib:jdwp=transport=dt_socket,server=y,suspend=&quot; + (debugSuspend ? &quot;y&quot; : &quot;n&quot;) + &quot;,address=&quot; + debugHost + &quot;:&quot; + debugPort);</span>
+        }
+<span class="fc" id="L670">        addTestResourcesArguments(args);</span>
+        // before the user's arguments, which can override them
+<span class="fc" id="L672">        args.addAll(goalJvmArguments());</span>
+<span class="fc" id="L673">        args.addAll(translatedJvmArguments);</span>
+<span class="fc" id="L674">        mavenSession.getUserProperties().forEach((key, value) -&gt; args.add(&quot;-D&quot; + key + &quot;=&quot; + value));</span>
+        // JNA loads its library for the native macOS watch service, which the JVM warns about otherwise
+<span class="pc bpc" id="L676" title="1 of 2 branches missed.">        if (isMac()) {</span>
+<span class="nc" id="L677">            args.add(&quot;--enable-native-access=ALL-UNNAMED&quot;);</span>
+        }
+        // the launcher as the JVM's agent, for the method-body fast path
+<span class="fc" id="L680">        args.add(&quot;-javaagent:&quot; + launcherArtifact.getFile().getAbsolutePath());</span>
+        // through an argument file, as a long classpath would exceed the command line's limit on Windows
+<span class="fc" id="L682">        Path argumentFile = manifestFile.resolveSibling(LAUNCHER_ARGUMENT_FILE);</span>
+        try {
+<span class="fc" id="L684">            Files.write(argumentFile, List.of(&quot;-classpath&quot;, quoteArgument(String.join(File.pathSeparator, classpath))), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L685">        } catch (IOException e) {</span>
+<span class="nc" id="L686">            throw new MojoExecutionException(&quot;Cannot write &quot; + argumentFile + &quot;: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L687">        }</span>
+<span class="fc" id="L688">        args.add(&quot;@&quot; + argumentFile);</span>
+<span class="fc" id="L689">        args.add(LAUNCHER_MAIN_CLASS);</span>
+<span class="fc" id="L690">        args.add(&quot;--manifest&quot;);</span>
+<span class="fc" id="L691">        args.add(manifestFile.toString());</span>
+<span class="fc" id="L692">        args.addAll(translateArguments(appArguments));</span>
+<span class="fc" id="L693">        return args;</span>
+    }
+
+    /**
+     * An argument of a Java argument file: in double quotes, in which a backslash escapes the next character, so that
+     * a Windows path keeps its separators and a path with spaces is one argument.
+     *
+     * @param argument the argument
+     * @return the quoted argument
+     */
+    static String quoteArgument(String argument) {
+<span class="fc" id="L704">        return '&quot;' + argument.replace(&quot;\\&quot;, &quot;\\\\&quot;).replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;) + '&quot;';</span>
+    }
+
+    /**
+     * @return the session's artifact types, which map the {@code type} of a processor path to its artifact
+     */
+    protected ArtifactTypeRegistry artifactTypes() {
+<span class="fc" id="L711">        return mavenSession.getRepositorySession().getArtifactTypeRegistry();</span>
+    }
+
+    /**
+     * The artifacts the launcher's JVM runs with beside the runtime classpath, versioned by the dependency
+     * management when they name no version.
+     *
+     * @return the launcher, and the LiveReload module when enabled
+     */
+    protected List&lt;org.eclipse.aether.artifact.Artifact&gt; launcherArtifacts() {
+<span class="fc" id="L721">        List&lt;org.eclipse.aether.artifact.Artifact&gt; artifacts = new ArrayList&lt;&gt;();</span>
+        // versioned by the dependency management, the platform BOM the parent imports
+<span class="fc" id="L723">        artifacts.add(new DefaultArtifact(LAUNCHER_GROUP, LAUNCHER_ARTIFACT, &quot;jar&quot;, &quot;&quot;));</span>
+<span class="fc bfc" id="L724" title="All 2 branches covered.">        if (liveReload) {</span>
+<span class="fc" id="L725">            artifacts.add(new DefaultArtifact(LAUNCHER_GROUP, LIVERELOAD_ARTIFACT, &quot;jar&quot;, &quot;&quot;));</span>
+        }
+        // FSEvents through JNA, which the launcher uses when it finds it: without it, macOS has only polling
+<span class="fc bfc" id="L728" title="All 2 branches covered.">        if (isMac()) {</span>
+<span class="fc" id="L729">            artifacts.add(new DefaultArtifact(LAUNCHER_GROUP, MAC_WATCH_ARTIFACT, &quot;jar&quot;, &quot;&quot;));</span>
+        }
+<span class="fc" id="L731">        return artifacts;</span>
+    }
+
+    /**
+     * Whether Micronaut Control Panel is added to the development runtime.
+     *
+     * @return the {@code controlPanel} parameter
+     */
+    protected boolean controlPanelEnabled() {
+<span class="fc" id="L740">        return controlPanel;</span>
+    }
+
+    /**
+     * The Control Panel the development runtime adds, resolved once: the modules {@link ControlPanel#modules(java.util.Collection)}
+     * infers from the runtime classpath, each with what it brings that the runtime classpath does not hold, so that the
+     * application's versions win, versioned by the runnable project's dependency management, the Micronaut platform BOM;
+     * then the directory holding {@link ControlPanel#PROPERTIES_RESOURCE}, the settings at the lowest precedence. A
+     * Control Panel module that is not versioned or not published, such as the testing panels before their release,
+     * is left out; any other resolution failure fails the goal. When the Control Panel is off, the directory is removed.
+     *
+     * @return the files to add to the runtime classpath
+     * @throws MojoExecutionException if the modules cannot be resolved or the settings cannot be written
+     */
+    private List&lt;File&gt; controlPanelClasspath() throws MojoExecutionException {
+<span class="fc bfc" id="L755" title="All 2 branches covered.">        if (controlPanelClasspath != null) {</span>
+<span class="fc" id="L756">            return controlPanelClasspath;</span>
+        }
+<span class="fc" id="L758">        Set&lt;String&gt; present = runtimeModuleKeys();</span>
+<span class="fc" id="L759">        ControlPanel.Additions additions = new ControlPanel.Additions(runtimeArtifactKeys());</span>
+<span class="fc bfc" id="L760" title="All 4 branches covered.">        if (controlPanelEnabled() &amp;&amp; platformSupportsControlPanel()) {</span>
+<span class="fc bfc" id="L761" title="All 2 branches covered.">            for (String module : ControlPanel.modules(present)) {</span>
+<span class="fc" id="L762">                addControlPanelModule(module, additions);</span>
+<span class="fc" id="L763">            }</span>
+        }
+<span class="fc" id="L765">        List&lt;File&gt; files = new ArrayList&lt;&gt;(additions.files());</span>
+<span class="fc" id="L766">        Path resources = manifestDirectory().resolve(ControlPanel.RESOURCES_DIRECTORY_NAME);</span>
+<span class="fc" id="L767">        updateControlPanelSettings(resources, additions.active(), present);</span>
+<span class="fc bfc" id="L768" title="All 2 branches covered.">        if (additions.active()) {</span>
+<span class="fc" id="L769">            files.add(resources.toFile());</span>
+        }
+<span class="fc bfc" id="L771" title="All 2 branches covered.">        if (!additions.added().isEmpty()) {</span>
+<span class="fc" id="L772">            getLog().info(&quot;Adding Micronaut Control Panel to the development runtime: &quot; + additions.added() + &quot; (disable it with mn.dev.controlPanel=false)&quot;);</span>
+        }
+<span class="fc" id="L774">        controlPanelClasspath = files;</span>
+<span class="fc" id="L775">        return controlPanelClasspath;</span>
+    }
+
+    /**
+     * @return the {@code group:artifact} keys of the main JARs of the runtime classpath, the modules it holds: a
+     * {@code tests} JAR or a POM alone does not hold its module
+     */
+    private Set&lt;String&gt; runtimeModuleKeys() {
+<span class="fc" id="L783">        Set&lt;String&gt; keys = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L784" title="All 2 branches covered.">        for (Dependency dependency : runtimeDependencies()) {</span>
+<span class="fc" id="L785">            org.eclipse.aether.artifact.Artifact artifact = dependency.getArtifact();</span>
+<span class="pc bpc" id="L786" title="2 of 6 branches missed.">            if (&quot;jar&quot;.equals(artifact.getExtension()) &amp;&amp; (artifact.getClassifier() == null || artifact.getClassifier().isEmpty())) {</span>
+<span class="fc" id="L787">                keys.add(artifact.getGroupId() + &quot;:&quot; + artifact.getArtifactId());</span>
+            }
+<span class="fc" id="L789">        }</span>
+<span class="fc" id="L790">        return keys;</span>
+    }
+
+    /**
+     * @return the {@link ControlPanel#artifactKey(org.eclipse.aether.artifact.Artifact) keys} of the artifacts of the
+     * runtime classpath, which Control Panel does not add again
+     */
+    private Set&lt;String&gt; runtimeArtifactKeys() {
+<span class="fc" id="L798">        Set&lt;String&gt; keys = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L799" title="All 2 branches covered.">        for (Dependency dependency : runtimeDependencies()) {</span>
+<span class="fc" id="L800">            keys.add(ControlPanel.artifactKey(dependency.getArtifact()));</span>
+<span class="fc" id="L801">        }</span>
+<span class="fc" id="L802">        return keys;</span>
+    }
+
+    /**
+     * Adds a Control Panel module, unless the runtime classpath holds it already. One that is not published or not
+     * versioned by the dependency management is left out, and one line says so.
+     *
+     * @param module the artifact id of the module
+     * @param additions what the runtime adds so far
+     * @throws MojoExecutionException if the module cannot be resolved for any other reason
+     */
+    private void addControlPanelModule(String module, ControlPanel.Additions additions) throws MojoExecutionException {
+<span class="fc bfc" id="L814" title="All 2 branches covered.">        if (additions.holds(module)) {</span>
+<span class="fc" id="L815">            return;</span>
+        }
+<span class="fc" id="L817">        String key = ControlPanel.GROUP + &quot;:&quot; + module;</span>
+        try {
+<span class="fc" id="L819">            List&lt;ArtifactResult&gt; results = dependencyResolutionService.artifactResultsFor(Stream.of(new DefaultArtifact(ControlPanel.GROUP, module, &quot;jar&quot;, &quot;&quot;)), true);</span>
+<span class="fc bfc" id="L820" title="All 2 branches covered.">            if (!additions.add(module, results)) {</span>
+<span class="fc" id="L821">                getLog().info(&quot;Micronaut Control Panel module &quot; + key + &quot; is not versioned by the dependency management: development mode runs without it&quot;);</span>
+            }
+<span class="fc" id="L823">        } catch (DependencyResolutionException e) {</span>
+<span class="fc bfc" id="L824" title="All 2 branches covered.">            if (!ControlPanel.isMissingControlPanelArtifact(e)) {</span>
+<span class="fc" id="L825">                throw new MojoExecutionException(&quot;Cannot resolve the Micronaut Control Panel module &quot; + key + &quot; (disable it with mn.dev.controlPanel=false): &quot; + e.getMessage(), e);</span>
+            }
+<span class="fc" id="L827">            getLog().info(&quot;Micronaut Control Panel module &quot; + key + &quot; is not published: development mode runs without it&quot;);</span>
+<span class="fc" id="L828">        }</span>
+<span class="fc" id="L829">    }</span>
+
+    /**
+     * Writes the Control Panel's settings when it is active, and removes those of an earlier run when it is not.
+     *
+     * @param resources the directory of the settings
+     * @param active whether the development runtime has a Control Panel
+     * @param present the {@code group:artifact} keys of the runtime classpath
+     * @throws MojoExecutionException if the settings cannot be written or removed
+     */
+    private static void updateControlPanelSettings(Path resources, boolean active, Set&lt;String&gt; present) throws MojoExecutionException {
+        try {
+<span class="fc bfc" id="L841" title="All 2 branches covered.">            if (active) {</span>
+<span class="fc" id="L842">                ControlPanel.writeResources(resources, present);</span>
+            } else {
+<span class="fc" id="L844">                ControlPanel.deleteResources(resources);</span>
+            }
+<span class="fc" id="L846">        } catch (IOException e) {</span>
+<span class="fc" id="L847">            throw new MojoExecutionException(&quot;Cannot write the Micronaut Control Panel settings to &quot; + resources + &quot;: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L848">        }</span>
+<span class="fc" id="L849">    }</span>
+
+    /**
+     * Whether the runnable project builds with a Micronaut platform Control Panel is added for: Control Panel requires
+     * Micronaut Platform {@value ControlPanel#MINIMUM_PLATFORM_VERSION} or later. Otherwise one line says why it is
+     * left out.
+     *
+     * @return whether the platform is {@value ControlPanel#MINIMUM_PLATFORM_VERSION} or later
+     */
+    private boolean platformSupportsControlPanel() {
+<span class="fc" id="L859">        Optional&lt;String&gt; version = ControlPanel.platformVersion(runnableProject());</span>
+<span class="fc bfc" id="L860" title="All 4 branches covered.">        if (version.isPresent() &amp;&amp; ControlPanel.isSupportedPlatform(version.get())) {</span>
+<span class="fc" id="L861">            return true;</span>
+        }
+<span class="fc" id="L863">        getLog().warn(&quot;Micronaut Control Panel requires Micronaut Platform &quot; + ControlPanel.MINIMUM_PLATFORM_VERSION</span>
+<span class="fc" id="L864">            + &quot; or later; not adding it (the build uses &quot; + version.orElse(&quot;no Micronaut Platform&quot;) + &quot;)&quot;);</span>
+<span class="fc" id="L865">        return false;</span>
+    }
+
+    /**
+     * The Test Resources client, which resolves the application's properties through the server, when Test Resources
+     * is enabled and the runtime classpath lacks it: an application that declares it, usually in the
+     * {@code provided} scope, launches with its own. It is resolved at the version of the server, and only the
+     * modules the runtime classpath does not hold are added, so that the application's versions win.
+     *
+     * @return the client and the modules it brings, none when it is not needed
+     * @throws DependencyResolutionException if the client cannot be resolved
+     */
+    private List&lt;File&gt; testResourcesClient() throws DependencyResolutionException {
+<span class="fc bfc" id="L878" title="All 2 branches covered.">        if (!testResourcesEnabled) {</span>
+<span class="fc" id="L879">            return List.of();</span>
+        }
+        // an artifact is present by its identity without the version: a classified JAR, such as a module's tests,
+        // does not stand for its main JAR
+<span class="fc" id="L883">        Set&lt;String&gt; present = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L884" title="All 2 branches covered.">        for (Dependency dependency : runtimeDependencies()) {</span>
+<span class="fc" id="L885">            present.add(versionlessKey(dependency.getArtifact()));</span>
+<span class="fc" id="L886">        }</span>
+<span class="fc" id="L887">        String client = DependencyResolutionService.TEST_RESOURCES_GROUP + &quot;:&quot; + TEST_RESOURCES_CLIENT;</span>
+<span class="pc bpc" id="L888" title="1 of 2 branches missed.">        String version = testResourcesVersion == null ? &quot;&quot; : testResourcesVersion;</span>
+<span class="fc" id="L889">        var clientArtifact = new DefaultArtifact(DependencyResolutionService.TEST_RESOURCES_GROUP, TEST_RESOURCES_CLIENT, &quot;jar&quot;, version);</span>
+<span class="pc bpc" id="L890" title="1 of 2 branches missed.">        if (present.contains(versionlessKey(clientArtifact))) {</span>
+<span class="nc" id="L891">            return List.of();</span>
+        }
+<span class="fc" id="L893">        List&lt;ArtifactResult&gt; results = dependencyResolutionService.artifactResultsFor(Stream.of(clientArtifact), true);</span>
+<span class="fc" id="L894">        List&lt;File&gt; files = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L895" title="All 2 branches covered.">        for (ArtifactResult result : results) {</span>
+<span class="fc" id="L896">            org.eclipse.aether.artifact.Artifact artifact = result.getArtifact();</span>
+<span class="pc bpc" id="L897" title="2 of 6 branches missed.">            if (artifact != null &amp;&amp; artifact.getFile() != null &amp;&amp; !present.contains(versionlessKey(artifact))) {</span>
+<span class="fc" id="L898">                files.add(artifact.getFile());</span>
+            }
+<span class="fc" id="L900">        }</span>
+<span class="pc bpc" id="L901" title="1 of 2 branches missed.">        getLog().info(&quot;Adding &quot; + client + (version.isEmpty() ? &quot;&quot; : &quot;:&quot; + version) + &quot; to the launch classpath: Test Resources is enabled and the application does not declare the client&quot;);</span>
+<span class="fc" id="L902">        return files;</span>
+    }
+
+    /**
+     * The identity of an artifact without its version: group, artifact, extension and classifier.
+     *
+     * @param artifact the artifact
+     * @return the key
+     */
+    static String versionlessKey(org.eclipse.aether.artifact.Artifact artifact) {
+<span class="fc" id="L912">        return artifact.getGroupId() + &quot;:&quot; + artifact.getArtifactId() + &quot;:&quot; + artifact.getExtension() + &quot;:&quot; + artifact.getClassifier();</span>
+    }
+
+    private static boolean isMac() {
+<span class="fc" id="L916">        return System.getProperty(&quot;os.name&quot;, &quot;&quot;).toLowerCase(Locale.ROOT).contains(&quot;mac&quot;);</span>
+    }
+
+    private void addTestResourcesArguments(List&lt;String&gt; args) {
+<span class="pc bpc" id="L920" title="1 of 2 branches missed.">        if (testResourcesEnabled) {</span>
+<span class="nc bnc" id="L921" title="All 2 branches missed.">            Path settingsDirectory = shared</span>
+<span class="nc" id="L922">                ? ServerUtils.getDefaultSharedSettingsPath(sharedServerNamespace)</span>
+<span class="nc" id="L923">                : AbstractTestResourcesMojo.serverSettingsDirectoryOf(Path.of(runnableProject.getBuild().getDirectory()));</span>
+<span class="nc" id="L924">            Optional&lt;ServerSettings&gt; serverSettings = ServerUtils.readServerSettings(settingsDirectory);</span>
+<span class="nc" id="L925">            serverSettings.ifPresent(settings -&gt; new TestResourcesHelperAccess().helper().computeSystemProperties(settings)</span>
+<span class="nc" id="L926">                .forEach((key, value) -&gt; args.add(&quot;-D&quot; + key + &quot;=&quot; + value)));</span>
+        }
+<span class="fc" id="L928">    }</span>
+
+    private boolean isBuildToolMode() {
+<span class="fc" id="L931">        return &quot;build-tool&quot;.equals(compile);</span>
+    }
+
+    /**
+     * In build-tool mode: the sources of the reactor are watched, a change compiles the project through
+     * Maven, as {@code mn:run} does, and the trigger the launcher watches is touched once the compilation
+     * finished, so that it applies the new classes. The watcher lives until the goal finishes.
+     *
+     * @return the watcher, or null when there is nothing to watch
+     */
+    private BuildToolWatcher watchAndCompile(Path trigger) throws IOException {
+<span class="fc" id="L942">        List&lt;Path&gt; paths = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L943" title="All 2 branches covered.">        for (MavenProject project : compiledProjects()) {</span>
+            // the roots as configured, a build-helper or a custom resource directory included
+<span class="fc bfc" id="L945" title="All 2 branches covered.">            for (String root : watchedRoots(project)) {</span>
+<span class="fc" id="L946">                Path directory = Path.of(root);</span>
+<span class="fc bfc" id="L947" title="All 2 branches covered.">                if (Files.isDirectory(directory)) {</span>
+<span class="fc" id="L948">                    paths.add(directory);</span>
+                }
+<span class="fc" id="L950">            }</span>
+<span class="fc" id="L951">        }</span>
+<span class="fc bfc" id="L952" title="All 2 branches covered.">        if (paths.isEmpty()) {</span>
+<span class="fc" id="L953">            return null;</span>
+        }
+<span class="pc" id="L955">        BuildToolWatcher watcher = BuildToolWatcher.start(paths, QUIET_PERIOD_MILLIS, () -&gt; compileAndTouch(trigger));</span>
+<span class="fc" id="L956">        getLog().info(&quot;👀 Watching for changes in &quot; + paths.stream().map(path -&gt; runnableProject.getBasedir().toPath().relativize(path).toString()).toList());</span>
+<span class="fc" id="L957">        return watcher;</span>
+    }
+
+    /**
+     * The roots watched in build-tool mode for a reactor project.
+     *
+     * @param project the project
+     * @return its source and resource roots, which may not exist
+     */
+    protected List&lt;String&gt; watchedRoots(MavenProject project) {
+<span class="fc" id="L967">        return DevManifest.sourceRoots(project);</span>
+    }
+
+    /**
+     * The goal that compiles the project in build-tool mode.
+     *
+     * @return {@code compile}
+     */
+    protected String buildToolGoal() {
+<span class="fc" id="L976">        return &quot;compile&quot;;</span>
+    }
+
+    /**
+     * Whether a build-tool mode compilation writes the test output too, whose lock it then takes as well.
+     *
+     * @return false, {@code compile} writes the application's output only
+     */
+    protected boolean compilesTests() {
+<span class="fc" id="L985">        return false;</span>
+    }
+
+    private void compileAndTouch(Path trigger) {
+<span class="fc bfc" id="L989" title="All 2 branches covered.">        if (finished) {</span>
+<span class="fc" id="L990">            return;</span>
+        }
+        // the invocation's exit code, not merely its return: a compiler error is a normal result of the invoker
+        boolean compiled;
+        try {
+<span class="fc" id="L995">            MavenProject root = executionRoot();</span>
+            InvocationResult result;
+            // the projects the application is built from, as the build selected them: one it left out stays the JAR
+            // the application runs with, rather than its checkout, whose API may differ
+<span class="fc" id="L999">            List&lt;MavenProject&gt; projects = compiledProjects();</span>
+            // the launcher of mn:test or mn:dev running beside this goal compiles into the same outputs, and another
+            // goal's compilation of the same projects too: never at once, the outputs of every project compiled locked
+<span class="fc" id="L1002">            List&lt;Path&gt; lockFiles = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L1003" title="All 2 branches covered.">            for (MavenProject project : projects) {</span>
+<span class="fc" id="L1004">                lockFiles.addAll(OutputLock.files(project, compilesTests()));</span>
+<span class="fc" id="L1005">            }</span>
+<span class="fc" id="L1006">            try (OutputLock.Hold hold = OutputLock.lock(lockFiles, getLog()::info)) {</span>
+<span class="fc" id="L1007">                result = executorService.invokeGoals(root, projects, buildToolGoal());</span>
+            }
+<span class="pc bpc" id="L1009" title="1 of 4 branches missed.">            compiled = result.getExitCode() == 0 &amp;&amp; result.getExecutionException() == null;</span>
+<span class="fc bfc" id="L1010" title="All 2 branches covered.">            if (!compiled) {</span>
+<span class="fc" id="L1011">                getLog().warn(&quot;The compilation failed: the running application keeps the previous classes&quot;);</span>
+            }
+<span class="fc" id="L1013">        } catch (Exception e) {</span>
+<span class="pc bpc" id="L1014" title="1 of 2 branches missed.">            if (!finished) {</span>
+<span class="fc" id="L1015">                getLog().warn(&quot;Cannot compile the project: &quot; + e.getMessage());</span>
+            }
+<span class="fc" id="L1017">            compiled = false;</span>
+<span class="fc" id="L1018">        }</span>
+<span class="pc bpc" id="L1019" title="1 of 4 branches missed.">        if (compiled &amp;&amp; !finished) {</span>
+            try {
+<span class="fc" id="L1021">                Files.createDirectories(trigger.getParent());</span>
+<span class="fc" id="L1022">                Files.writeString(trigger, String.valueOf(System.currentTimeMillis()), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L1023">            } catch (IOException e) {</span>
+<span class="nc" id="L1024">                getLog().warn(&quot;Cannot touch &quot; + trigger + &quot;: &quot; + e.getMessage());</span>
+<span class="fc" id="L1025">            }</span>
+        }
+<span class="fc" id="L1027">    }</span>
+
+    /**
+     * The project whose POM the build was started from: its reactor holds the runnable project and what it depends
+     * on, whereas the top level project of the session is the first selected project when {@code -pl} leaves the
+     * execution root out.
+     */
+    private MavenProject executionRoot() {
+<span class="fc" id="L1035">        return mavenSession.getAllProjects().stream()</span>
+<span class="fc" id="L1036">            .filter(MavenProject::isExecutionRoot)</span>
+<span class="fc" id="L1037">            .findFirst()</span>
+<span class="fc" id="L1038">            .orElseGet(mavenSession::getTopLevelProject);</span>
+    }
+
+    /**
+     * The projects a change compiles and the watcher watches: the reloadable ones, and the projects of the session the
+     * runnable project is built after, transitively, as the reactor's dependency graph has them. A module that only a
+     * dependency's {@code provided} scope needs is not among the application's artifacts, yet the compilation of that
+     * dependency needs it: without {@code -am}, a module the invocation does not name is resolved from the repository,
+     * where it may not be installed.
+     *
+     * @return the projects, in the order of the session
+     */
+    private List&lt;MavenProject&gt; compiledProjects() {
+<span class="fc" id="L1051">        ProjectDependencyGraph graph = mavenSession.getProjectDependencyGraph();</span>
+<span class="fc bfc" id="L1052" title="All 2 branches covered.">        Set&lt;MavenProject&gt; upstream = graph == null ? Set.of() : new HashSet&lt;&gt;(graph.getUpstreamProjects(runnableProject, true));</span>
+<span class="fc" id="L1053">        return mavenSession.getProjects().stream()</span>
+<span class="fc bfc" id="L1054" title="All 4 branches covered.">            .filter(project -&gt; upstream.contains(project) || isDependencyOfRunnableProject(project))</span>
+<span class="fc" id="L1055">            .toList();</span>
+    }
+
+    /**
+     * The projects whose outputs are reloadable: the runnable one and the projects of the session it depends on,
+     * transitively, at the version it resolved. The session's projects are those the build selected, as Maven's
+     * reactor resolves them: with {@code -pl app}, a module left out is resolved from the repository, as a JAR.
+     *
+     * @return the projects
+     */
+    protected List&lt;MavenProject&gt; reactorDependencies() {
+<span class="fc" id="L1066">        return mavenSession.getProjects().stream().filter(this::isDependencyOfRunnableProject).toList();</span>
+    }
+
+    /**
+     * Whether a project is the runnable one or among what it depends on, transitively: the resolved artifacts hold
+     * the whole closure.
+     */
+    private boolean isDependencyOfRunnableProject(MavenProject mavenProject) {
+<span class="fc bfc" id="L1074" title="All 2 branches covered.">        return mavenProject.equals(runnableProject) || runnableProject.getArtifacts().stream()</span>
+<span class="fc bfc" id="L1075" title="All 2 branches covered.">            .anyMatch(artifact -&gt; isProjectArtifact(mavenProject, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));</span>
+    }
+
+    /**
+     * Whether an artifact is a project's, at the version the project builds.
+     *
+     * @param project the project
+     * @param groupId the artifact's group
+     * @param artifactId the artifact's id
+     * @param baseVersion the artifact's base version
+     * @return whether the artifact is the project's
+     */
+    protected static boolean isProjectArtifact(MavenProject project, String groupId, String artifactId, String baseVersion) {
+<span class="fc bfc" id="L1088" title="All 6 branches covered.">        return project.getGroupId().equals(groupId) &amp;&amp; project.getArtifactId().equals(artifactId) &amp;&amp; project.getVersion().equals(baseVersion);</span>
+    }
+
+    /**
+     * Resolved dependencies without the main artifacts of the reloadable projects, whose outputs the launcher reads
+     * from the reloadable tier. An artifact with a classifier, such as a test-jar, stays unless the manifest supplies
+     * its output too.
+     */
+    private List&lt;Dependency&gt; withoutReloadable(List&lt;Dependency&gt; dependencies, List&lt;MavenProject&gt; reloadable) {
+<span class="fc" id="L1097">        return dependencies.stream()</span>
+<span class="fc bfc" id="L1098" title="All 2 branches covered.">            .filter(dependency -&gt; !isSuppliedOutput(dependency.getArtifact(), reloadable))</span>
+<span class="fc" id="L1099">            .toList();</span>
+    }
+
+    /**
+     * Whether the manifest supplies the output an artifact of the classpath holds: the main artifact of a reloadable
+     * project.
+     *
+     * @param artifact the artifact
+     * @param reloadable the reloadable projects
+     * @return whether the classpath leaves the artifact out
+     */
+    protected boolean isSuppliedOutput(org.eclipse.aether.artifact.Artifact artifact, List&lt;MavenProject&gt; reloadable) {
+<span class="pc bpc" id="L1111" title="1 of 4 branches missed.">        return (artifact.getClassifier() == null || artifact.getClassifier().isEmpty())</span>
+<span class="fc bfc" id="L1112" title="All 2 branches covered.">            &amp;&amp; reloadable.stream().anyMatch(project -&gt; isProjectArtifact(project, artifact.getGroupId(), artifact.getArtifactId(), artifact.getBaseVersion()));</span>
+    }
+
+    /**
+     * The files of resolved dependencies.
+     *
+     * @param dependencies the dependencies
+     * @return their files
+     */
+    protected static List&lt;File&gt; files(List&lt;Dependency&gt; dependencies) {
+<span class="fc" id="L1122">        List&lt;File&gt; files = new ArrayList&lt;&gt;(dependencies.size());</span>
+<span class="fc bfc" id="L1123" title="All 2 branches covered.">        for (Dependency dependency : dependencies) {</span>
+<span class="fc" id="L1124">            File file = dependency.getArtifact().getFile();</span>
+<span class="fc bfc" id="L1125" title="All 2 branches covered.">            if (file != null) {</span>
+<span class="fc" id="L1126">                files.add(file);</span>
+            }
+<span class="fc" id="L1128">        }</span>
+<span class="fc" id="L1129">        return files;</span>
+    }
+
+    private static List&lt;String&gt; translateArguments(String arguments) throws MojoExecutionException {
+<span class="pc bpc" id="L1133" title="1 of 4 branches missed.">        if (arguments == null || arguments.isBlank()) {</span>
+<span class="fc" id="L1134">            return List.of();</span>
+        }
+        try {
+<span class="fc" id="L1137">            return Arrays.asList(CommandLineUtils.translateCommandline(arguments));</span>
+<span class="nc" id="L1138">        } catch (Exception e) {</span>
+<span class="nc" id="L1139">            throw new MojoExecutionException(&quot;Cannot parse the arguments: &quot; + arguments, e);</span>
+        }
+    }
+
+    private static void removeShutdownHook(Thread shutdownHook) {
+<span class="pc bpc" id="L1144" title="1 of 2 branches missed.">        if (shutdownHook != null) {</span>
+            try {
+<span class="fc" id="L1146">                Runtime.getRuntime().removeShutdownHook(shutdownHook);</span>
+<span class="nc" id="L1147">            } catch (IllegalStateException _) {</span>
+                // the JVM is shutting down: the hook runs
+<span class="fc" id="L1149">            }</span>
+        }
+<span class="fc" id="L1151">    }</span>
+
+    private void killProcess() {
+<span class="fc" id="L1154">        Process running = process.get();</span>
+<span class="pc bpc" id="L1155" title="1 of 4 branches missed.">        if (running != null &amp;&amp; running.isAlive()) {</span>
+<span class="fc" id="L1156">            running.destroy();</span>
+            try {
+<span class="fc" id="L1158">                running.waitFor();</span>
+<span class="nc" id="L1159">            } catch (InterruptedException _) {</span>
+<span class="nc" id="L1160">                running.destroyForcibly();</span>
+<span class="nc" id="L1161">                Thread.currentThread().interrupt();</span>
+<span class="fc" id="L1162">            }</span>
+        }
+<span class="fc" id="L1164">    }</span>
+
+    /**
+     * The test resources server of the run, started before the launch and stopped after it.
+     */
+<span class="fc" id="L1169">    private final class TestResourcesHelperAccess {</span>
+<span class="fc" id="L1170">        private final io.micronaut.maven.testresources.TestResourcesHelper helper = new io.micronaut.maven.testresources.TestResourcesHelper(</span>
+<span class="fc" id="L1171">            testResourcesEnabled, shared, new File(runnableProject.getBuild().getDirectory()), explicitPort, clientTimeout, serverIdleTimeoutMinutes, runnableProject, mavenSession,</span>
+<span class="fc" id="L1172">            dependencyResolutionService, toolchainManager, testResourcesVersion, classpathInference, testResourcesDependencies,</span>
+<span class="fc" id="L1173">            sharedServerNamespace, debugServer, false, testResourcesSystemProperties);</span>
+
+        io.micronaut.maven.testresources.TestResourcesHelper helper() {
+<span class="nc" id="L1176">            return helper;</span>
+        }
+
+        void start() throws MojoExecutionException {
+<span class="fc" id="L1180">            helper.start();</span>
+<span class="fc" id="L1181">        }</span>
+
+        void stop() throws MojoExecutionException {
+<span class="fc" id="L1184">            helper.stop(true);</span>
+<span class="fc" id="L1185">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

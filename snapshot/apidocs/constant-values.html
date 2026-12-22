@@ -108,6 +108,23 @@ loadScripts(document, 'script');</script>
 </div>
 </li>
 <li>
+<div class="caption"><span>io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.DevMojo.LAUNCHER_GROUP">protected&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/DevMojo.html#LAUNCHER_GROUP">LAUNCHER_GROUP</a></code></div>
+<div class="col-last even-row-color"><code>"io.micronaut"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.DevMojo.LAUNCHER_MAIN_CLASS">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/DevMojo.html#LAUNCHER_MAIN_CLASS">LAUNCHER_MAIN_CLASS</a></code></div>
+<div class="col-last odd-row-color"><code>"io.micronaut.dev.MicronautDevMain"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.DevMojo.MOJO_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/DevMojo.html#MOJO_NAME">MOJO_NAME</a></code></div>
+<div class="col-last even-row-color"><code>"dev"</code></div>
+</div>
+</li>
+<li>
 <div class="caption"><span>io.micronaut.maven.<a href="io/micronaut/maven/DockerCracMojo.html" title="class in io.micronaut.maven">DockerCracMojo</a></span></div>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -288,6 +305,20 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color"><code>"src/main/resources"</code></div>
 </div>
 </li>
+<li>
+<div class="caption"><span>io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.TestMojo.DIRECTORY_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/TestMojo.html#DIRECTORY_NAME">DIRECTORY_NAME</a></code></div>
+<div class="col-last even-row-color"><code>"test"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.TestMojo.MOJO_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/TestMojo.html#MOJO_NAME">MOJO_NAME</a></code></div>
+<div class="col-last odd-row-color"><code>"test"</code></div>
+</div>
+</li>
 </ul>
 <ul class="block-list">
 <li>
@@ -357,12 +388,80 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Constant Field</div>
 <div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.core.MojoUtils.EXEC_MAIN_CLASS">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/core/MojoUtils.html#EXEC_MAIN_CLASS">EXEC_MAIN_CLASS</a></code></div>
+<div class="col-last even-row-color"><code>"${exec.mainClass}"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.core.MojoUtils.MN_APP_ARGS">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/core/MojoUtils.html#MN_APP_ARGS">MN_APP_ARGS</a></code></div>
+<div class="col-last odd-row-color"><code>"mn.appArgs"</code></div>
 <div class="col-first even-row-color"><code id="io.micronaut.maven.core.MojoUtils.SHARED_ARENA_SUPPORT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/maven/core/MojoUtils.html#SHARED_ARENA_SUPPORT">SHARED_ARENA_SUPPORT</a></code></div>
 <div class="col-last even-row-color"><code>"-H:+SharedArenaSupport"</code></div>
 <div class="col-first odd-row-color"><code id="io.micronaut.maven.core.MojoUtils.THIS_PLUGIN">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="io/micronaut/maven/core/MojoUtils.html#THIS_PLUGIN">THIS_PLUGIN</a></code></div>
 <div class="col-last odd-row-color"><code>"io.micronaut.maven:micronaut-maven-plugin"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.ControlPanel.GROUP">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/ControlPanel.html#GROUP">GROUP</a></code></div>
+<div class="col-last even-row-color"><code>"io.micronaut.controlpanel"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.dev.ControlPanel.MINIMUM_PLATFORM_VERSION">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/dev/ControlPanel.html#MINIMUM_PLATFORM_VERSION">MINIMUM_PLATFORM_VERSION</a></code></div>
+<div class="col-last odd-row-color"><code>"5.2.4"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.ControlPanel.PLATFORM_GROUP">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/ControlPanel.html#PLATFORM_GROUP">PLATFORM_GROUP</a></code></div>
+<div class="col-last even-row-color"><code>"io.micronaut.platform"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.dev.ControlPanel.PROPERTIES_RESOURCE">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/dev/ControlPanel.html#PROPERTIES_RESOURCE">PROPERTIES_RESOURCE</a></code></div>
+<div class="col-last odd-row-color"><code>"micronaut-control-panel/micronaut-control-panel.properties"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.ControlPanel.RESOURCES_DIRECTORY_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/ControlPanel.html#RESOURCES_DIRECTORY_NAME">RESOURCES_DIRECTORY_NAME</a></code></div>
+<div class="col-last even-row-color"><code>"control-panel"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.dev.ControlPanel.SECURITY_MODULE">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/dev/ControlPanel.html#SECURITY_MODULE">SECURITY_MODULE</a></code></div>
+<div class="col-last odd-row-color"><code>"io.micronaut.security:micronaut-security"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.DevManifest.BIND_LOOPBACK">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/DevManifest.html#BIND_LOOPBACK">BIND_LOOPBACK</a></code></div>
+<div class="col-last even-row-color"><code>"micronaut.dev.bind-loopback"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.dev.DevManifest.DIRECTORY_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/dev/DevManifest.html#DIRECTORY_NAME">DIRECTORY_NAME</a></code></div>
+<div class="col-last odd-row-color"><code>"micronaut-dev"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.DevManifest.FILE_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/DevManifest.html#FILE_NAME">FILE_NAME</a></code></div>
+<div class="col-last even-row-color"><code>"dev.properties"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.maven.dev.DevManifest.GENERATIONS_DIRECTORY_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/maven/dev/DevManifest.html#GENERATIONS_DIRECTORY_NAME">GENERATIONS_DIRECTORY_NAME</a></code></div>
+<div class="col-last odd-row-color"><code>"generations"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.DevManifest.TRIGGER_FILE_NAME">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/DevManifest.html#TRIGGER_FILE_NAME">TRIGGER_FILE_NAME</a></code></div>
+<div class="col-last even-row-color"><code>"reload"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/OutputLock.html" title="class in io.micronaut.maven.dev">OutputLock</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.maven.dev.OutputLock.SUFFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/maven/dev/OutputLock.html#SUFFIX">SUFFIX</a></code></div>
+<div class="col-last even-row-color"><code>".micronaut-dev.lock"</code></div>
 </div>
 </li>
 </ul>

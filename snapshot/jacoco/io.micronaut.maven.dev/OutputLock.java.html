@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OutputLock.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven.dev</a> &gt; <span class="el_source">OutputLock.java</span></div><h1>OutputLock.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven.dev;
+
+import org.apache.maven.project.MavenProject;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+
+/**
+ * The lock of a project's class outputs that Micronaut Core's development launcher takes, {@code io.micronaut.dev.compile.OutputLock}:
+ * {@code mn:dev} and {@code mn:test} run at once on one project both write {@code target/classes}, and the launcher
+ * of each compiles, and reads the outputs, holding a {@link FileChannel#lock() file lock} on
+ * {@code target/classes.micronaut-dev.lock}, the first of the application's class outputs with
+ * {@value #SUFFIX} appended. A compilation Maven runs for either goal, the lifecycle forked before the launch and each
+ * build-tool mode compilation, takes the same lock, so that neither process sees the other's compilation half done.
+ *
+ * &lt;p&gt;Within this JVM the lock is a semaphore per file, since the JVM holds a file lock for the process: two holds in
+ * one Maven host, such as mvnd, wait for each other instead of failing.&lt;/p&gt;
+ *
+ * @author graemerocher
+ * @since 5.2.0
+ */
+public final class OutputLock {
+
+    /**
+     * The suffix of the lock file beside a class output, as the launcher names it.
+     */
+    public static final String SUFFIX = &quot;.micronaut-dev.lock&quot;;
+
+<span class="fc" id="L59">    private static final Map&lt;Path, Semaphore&gt; PERMITS = new ConcurrentHashMap&lt;&gt;();</span>
+
+    private OutputLock() {
+    }
+
+    /**
+     * The lock files a compilation of a project takes: that of the application's output, {@code target/classes},
+     * which the launcher locks whenever it compiles the application, and, when the tests are compiled too, that of
+     * {@code target/test-classes}, which the launcher of {@code mn:test} locks when it compiles no application
+     * source.
+     *
+     * @param project the project
+     * @param tests whether the compilation writes the test output too
+     * @return the lock files
+     */
+    public static List&lt;Path&gt; files(MavenProject project, boolean tests) {
+<span class="fc" id="L75">        List&lt;Path&gt; files = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L76">        files.add(file(Path.of(project.getBuild().getOutputDirectory())));</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (tests) {</span>
+<span class="fc" id="L78">            files.add(file(Path.of(project.getBuild().getTestOutputDirectory())));</span>
+        }
+<span class="fc" id="L80">        return files;</span>
+    }
+
+    /**
+     * The lock file of a class output, as the launcher resolves it.
+     *
+     * @param output the class output
+     * @return the file beside it
+     */
+    public static Path file(Path output) {
+<span class="fc" id="L90">        Path normalized = output.toAbsolutePath().normalize();</span>
+<span class="fc" id="L91">        Path name = normalized.getFileName();</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        return normalized.resolveSibling((name == null ? &quot;&quot; : name.toString()) + SUFFIX);</span>
+    }
+
+    /**
+     * Takes the locks, in the order of their paths so that two processes taking several do not deadlock, waiting for
+     * another process or thread that holds one.
+     *
+     * @param files the lock files, created when missing
+     * @param waiting told once when another holder makes the call wait
+     * @return the hold, to close
+     * @throws UncheckedIOException if a lock file cannot be locked
+     */
+    public static Hold lock(Collection&lt;Path&gt; files, Consumer&lt;String&gt; waiting) {
+<span class="fc" id="L105">        TreeSet&lt;Path&gt; ordered = new TreeSet&lt;&gt;();</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (Path file : files) {</span>
+<span class="fc" id="L107">            ordered.add(file.toAbsolutePath().normalize());</span>
+<span class="fc" id="L108">        }</span>
+<span class="fc" id="L109">        AtomicBoolean told = new AtomicBoolean();</span>
+<span class="fc" id="L110">        Consumer&lt;Path&gt; waitingFor = file -&gt; {</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">            if (told.compareAndSet(false, true)) {</span>
+<span class="fc" id="L112">                waiting.accept(&quot;Another development process of the project is writing its class output: waiting for it (&quot; + file + &quot;)&quot;);</span>
+            }
+<span class="fc" id="L114">        };</span>
+<span class="fc" id="L115">        List&lt;Held&gt; held = new ArrayList&lt;&gt;(ordered.size());</span>
+        try {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">            for (Path file : ordered) {</span>
+<span class="fc" id="L118">                held.add(lockFile(file, waitingFor));</span>
+<span class="fc" id="L119">            }</span>
+<span class="fc" id="L120">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L121">            release(held);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (e instanceof IOException io) {</span>
+<span class="fc" id="L123">                throw new UncheckedIOException(&quot;Cannot lock &quot; + ordered, io);</span>
+            }
+<span class="fc" id="L125">            throw (RuntimeException) e;</span>
+<span class="fc" id="L126">        }</span>
+<span class="fc" id="L127">        AtomicBoolean closed = new AtomicBoolean();</span>
+<span class="fc" id="L128">        return () -&gt; {</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (closed.compareAndSet(false, true)) {</span>
+<span class="fc" id="L130">                release(held);</span>
+            }
+<span class="fc" id="L132">        };</span>
+    }
+
+    private static Held lockFile(Path file, Consumer&lt;Path&gt; waiting) throws IOException {
+<span class="fc" id="L136">        Semaphore permit = PERMITS.computeIfAbsent(file, path -&gt; new Semaphore(1));</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (!permit.tryAcquire()) {</span>
+<span class="fc" id="L138">            waiting.accept(file);</span>
+            try {
+<span class="fc" id="L140">                permit.acquire();</span>
+<span class="fc" id="L141">            } catch (InterruptedException e) {</span>
+<span class="fc" id="L142">                Thread.currentThread().interrupt();</span>
+<span class="fc" id="L143">                throw new IOException(&quot;Interrupted waiting for &quot; + file, e);</span>
+<span class="fc" id="L144">            }</span>
+        }
+        try {
+<span class="fc" id="L147">            return new Held(lockCurrentFile(file, waiting), permit);</span>
+<span class="fc" id="L148">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L149">            permit.release();</span>
+<span class="fc" id="L150">            throw e;</span>
+        }
+    }
+
+    /**
+     * Locks the file the path names, as the launcher does: a build's clean deletes the lock file beside the output and
+     * another process creates it again, and the lock of the deleted file excludes nobody, so once the lock is taken the
+     * path must still name the locked file, or the file it names now is locked instead.
+     */
+    private static FileChannel lockCurrentFile(Path file, Consumer&lt;Path&gt; waiting) throws IOException {
+<span class="fc" id="L160">        return lockCurrentFile(file, waiting, path -&gt; FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.WRITE));</span>
+    }
+
+    static FileChannel lockCurrentFile(Path file, Consumer&lt;Path&gt; waiting, Opener opener) throws IOException {
+<span class="fc" id="L164">        Path parent = file.getParent();</span>
+        while (true) {
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">            if (parent != null) {</span>
+<span class="fc" id="L167">                Files.createDirectories(parent);</span>
+            }
+<span class="fc" id="L169">            BasicFileAttributes before = attributes(file);</span>
+<span class="fc" id="L170">            FileChannel channel = open(file, opener);</span>
+            // null when its directory was deleted while it was opened
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (channel != null) {</span>
+                boolean locked;
+                try {
+<span class="fc" id="L175">                    locked = lockIfCurrent(file, channel, before, waiting);</span>
+<span class="fc" id="L176">                } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L177">                    channel.close();</span>
+<span class="fc" id="L178">                    throw e;</span>
+<span class="fc" id="L179">                }</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">                if (locked) {</span>
+<span class="fc" id="L181">                    return channel;</span>
+                }
+<span class="fc" id="L183">                channel.close();</span>
+            }
+<span class="fc" id="L185">        }</span>
+    }
+
+    private static FileChannel open(Path file, Opener opener) throws IOException {
+        try {
+<span class="fc" id="L190">            return opener.open(file);</span>
+<span class="fc" id="L191">        } catch (NoSuchFileException e) {</span>
+<span class="fc" id="L192">            return null;</span>
+        }
+    }
+
+    /**
+     * Locks the channel when it holds the file the path names, before and after the lock is taken.
+     */
+    private static boolean lockIfCurrent(Path file, FileChannel channel, BasicFileAttributes before, Consumer&lt;Path&gt; waiting) throws IOException {
+<span class="fc" id="L200">        BasicFileAttributes opened = attributes(file);</span>
+        // a file this call created has no earlier identity to compare, so another pass opens it knowing one: it may
+        // already have been replaced, and then the channel holds a deleted file
+<span class="pc bpc" id="L203" title="2 of 6 branches missed.">        if (opened == null || before == null || !sameFile(before, opened)) {</span>
+<span class="fc" id="L204">            return false;</span>
+        }
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        if (channel.tryLock() == null) {</span>
+<span class="fc" id="L207">            waiting.accept(file);</span>
+<span class="fc" id="L208">            channel.lock();</span>
+        }
+<span class="fc" id="L210">        BasicFileAttributes current = attributes(file);</span>
+<span class="pc bpc" id="L211" title="1 of 4 branches missed.">        return current != null &amp;&amp; sameFile(opened, current);</span>
+    }
+
+    private static BasicFileAttributes attributes(Path file) throws IOException {
+        try {
+<span class="fc" id="L216">            return Files.readAttributes(file, BasicFileAttributes.class);</span>
+<span class="fc" id="L217">        } catch (NoSuchFileException e) {</span>
+<span class="fc" id="L218">            return null;</span>
+        }
+    }
+
+    private static boolean sameFile(BasicFileAttributes first, BasicFileAttributes second) {
+<span class="fc" id="L223">        Object key = first.fileKey();</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">        if (key != null) {</span>
+<span class="fc" id="L225">            return key.equals(second.fileKey());</span>
+        }
+        // no file key, as on Windows: a file created again at the path has a later creation time
+<span class="nc" id="L228">        return first.creationTime().equals(second.creationTime());</span>
+    }
+
+    private static void release(List&lt;Held&gt; held) {
+        // the reverse of the order taken
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        for (int i = held.size() - 1; i &gt;= 0; i--) {</span>
+<span class="fc" id="L234">            held.get(i).release();</span>
+        }
+<span class="fc" id="L236">    }</span>
+
+    /**
+     * What opens a lock file, creating it when missing.
+     */
+    @FunctionalInterface
+    interface Opener {
+        FileChannel open(Path file) throws IOException;
+    }
+
+    /**
+     * A hold of the locks, released when closed, once.
+     */
+    @FunctionalInterface
+    public interface Hold extends AutoCloseable {
+        @Override
+        void close();
+    }
+
+<span class="fc" id="L255">    private record Held(FileChannel channel, Semaphore permit) {</span>
+        void release() {
+            try {
+                // closing the channel releases its lock
+<span class="fc" id="L259">                channel.close();</span>
+<span class="nc" id="L260">            } catch (IOException e) {</span>
+                // the process exiting releases it
+            } finally {
+<span class="fc" id="L263">                permit.release();</span>
+            }
+<span class="fc" id="L265">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

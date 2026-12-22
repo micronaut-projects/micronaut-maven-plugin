@@ -51,9 +51,10 @@ import java.util.Map;
 
     /**
      * Micronaut Test Resources version. Should be defined by the Micronaut BOM, but this parameter can be used to
-     * define a different version.
+     * define a different version. It is required once Test Resources is enabled, which an aggregator goal knows
+     * only after it selected the application from the reactor.
      */
-    @Parameter(property = CONFIG_PROPERTY_PREFIX + &quot;version&quot;, required = true)
+    @Parameter(property = CONFIG_PROPERTY_PREFIX + &quot;version&quot;)
     protected String testResourcesVersion;
 
     /**
@@ -61,8 +62,8 @@ import java.util.Map;
      * classpath, based on the project dependencies. In general the result will consist of modules from the
      * test-resources project, but it may consist of additional entries, for example database drivers.
      */
-<span class="fc" id="L64">    @Parameter(defaultValue = DEFAULT_CLASSPATH_INFERENCE)</span>
-<span class="fc" id="L65">    protected Boolean classpathInference = Boolean.valueOf(DEFAULT_CLASSPATH_INFERENCE);</span>
+<span class="fc" id="L65">    @Parameter(defaultValue = DEFAULT_CLASSPATH_INFERENCE)</span>
+<span class="fc" id="L66">    protected Boolean classpathInference = Boolean.valueOf(DEFAULT_CLASSPATH_INFERENCE);</span>
 
     /**
      * Additional dependencies to add to the Test Resources server classpath when not using classpath inference, or when
@@ -82,8 +83,8 @@ import java.util.Map;
      * Configures the maximum amount of time to wait for the server to start a test resource. Some containers may take
      * a long amount of time to start with slow internet connections.
      */
-<span class="fc" id="L85">    @Parameter(property = CONFIG_PROPERTY_PREFIX + &quot;client-timeout&quot;, defaultValue = DEFAULT_CLIENT_TIMEOUT)</span>
-<span class="fc" id="L86">    protected Integer clientTimeout = Integer.valueOf(DEFAULT_CLIENT_TIMEOUT);</span>
+<span class="fc" id="L86">    @Parameter(property = CONFIG_PROPERTY_PREFIX + &quot;client-timeout&quot;, defaultValue = DEFAULT_CLIENT_TIMEOUT)</span>
+<span class="fc" id="L87">    protected Integer clientTimeout = Integer.valueOf(DEFAULT_CLIENT_TIMEOUT);</span>
 
     /**
      * Configures the duration after which the test resources service will automatically shut down if it doesn't
@@ -91,8 +92,8 @@ import java.util.Map;
      *
      * @since 4.2.0
      */
-<span class="fc" id="L94">    @Parameter(property = CONFIG_PROPERTY_PREFIX + &quot;server-idle-timeout-minutes&quot;)</span>
-<span class="fc" id="L95">    protected Integer serverIdleTimeoutMinutes = Integer.valueOf(DEFAULT_CLIENT_TIMEOUT);</span>
+<span class="fc" id="L95">    @Parameter(property = CONFIG_PROPERTY_PREFIX + &quot;server-idle-timeout-minutes&quot;)</span>
+<span class="fc" id="L96">    protected Integer serverIdleTimeoutMinutes = Integer.valueOf(DEFAULT_CLIENT_TIMEOUT);</span>
 
     /**
      * System properties that will be passed to the Test Resources service, e.g.
@@ -107,31 +108,31 @@ import java.util.Map;
     protected Map&lt;String, String&gt; testResourcesSystemProperties;
 
     public static Path serverSettingsDirectoryOf(Path buildDir) {
-<span class="nc" id="L110">        return buildDir.resolve(&quot;../.micronaut/test-resources&quot;);</span>
+<span class="nc" id="L111">        return buildDir.resolve(&quot;../.micronaut/test-resources&quot;);</span>
     }
 
     @Override
     public void setLog(Log log) {
-<span class="nc" id="L115">        this.log = new JansiLog(log);</span>
-<span class="nc" id="L116">    }</span>
+<span class="fc" id="L116">        this.log = new JansiLog(log);</span>
+<span class="fc" id="L117">    }</span>
 
     @Override
     public Log getLog() {
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (log == null) {</span>
-<span class="fc" id="L121">            log = new SystemStreamLog();</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (log == null) {</span>
+<span class="fc" id="L122">            log = new SystemStreamLog();</span>
         }
-<span class="fc" id="L123">        return log;</span>
+<span class="fc" id="L124">        return log;</span>
     }
 
     @Override
     public Map&lt;?, ?&gt; getPluginContext() {
-<span class="nc" id="L128">        return pluginContext;</span>
+<span class="nc" id="L129">        return pluginContext;</span>
     }
 
     @Override
     public void setPluginContext(Map pluginContext) {
-<span class="nc" id="L133">        this.pluginContext = pluginContext;</span>
-<span class="nc" id="L134">    }</span>
+<span class="nc" id="L134">        this.pluginContext = pluginContext;</span>
+<span class="nc" id="L135">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

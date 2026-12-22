@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ForkedCompilationLock.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven.dev</a> &gt; <span class="el_source">ForkedCompilationLock.java</span></div><h1>ForkedCompilationLock.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven.dev;
+
+import io.micronaut.maven.core.MojoUtils;
+import org.apache.maven.AbstractMavenLifecycleParticipant;
+import org.apache.maven.execution.ExecutionEvent;
+import org.apache.maven.execution.ExecutionListener;
+import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.MojoExecution;
+import org.apache.maven.project.MavenProject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Holds the {@link OutputLock output lock} across the lifecycle {@code mn:dev} and {@code mn:test} fork before they
+ * launch, {@code process-classes} and {@code process-test-classes}: its compilations write the class outputs that a
+ * running {@code mn:test} or {@code mn:dev} of the same project compiles into and reads. A goal cannot take a lock
+ * around the lifecycle Maven forks before running it, so this participant, active when the plugin is declared with
+ * {@code extensions} set to true, as the Micronaut parent POM declares it, wraps the build's execution listener
+ * and takes the lock when such a fork starts, releasing it when the fork ends.
+ * The goals fail when bound to a lifecycle phase, so that a goal of the command line, or the default goal of the
+ * project the build started from when the command line names none, is the only case to recognise:
+ * {@link MavenSession#getGoals()} holds just the phase of a bound one. A bound one whose fork starts within such a
+ * goal's fails then, before it takes the lock the goal's fork holds.
+ *
+ * @author graemerocher
+ * @since 5.2.0
+ */
+<span class="fc" id="L50">public class ForkedCompilationLock extends AbstractMavenLifecycleParticipant {</span>
+
+<span class="fc" id="L52">    private static final Logger LOG = LoggerFactory.getLogger(ForkedCompilationLock.class);</span>
+    private static final String DEV_GOAL = &quot;dev&quot;;
+    private static final String TEST_GOAL = &quot;test&quot;;
+
+    @Override
+    public void afterProjectsRead(MavenSession session) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (goals(session).stream().anyMatch(ForkedCompilationLock::isDevelopmentGoal)) {</span>
+<span class="fc" id="L59">            ExecutionListener listener = session.getRequest().getExecutionListener();</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            if (!(listener instanceof Listener)) {</span>
+<span class="fc" id="L61">                session.getRequest().setExecutionListener(new Listener(listener));</span>
+            }
+        }
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * The goals the build runs: those of the command line, else the default goal of the project it started from.
+     *
+     * @param session the session
+     * @return the goals
+     */
+    static List&lt;String&gt; goals(MavenSession session) {
+<span class="fc" id="L73">        List&lt;String&gt; goals = session.getGoals();</span>
+<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (goals != null &amp;&amp; !goals.isEmpty()) {</span>
+<span class="fc" id="L75">            return goals;</span>
+        }
+<span class="fc" id="L77">        MavenProject topLevel = session.getTopLevelProject();</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        String defaultGoal = topLevel == null ? null : topLevel.getDefaultGoal();</span>
+<span class="fc bfc" id="L79" title="All 4 branches covered.">        if (defaultGoal == null || defaultGoal.isBlank()) {</span>
+<span class="fc" id="L80">            return List.of();</span>
+        }
+<span class="fc" id="L82">        return List.of(defaultGoal.trim().split(&quot;\\s+&quot;));</span>
+    }
+
+    /**
+     * Whether a goal of the command line may be {@code mn:dev} or {@code mn:test}: a plugin goal, not the {@code test}
+     * phase, named {@code dev} or {@code test}, with an execution id or without. The fork itself is checked to be
+     * of this plugin.
+     *
+     * @param goal the goal
+     * @return whether it may be
+     */
+    static boolean isDevelopmentGoal(String goal) {
+<span class="fc" id="L94">        int colon = goal.lastIndexOf(':');</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (colon &lt; 0) {</span>
+<span class="fc" id="L96">            return false;</span>
+        }
+<span class="fc" id="L98">        String name = goal.substring(colon + 1);</span>
+        // an execution selected by its id, mn:dev@local
+<span class="fc" id="L100">        int at = name.indexOf('@');</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (at &gt;= 0) {</span>
+<span class="fc" id="L102">            name = name.substring(0, at);</span>
+        }
+<span class="fc bfc" id="L104" title="All 4 branches covered.">        return DEV_GOAL.equals(name) || TEST_GOAL.equals(name);</span>
+    }
+
+    /**
+     * Whether an execution is {@code mn:dev} or {@code mn:test}, whose forked lifecycle compiles.
+     *
+     * @param execution the execution
+     * @return whether it is
+     */
+    static boolean isDevelopmentExecution(MojoExecution execution) {
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        return execution != null</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">            &amp;&amp; MojoUtils.THIS_PLUGIN.equals(execution.getGroupId() + &quot;:&quot; + execution.getArtifactId())</span>
+<span class="fc bfc" id="L116" title="All 4 branches covered.">            &amp;&amp; (DEV_GOAL.equals(execution.getGoal()) || TEST_GOAL.equals(execution.getGoal()));</span>
+    }
+
+    /**
+     * The lock files of a fork: those of each project of the build, which the fork compiles, among them the
+     * application the goal selects and the projects it reloads, with the tests' outputs for {@code mn:test}.
+     * {@link OutputLock#lock} takes them in the order of their paths, as every other holder does.
+     *
+     * @param session the session
+     * @param execution the execution whose lifecycle forks
+     * @return the lock files
+     */
+    static Set&lt;Path&gt; lockFiles(MavenSession session, MojoExecution execution) {
+<span class="fc" id="L129">        boolean tests = TEST_GOAL.equals(execution.getGoal());</span>
+<span class="fc" id="L130">        Set&lt;Path&gt; files = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        for (MavenProject project : session.getProjects()) {</span>
+<span class="fc" id="L132">            files.addAll(OutputLock.files(project, tests));</span>
+<span class="fc" id="L133">        }</span>
+<span class="fc" id="L134">        return files;</span>
+    }
+
+    /**
+     * The build's execution listener, which it delegates to, holding the lock while a development goal's fork runs.
+     */
+    static final class Listener implements ExecutionListener {
+
+        private final ExecutionListener delegate;
+<span class="fc" id="L143">        private final Map&lt;MojoExecution, OutputLock.Hold&gt; holds = new IdentityHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L145">        Listener(ExecutionListener delegate) {</span>
+<span class="fc" id="L146">            this.delegate = delegate;</span>
+<span class="fc" id="L147">        }</span>
+
+        @Override
+        public void forkStarted(ExecutionEvent event) {
+<span class="fc" id="L151">            MojoExecution execution = event.getMojoExecution();</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">            if (isDevelopmentExecution(execution)) {</span>
+<span class="fc" id="L153">                String phase = execution.getLifecyclePhase();</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">                if (phase != null) {</span>
+                    // a bound goal, in the fork of the command line's, whose lock it would wait for forever: it fails
+                    // when it runs anyway
+<span class="fc" id="L157">                    throw new IllegalStateException(&quot;mn:%s cannot be bound to a lifecycle phase, as it is here to %s: remove the execution and run it from the command line, mvn mn:%s&quot;</span>
+<span class="fc" id="L158">                        .formatted(execution.getGoal(), phase, execution.getGoal()));</span>
+                }
+<span class="fc" id="L160">                Set&lt;Path&gt; files = lockFiles(event.getSession(), execution);</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                if (!files.isEmpty()) {</span>
+<span class="fc" id="L162">                    OutputLock.Hold hold = OutputLock.lock(files, LOG::info);</span>
+                    OutputLock.Hold previous;
+<span class="fc" id="L164">                    synchronized (holds) {</span>
+<span class="fc" id="L165">                        previous = holds.put(execution, hold);</span>
+<span class="fc" id="L166">                    }</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">                    if (previous != null) {</span>
+<span class="fc" id="L168">                        previous.close();</span>
+                    }
+                }
+            }
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L173">                delegate.forkStarted(event);</span>
+            }
+<span class="fc" id="L175">        }</span>
+
+        @Override
+        public void forkSucceeded(ExecutionEvent event) {
+<span class="fc" id="L179">            release(event);</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L181">                delegate.forkSucceeded(event);</span>
+            }
+<span class="fc" id="L183">        }</span>
+
+        @Override
+        public void forkFailed(ExecutionEvent event) {
+<span class="fc" id="L187">            release(event);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L189">                delegate.forkFailed(event);</span>
+            }
+<span class="fc" id="L191">        }</span>
+
+        @Override
+        public void mojoStarted(ExecutionEvent event) {
+            // the fork is over by the time the goal itself starts
+<span class="fc" id="L196">            release(event);</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L198">                delegate.mojoStarted(event);</span>
+            }
+<span class="fc" id="L200">        }</span>
+
+        @Override
+        public void mojoFailed(ExecutionEvent event) {
+<span class="fc" id="L204">            release(event);</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L206">                delegate.mojoFailed(event);</span>
+            }
+<span class="fc" id="L208">        }</span>
+
+        @Override
+        public void sessionEnded(ExecutionEvent event) {
+            List&lt;OutputLock.Hold&gt; remaining;
+<span class="fc" id="L213">            synchronized (holds) {</span>
+<span class="fc" id="L214">                remaining = List.copyOf(holds.values());</span>
+<span class="fc" id="L215">                holds.clear();</span>
+<span class="fc" id="L216">            }</span>
+<span class="fc" id="L217">            remaining.forEach(OutputLock.Hold::close);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L219">                delegate.sessionEnded(event);</span>
+            }
+<span class="fc" id="L221">        }</span>
+
+        private void release(ExecutionEvent event) {
+<span class="fc" id="L224">            MojoExecution execution = event.getMojoExecution();</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (execution == null) {</span>
+<span class="fc" id="L226">                return;</span>
+            }
+            OutputLock.Hold hold;
+<span class="fc" id="L229">            synchronized (holds) {</span>
+<span class="fc" id="L230">                hold = holds.remove(execution);</span>
+<span class="fc" id="L231">            }</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">            if (hold != null) {</span>
+<span class="fc" id="L233">                hold.close();</span>
+            }
+<span class="fc" id="L235">        }</span>
+
+        @Override
+        public void projectDiscoveryStarted(ExecutionEvent event) {
+<span class="fc bfc" id="L239" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L240">                delegate.projectDiscoveryStarted(event);</span>
+            }
+<span class="fc" id="L242">        }</span>
+
+        @Override
+        public void sessionStarted(ExecutionEvent event) {
+<span class="fc bfc" id="L246" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L247">                delegate.sessionStarted(event);</span>
+            }
+<span class="fc" id="L249">        }</span>
+
+        @Override
+        public void projectSkipped(ExecutionEvent event) {
+<span class="fc bfc" id="L253" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L254">                delegate.projectSkipped(event);</span>
+            }
+<span class="fc" id="L256">        }</span>
+
+        @Override
+        public void projectStarted(ExecutionEvent event) {
+<span class="fc bfc" id="L260" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L261">                delegate.projectStarted(event);</span>
+            }
+<span class="fc" id="L263">        }</span>
+
+        @Override
+        public void projectSucceeded(ExecutionEvent event) {
+<span class="fc bfc" id="L267" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L268">                delegate.projectSucceeded(event);</span>
+            }
+<span class="fc" id="L270">        }</span>
+
+        @Override
+        public void projectFailed(ExecutionEvent event) {
+<span class="fc bfc" id="L274" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L275">                delegate.projectFailed(event);</span>
+            }
+<span class="fc" id="L277">        }</span>
+
+        @Override
+        public void mojoSkipped(ExecutionEvent event) {
+<span class="fc bfc" id="L281" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L282">                delegate.mojoSkipped(event);</span>
+            }
+<span class="fc" id="L284">        }</span>
+
+        @Override
+        public void mojoSucceeded(ExecutionEvent event) {
+<span class="fc bfc" id="L288" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L289">                delegate.mojoSucceeded(event);</span>
+            }
+<span class="fc" id="L291">        }</span>
+
+        @Override
+        public void forkedProjectStarted(ExecutionEvent event) {
+<span class="fc bfc" id="L295" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L296">                delegate.forkedProjectStarted(event);</span>
+            }
+<span class="fc" id="L298">        }</span>
+
+        @Override
+        public void forkedProjectSucceeded(ExecutionEvent event) {
+<span class="fc bfc" id="L302" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L303">                delegate.forkedProjectSucceeded(event);</span>
+            }
+<span class="fc" id="L305">        }</span>
+
+        @Override
+        public void forkedProjectFailed(ExecutionEvent event) {
+<span class="fc bfc" id="L309" title="All 2 branches covered.">            if (delegate != null) {</span>
+<span class="fc" id="L310">                delegate.forkedProjectFailed(event);</span>
+            }
+<span class="fc" id="L312">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

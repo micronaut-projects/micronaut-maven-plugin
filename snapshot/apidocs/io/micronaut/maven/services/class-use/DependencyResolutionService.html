@@ -63,8 +63,10 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><a href="#io.micronaut.maven.aot">io.micronaut.maven.aot</a></div>
 <div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><a href="#io.micronaut.maven.testresources">io.micronaut.maven.testresources</a></div>
+<div class="col-first even-row-color"><a href="#io.micronaut.maven.services">io.micronaut.maven.services</a></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><a href="#io.micronaut.maven.testresources">io.micronaut.maven.testresources</a></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 <section class="class-uses">
 <ul class="block-list">
@@ -84,7 +86,19 @@ loadScripts(document, 'script');</script>
  <a href="../CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a>&nbsp;compilerService,
  <a href="../ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a>&nbsp;executorService,
  <a href="../DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a>&nbsp;dependencyResolutionService)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">The constructor of earlier versions.</div>
+</div>
+<div class="col-first odd-row-color"><code>&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="../../RunMojo.html#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService,org.codehaus.plexus.component.configurator.ComponentConfigurator)" class="member-name-link">RunMojo</a><wbr>(org.apache.maven.execution.MavenSession&nbsp;mavenSession,
+ org.apache.maven.plugin.BuildPluginManager&nbsp;pluginManager,
+ org.apache.maven.project.ProjectBuilder&nbsp;projectBuilder,
+ org.apache.maven.toolchain.ToolchainManager&nbsp;toolchainManager,
+ <a href="../CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a>&nbsp;compilerService,
+ <a href="../ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a>&nbsp;executorService,
+ <a href="../DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a>&nbsp;dependencyResolutionService,
+ org.codehaus.plexus.component.configurator.ComponentConfigurator&nbsp;configurator)</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -136,6 +150,23 @@ loadScripts(document, 'script');</script>
  org.apache.maven.execution.MavenSession&nbsp;mavenSession,
  org.apache.maven.toolchain.ToolchainManager&nbsp;toolchainManager)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="io.micronaut.maven.services">
+<h2>Uses of <a href="../DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a> in <a href="../package-summary.html">io.micronaut.maven.services</a></h2>
+<div class="caption"><span>Methods in <a href="../package-summary.html">io.micronaut.maven.services</a> that return <a href="../DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Method</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code><a href="../DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></code></div>
+<div class="col-second even-row-color"><span class="type-name-label">DependencyResolutionService.</span><code><a href="../DependencyResolutionService.html#forProject(org.apache.maven.project.MavenProject)" class="member-name-link">forProject</a><wbr>(org.apache.maven.project.MavenProject&nbsp;project)</code></div>
+<div class="col-last even-row-color">
+<div class="block">A service that resolves for another project of the session: with its dependency management and its
+repositories, rather than those of the project this one is bound to.</div>
+</div>
 </div>
 </section>
 </li>

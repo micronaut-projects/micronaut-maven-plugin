@@ -101,6 +101,14 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#%3Cinit%3E()" class="member-name-link">AbstractTestResourcesMojo()</a> - Constructor for class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html" title="class in io.micronaut.maven.testresources">AbstractTestResourcesMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html#active()" class="member-name-link">active()</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Additions.html" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html#add(java.lang.String,java.util.List)" class="member-name-link">add(String, List)</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Additions.html" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a></dt>
+<dd>
+<div class="block">Adds the files of what a module resolved to.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html#added()" class="member-name-link">added()</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Additions.html" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#additionalEnumTypeAnnotations" class="member-name-link">additionalEnumTypeAnnotations</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Additional annotations for enum type (class level annotations).</div>
@@ -121,6 +129,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Additional annotations to be used on the generated client API classes.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html#%3Cinit%3E(java.util.Collection)" class="member-name-link">Additions(Collection)</a> - Constructor for class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Additions.html" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ForkedCompilationLock.html#afterProjectsRead(org.apache.maven.execution.MavenSession)" class="member-name-link">afterProjectsRead(MavenSession)</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ForkedCompilationLock.html" title="class in io.micronaut.maven.dev">ForkedCompilationLock</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesLifecycleExtension.html#afterProjectsRead(org.apache.maven.execution.MavenSession)" class="member-name-link">afterProjectsRead(MavenSession)</a> - Method in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/TestResourcesLifecycleExtension.html" title="class in io.micronaut.maven.testresources">TestResourcesLifecycleExtension</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesLifecycleExtension.html#afterSessionEnd(org.apache.maven.execution.MavenSession)" class="member-name-link">afterSessionEnd(MavenSession)</a> - Method in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/TestResourcesLifecycleExtension.html" title="class in io.micronaut.maven.testresources">TestResourcesLifecycleExtension</a></dt>
@@ -213,10 +225,23 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/DockerCracMojo.html#ARM_ARCH" class="member-name-link">ARM_ARCH</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DockerCracMojo.html" title="class in io.micronaut.maven">DockerCracMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#artifactId()" class="member-name-link">artifactId()</a> - Method in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#artifactKey(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">artifactKey(String, String, String, String)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The identity of an artifact on a classpath, without its version.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#artifactKey(org.eclipse.aether.artifact.Artifact)" class="member-name-link">artifactKey(Artifact)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The identity of an artifact on a classpath, without its version: group, artifact, extension and classifier, so
+that a dependency's <code>tests</code> JAR and its main JAR are two artifacts.</div>
+</dd>
 <dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#artifactResultsFor(java.util.stream.Stream,boolean)" class="member-name-link">artifactResultsFor(Stream, boolean)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
 <dd>
 <div class="block">Performs a dependency request to compute the transitive dependencies of the given artifacts.</div>
 </dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#artifactTypes()" class="member-name-link">artifactTypes()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.FromConfiguration.html#auth()" class="member-name-link">auth()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.FromConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.FromConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.FromConfiguration.html#param-auth"><code>auth</code></a> record component.</div>
@@ -244,6 +269,10 @@ loadScripts(document, 'script');</script>
 </dl>
 <h2 class="title" id="I:B">B</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#BASE_MODULES" class="member-name-link">BASE_MODULES</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The modules added to every development runtime: the UI, the management panels, and the testing panels.</div>
+</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#baseImage" class="member-name-link">baseImage</a> - Variable in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
 <dd>
 <div class="block">The builder-stage base image used to build the native image for docker-native packaging variants.</div>
@@ -255,6 +284,11 @@ loadScripts(document, 'script');</script>
 <dt><a href="io/micronaut/maven/openapi/OpenApiClientMojo.html#basePathSeparator" class="member-name-link">basePathSeparator</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/OpenApiClientMojo.html" title="class in io.micronaut.maven.openapi">OpenApiClientMojo</a></dt>
 <dd>
 <div class="block">The base path separator.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#BIND_LOOPBACK" class="member-name-link">BIND_LOOPBACK</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The entry of whether the launcher binds the application's HTTP server to <code>localhost</code> by default, at the
+lowest precedence.</div>
 </dd>
 <dt><a href="io/micronaut/maven/openapi/ParameterMapping.ParameterLocation.html#BODY" class="member-name-link">BODY</a> - Enum constant in enum class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ParameterMapping.ParameterLocation.html" title="enum class in io.micronaut.maven.openapi">ParameterMapping.ParameterLocation</a></dt>
 <dd>&nbsp;</dd>
@@ -272,11 +306,30 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/DockerService.html#buildImageCmd(java.lang.String)" class="member-name-link">buildImageCmd(String)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DockerService.html" title="class in io.micronaut.maven.services">DockerService</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#buildManifest(java.nio.file.Path)" class="member-name-link">buildManifest(Path)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Builds the manifest from the project model and the goal's settings.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#buildManifest(java.nio.file.Path)" class="member-name-link">buildManifest(Path)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibMicronautExtension.html#buildProjectFnEntrypoint()" class="member-name-link">buildProjectFnEntrypoint()</a> - Static method in class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibMicronautExtension.html" title="class in io.micronaut.maven.jib">JibMicronautExtension</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#buildToolGoal()" class="member-name-link">buildToolGoal()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The goal that compiles the project in build-tool mode.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#buildToolGoal()" class="member-name-link">buildToolGoal()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/BuildToolWatcher.html" class="type-name-link" title="class in io.micronaut.maven.dev">BuildToolWatcher</a> - Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">Watches the source roots of the reactor in build-tool mode, and runs an action, the compilation through Maven,
+once a burst of changes is quiet.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:C">C</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#CACHE" class="member-name-link">CACHE</a> - Enum constant in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/DockerCracMojo.html#CHECKPOINT_SCRIPT_NAME" class="member-name-link">CHECKPOINT_SCRIPT_NAME</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DockerCracMojo.html" title="class in io.micronaut.maven">DockerCracMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/enforcer/CheckSnakeYaml.html" class="type-name-link" title="class in io.micronaut.maven.enforcer">CheckSnakeYaml</a> - Class in <a href="io/micronaut/maven/enforcer/package-summary.html">io.micronaut.maven.enforcer</a></dt>
@@ -302,6 +355,16 @@ classpath, based on the project dependencies.</div>
 <dd>
 <div class="block">Configures the maximum amount of time to wait for the server to start a test resource.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/BuildToolWatcher.html#close()" class="member-name-link">close()</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/BuildToolWatcher.html" title="class in io.micronaut.maven.dev">BuildToolWatcher</a></dt>
+<dd>
+<div class="block">Stops the watch, cancels a pending action, and waits for a running one to finish, without interrupting it.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/OutputLock.Hold.html#close()" class="member-name-link">close()</a> - Method in interface io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/OutputLock.Hold.html" title="interface in io.micronaut.maven.dev">OutputLock.Hold</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#compile()" class="member-name-link">compile()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-compile"><code>compile</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/services/CompilerService.html#compileProject()" class="member-name-link">compileProject()</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a></dt>
 <dd>
 <div class="block">Compiles the project.</div>
@@ -320,6 +383,14 @@ classpath, based on the project dependencies.</div>
 </dd>
 <dt><a href="io/micronaut/maven/services/CompilerService.html#%3Cinit%3E(org.apache.maven.execution.MavenSession,io.micronaut.maven.services.ExecutorService,org.apache.maven.project.ProjectDependenciesResolver)" class="member-name-link">CompilerService(MavenSession, ExecutorService, ProjectDependenciesResolver)</a> - Constructor for class io.micronaut.maven.services.<a href="io/micronaut/maven/services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#compilesTests()" class="member-name-link">compilesTests()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Whether a build-tool mode compilation writes the test output too, whose lock it then takes as well.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#compilesTests()" class="member-name-link">compilesTests()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block"><code>test-compile</code> writes the test output as well as the application's.</div>
+</dd>
 <dt><a href="io/micronaut/maven/core/MojoUtils.html#computeNativeImageArgs(java.util.List,java.lang.String,java.lang.String)" class="member-name-link">computeNativeImageArgs(List, String, String)</a> - Static method in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/core/MojoUtils.html#computeNativeImageArgs(java.util.List,java.lang.String,java.lang.String,boolean)" class="member-name-link">computeNativeImageArgs(List, String, String, boolean)</a> - Static method in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
@@ -368,6 +439,30 @@ classpath, based on the project dependencies.</div>
 <dd>
 <div class="block">The package name of the controller if controller implementation files are generated.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html" class="type-name-link" title="class in io.micronaut.maven.dev">ControlPanel</a> - Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The Micronaut Control Panel <code>mn:dev</code> adds to the development runtime: the UI, the management panels and the
+testing panels of continuous testing, and the optional panels whose library the application already depends on,
+as Pyronaut infers them.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html" class="type-name-link" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a> - Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">What Control Panel adds to a runtime classpath as its modules are resolved: the files the classpath does not
+hold, so that the application's versions win, and of those the first of each module, as several panels bring
+the same ones.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html" class="type-name-link" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a> - Enum Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The optional panels, each added when the application depends on one of the modules the panel inspects.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#controlPanelEnabled()" class="member-name-link">controlPanelEnabled()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Whether Micronaut Control Panel is added to the development runtime.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#controlPanelEnabled()" class="member-name-link">controlPanelEnabled()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block">The tests start their own contexts, as they do in the build: none of them serves a Control Panel.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/ParameterMapping.ParameterLocation.html#COOKIE" class="member-name-link">COOKIE</a> - Enum constant in enum class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ParameterMapping.ParameterLocation.html" title="enum class in io.micronaut.maven.openapi">ParameterMapping.ParameterLocation</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#copyDependencies()" class="member-name-link">copyDependencies()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
@@ -401,6 +496,8 @@ classpath, based on the project dependencies.</div>
 </dl>
 <h2 class="title" id="I:D">D</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#DATASOURCE" class="member-name-link">DATASOURCE</a> - Enum constant in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#dateTimeFormat" class="member-name-link">dateTimeFormat</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Configure the date-time format.</div>
@@ -435,6 +532,12 @@ classpath, based on the project dependencies.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/ApplicationConfigurationService.html#DEFAULT_PORT" class="member-name-link">DEFAULT_PORT</a> - Static variable in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/ApplicationConfigurationService.html" title="class in io.micronaut.maven.services">ApplicationConfigurationService</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#DEFAULT_PROPERTIES" class="member-name-link">DEFAULT_PROPERTIES</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The settings of the development runtime, defaults the application's own configuration overrides: those of an
+application without Micronaut Security, which is how Control Panel is open in the development environment
+anyway.</div>
+</dd>
 <dt><a href="io/micronaut/maven/DockerCracMojo.html#DEFAULT_READINESS_COMMAND" class="member-name-link">DEFAULT_READINESS_COMMAND</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DockerCracMojo.html" title="class in io.micronaut.maven">DockerCracMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jsonschema/ValidateConfigurationMojo.html#defaultClasspath(org.apache.maven.project.MavenProject)" class="member-name-link">defaultClasspath(MavenProject)</a> - Method in class io.micronaut.maven.jsonschema.<a href="io/micronaut/maven/jsonschema/ValidateConfigurationMojo.html" title="class in io.micronaut.maven.jsonschema">ValidateConfigurationMojo</a></dt>
@@ -465,6 +568,14 @@ classpath, based on the project dependencies.</div>
 <dd>
 <div class="block">The OpenAPI specification file path relative to the project's root path.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#deleteResources(java.nio.file.Path)" class="member-name-link">deleteResources(Path)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">Deletes the directory <a href="io/micronaut/maven/dev/ControlPanel.html#writeResources(java.nio.file.Path,java.util.Collection)"><code>ControlPanel.writeResources(Path, Collection)</code></a> wrote, when the Control Panel is off.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#dependencies()" class="member-name-link">dependencies()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#param-dependencies"><code>dependencies</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/services/DependencyResolutionService.html" class="type-name-link" title="class in io.micronaut.maven.services">DependencyResolutionService</a> - Class in <a href="io/micronaut/maven/services/package-summary.html">io.micronaut.maven.services</a></dt>
 <dd>
 <div class="block">Utility methods for performing dependency resolution.</div>
@@ -481,6 +592,45 @@ classpath, based on the project dependencies.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibMicronautExtension.html#determineProjectFnVersion(java.lang.String)" class="member-name-link">determineProjectFnVersion(String)</a> - Static method in class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibMicronautExtension.html" title="class in io.micronaut.maven.jib">JibMicronautExtension</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html" class="type-name-link" title="class in io.micronaut.maven.dev">DevManifest</a> - Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The manifest <code>io.micronaut.dev.MicronautDevMain</code> reads, built from the Maven model: the
+classpaths, the roots, the compiler options as the compiler plugin is configured, and the settings
+of the <code>mn:dev</code> goal.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" class="type-name-link" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a> - Record Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The annotation processor path to resolve.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html" class="type-name-link" title="class in io.micronaut.maven.dev">DevManifest.Settings</a> - Record Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The settings of the goal that go into the manifest.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" class="type-name-link" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a> - Record Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The settings of the <code>mn:test</code> goal that go into the manifest.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html" class="type-name-link" title="class in io.micronaut.maven">DevMojo</a> - Class in <a href="io/micronaut/maven/package-summary.html">io.micronaut.maven</a></dt>
+<dd>
+<div class="block">Runs the application in development mode through <code>io.micronaut.dev.MicronautDevMain</code>, the
+launcher of Micronaut Core's <code>micronaut-dev</code> module: sources are compiled inside the running
+JVM and the application is restarted on a fresh class loader, with the singletons a retention
+policy names kept alive, or, for an edit that only changed method bodies, the classes are
+redefined in place.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,org.eclipse.aether.RepositorySystem,org.codehaus.plexus.component.configurator.ComponentConfigurator)" class="member-name-link">DevMojo(MavenSession, ToolchainManager, CompilerService, ExecutorService, RepositorySystem, ComponentConfigurator)</a> - Constructor for class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Constructor.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#DIRECTORY_NAME" class="member-name-link">DIRECTORY_NAME</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The name of the directory under the build directory holding the manifest.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#DIRECTORY_NAME" class="member-name-link">DIRECTORY_NAME</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block">The name of the directory under <code>target/micronaut-dev</code> holding the test-mode manifest, apart from
+<code>mn:dev</code>'s, whose runtime classpath differs.</div>
+</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html#DISABLED" class="member-name-link">DISABLED</a> - Static variable in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html" title="class in io.micronaut.maven.testresources">TestResourcesConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/aot/internal/AotPackaging.html#DOCKER" class="member-name-link">DOCKER</a> - Enum constant in enum class io.micronaut.maven.aot.internal.<a href="io/micronaut/maven/aot/internal/AotPackaging.html" title="enum class in io.micronaut.maven.aot.internal">AotPackaging</a></dt>
@@ -597,6 +747,8 @@ properties.</div>
 <dd>
 <div class="block">Whether to ensure parameter names are unique in an operation (rename parameters that are not).</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#entries()" class="member-name-link">entries()</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.ContainerConfiguration.html#entrypoint()" class="member-name-link">entrypoint()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.ContainerConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.ContainerConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.ContainerConfiguration.html#param-entrypoint"><code>entrypoint</code></a> record component.</div>
@@ -604,6 +756,18 @@ properties.</div>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#enumNameMapping" class="member-name-link">enumNameMapping</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Add the enum name mappings.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.AuthConfiguration</a></dt>
 <dd>
@@ -647,6 +811,10 @@ properties.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#escapeShellDoubleQuoted(java.lang.String,java.lang.String)" class="member-name-link">escapeShellDoubleQuoted(String, String)</a> - Static method in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/core/MojoUtils.html#EXEC_MAIN_CLASS" class="member-name-link">EXEC_MAIN_CLASS</a> - Static variable in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
+<dd>
+<div class="block">The expression of the application's main class, as the Exec Maven Plugin defines it.</div>
+</dd>
 <dt><a href="io/micronaut/maven/RunMojo.html#EXEC_MAIN_CLASS" class="member-name-link">EXEC_MAIN_CLASS</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/RunMojo.html" title="class in io.micronaut.maven">RunMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/aot/AbstractMicronautAotCliMojo.html#EXEC_MAVEN_PLUGIN_ARTIFACT" class="member-name-link">EXEC_MAVEN_PLUGIN_ARTIFACT</a> - Static variable in class io.micronaut.maven.aot.<a href="io/micronaut/maven/aot/AbstractMicronautAotCliMojo.html" title="class in io.micronaut.maven.aot">AbstractMicronautAotCliMojo</a></dt>
@@ -666,6 +834,8 @@ properties.</div>
 <dt><a href="io/micronaut/maven/aot/AbstractMicronautAotMojo.html#execute()" class="member-name-link">execute()</a> - Method in class io.micronaut.maven.aot.<a href="io/micronaut/maven/aot/AbstractMicronautAotMojo.html" title="class in io.micronaut.maven.aot">AbstractMicronautAotMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/aot/HelpMojo.html#execute()" class="member-name-link">execute()</a> - Method in class io.micronaut.maven.aot.<a href="io/micronaut/maven/aot/HelpMojo.html" title="class in io.micronaut.maven.aot">HelpMojo</a></dt>
+<dt><a href="io/micronaut/maven/DevMojo.html#execute()" class="member-name-link">execute()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/DockerCracMojo.html#execute()" class="member-name-link">execute()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DockerCracMojo.html" title="class in io.micronaut.maven">DockerCracMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/DockerfileMojo.html#execute()" class="member-name-link">execute()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DockerfileMojo.html" title="class in io.micronaut.maven">DockerfileMojo</a></dt>
@@ -725,6 +895,12 @@ properties.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/services/DockerService.ContainerOutput.html#param-exitCode"><code>exitCode</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#exitFailure(int)" class="member-name-link">exitFailure(int)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The message the build fails with when the launcher exits with a nonzero status.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#exitFailure(int)" class="member-name-link">exitFailure(int)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#explicitPort" class="member-name-link">explicitPort</a> - Variable in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html" title="class in io.micronaut.maven.testresources">AbstractTestResourcesMojo</a></dt>
 <dd>
 <div class="block">By default, the Test Resources server will be started on a random (available) port, but it can be set a fixed port
@@ -737,6 +913,31 @@ by using this parameter.</div>
 </dl>
 <h2 class="title" id="I:F">F</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/dev/OutputLock.html#file(java.nio.file.Path)" class="member-name-link">file(Path)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/OutputLock.html" title="class in io.micronaut.maven.dev">OutputLock</a></dt>
+<dd>
+<div class="block">The lock file of a class output, as the launcher resolves it.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#FILE_NAME" class="member-name-link">FILE_NAME</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The name of the manifest file.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html#files()" class="member-name-link">files()</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Additions.html" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#files(java.util.List)" class="member-name-link">files(List)</a> - Static method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The files of resolved dependencies.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/OutputLock.html#files(org.apache.maven.project.MavenProject,boolean)" class="member-name-link">files(MavenProject, boolean)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/OutputLock.html" title="class in io.micronaut.maven.dev">OutputLock</a></dt>
+<dd>
+<div class="block">The lock files a compilation of a project takes: that of the application's output, <code>target/classes</code>,
+which the launcher locks whenever it compiles the application, and, when the tests are compiled too, that of
+<code>target/test-classes</code>, which the launcher of <code>mn:test</code> locks when it compiles no application
+source.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#filter()" class="member-name-link">filter()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-filter"><code>filter</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/aot/internal/AotPackaging.html#find(java.lang.String)" class="member-name-link">find(String)</a> - Static method in enum class io.micronaut.maven.aot.internal.<a href="io/micronaut/maven/aot/internal/AotPackaging.html" title="enum class in io.micronaut.maven.aot.internal">AotPackaging</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/core/MojoUtils.html#findJavaExecutable(org.apache.maven.toolchain.ToolchainManager,org.apache.maven.execution.MavenSession)" class="member-name-link">findJavaExecutable(ToolchainManager, MavenSession)</a> - Static method in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
@@ -753,8 +954,21 @@ by using this parameter.</div>
 <dd>
 <div class="block">Whether the test resources server should be started in the foreground.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/ForkedCompilationLock.html" class="type-name-link" title="class in io.micronaut.maven.dev">ForkedCompilationLock</a> - Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">Holds the <a href="io/micronaut/maven/dev/OutputLock.html" title="class in io.micronaut.maven.dev"><code>output lock</code></a> across the lifecycle <code>mn:dev</code> and <code>mn:test</code> fork before they
+launch, <code>process-classes</code> and <code>process-test-classes</code>: its compilations write the class outputs that a
+running <code>mn:test</code> or <code>mn:dev</code> of the same project compiles into and reads.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ForkedCompilationLock.html#%3Cinit%3E()" class="member-name-link">ForkedCompilationLock()</a> - Constructor for class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ForkedCompilationLock.html" title="class in io.micronaut.maven.dev">ForkedCompilationLock</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/ParameterMapping.ParameterLocation.html#FORM" class="member-name-link">FORM</a> - Enum constant in enum class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ParameterMapping.ParameterLocation.html" title="enum class in io.micronaut.maven.openapi">ParameterMapping.ParameterLocation</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#forProject(org.apache.maven.project.MavenProject)" class="member-name-link">forProject(MavenProject)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
+<dd>
+<div class="block">A service that resolves for another project of the session: with its dependency management and its
+repositories, rather than those of the project this one is bound to.</div>
+</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.html#from()" class="member-name-link">from()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.html#param-from"><code>from</code></a> record component.</div>
@@ -787,6 +1001,10 @@ by using this parameter.</div>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#generateSwaggerAnnotations" class="member-name-link">generateSwaggerAnnotations</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">If set to true, controller and client method will be generated with openAPI annotations.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#GENERATIONS_DIRECTORY_NAME" class="member-name-link">GENERATIONS_DIRECTORY_NAME</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The name of the directory beside the manifest holding the launcher's generations.</div>
 </dd>
 <dt><a href="io/micronaut/maven/openapi/OpenApiGenericMojo.html#generatorClassName" class="member-name-link">generatorClassName</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/OpenApiGenericMojo.html" title="class in io.micronaut.maven.openapi">OpenApiGenericMojo</a></dt>
 <dd>
@@ -941,6 +1159,12 @@ by using this parameter.</div>
 </dd>
 <dt><a href="io/micronaut/maven/jib/JibConfigurationService.html#getWorkingDirectory()" class="member-name-link">getWorkingDirectory()</a> - Method in class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfigurationService.html" title="class in io.micronaut.maven.jib">JibConfigurationService</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#goalJvmArguments()" class="member-name-link">goalJvmArguments()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The JVM arguments this goal adds, ahead of <code>jvmArguments</code>, which can override them.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#goalJvmArguments()" class="member-name-link">goalJvmArguments()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/core/MicronautRuntime.html#GOOGLE_FUNCTION" class="member-name-link">GOOGLE_FUNCTION</a> - Enum constant in enum class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MicronautRuntime.html" title="enum class in io.micronaut.maven.core">MicronautRuntime</a></dt>
 <dd>
 <div class="block">Google Cloud Function, packaged as a Fat JAR.</div>
@@ -967,9 +1191,25 @@ by using this parameter.</div>
 &nbsp;</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#graalVmTag(java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">graalVmTag(String, Boolean, String)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#GROUP" class="member-name-link">GROUP</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The group of every Control Panel module.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:H">H</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.AuthConfiguration</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -1020,6 +1260,17 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/HelpMojo.html#%3Cinit%3E()" class="member-name-link">HelpMojo()</a> - Constructor for class io.micronaut.maven.<a href="io/micronaut/maven/HelpMojo.html" title="class in io.micronaut.maven">HelpMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#HIBERNATE" class="member-name-link">HIBERNATE</a> - Enum constant in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Additions.html#holds(java.lang.String)" class="member-name-link">holds(String)</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Additions.html" title="class in io.micronaut.maven.dev">ControlPanel.Additions</a></dt>
+<dd>
+<div class="block">Whether the runtime classpath holds a module already, as the application declares it: it is not resolved
+again, and the runtime has a Control Panel.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#htmlReport()" class="member-name-link">htmlReport()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-htmlReport"><code>htmlReport</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/core/MicronautRuntime.html#HTTP_SERVER_JDK" class="member-name-link">HTTP_SERVER_JDK</a> - Enum constant in enum class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MicronautRuntime.html" title="enum class in io.micronaut.maven.core">MicronautRuntime</a></dt>
 <dd>
 <div class="block">Starter compatibility alias for the JDK HTTP server runtime.</div>
@@ -1058,6 +1309,10 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dd>
 <div class="block">Add the import mappings.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#incremental()" class="member-name-link">incremental()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-incremental"><code>incremental</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/JansiLog.html#info(java.lang.CharSequence)" class="member-name-link">info(CharSequence)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/JansiLog.html" title="class in io.micronaut.maven">JansiLog</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/JansiLog.html#info(java.lang.CharSequence,java.lang.Throwable)" class="member-name-link">info(CharSequence, Throwable)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/JansiLog.html" title="class in io.micronaut.maven">JansiLog</a></dt>
@@ -1066,6 +1321,10 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/RunMojo.html#initialize()" class="member-name-link">initialize()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/RunMojo.html" title="class in io.micronaut.maven">RunMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#initialRun()" class="member-name-link">initialRun()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-initialRun"><code>initialRun</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#inlineSchemaNameMapping" class="member-name-link">inlineSchemaNameMapping</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Add the inline schema name mappings.</div>
@@ -1088,6 +1347,12 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dd>
 <div class="block">Executes goals using the Maven shared invoker.</div>
 </dd>
+<dt><a href="io/micronaut/maven/services/ExecutorService.html#invokeGoals(org.apache.maven.project.MavenProject,java.util.List,java.lang.String...)" class="member-name-link">invokeGoals(MavenProject, List, String...)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/ExecutorService.html" title="class in io.micronaut.maven.services">ExecutorService</a></dt>
+<dd>
+<div class="block">Executes goals using the Maven shared invoker on projects of a reactor, those only, against the model of the
+current build: the session's user properties and its active and inactive profiles, with Test Resources
+disabled whatever the session sets.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#invokerPackageName" class="member-name-link">invokerPackageName</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">The name of the package that can be used for various classes required for invocation.</div>
@@ -1099,6 +1364,8 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dt><a href="io/micronaut/maven/aot/internal/package-summary.html">io.micronaut.maven.aot.internal</a> - package io.micronaut.maven.aot.internal</dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/core/package-summary.html">io.micronaut.maven.core</a> - package io.micronaut.maven.core</dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a> - package io.micronaut.maven.dev</dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/enforcer/package-summary.html">io.micronaut.maven.enforcer</a> - package io.micronaut.maven.enforcer</dt>
 <dd>&nbsp;</dd>
@@ -1118,6 +1385,8 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dd>
 <div class="block">Check os.arch against known ARM architecture identifiers.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/BuildToolWatcher.html#isClosed()" class="member-name-link">isClosed()</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/BuildToolWatcher.html" title="class in io.micronaut.maven.dev">BuildToolWatcher</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/JansiLog.html#isDebugEnabled()" class="member-name-link">isDebugEnabled()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/JansiLog.html" title="class in io.micronaut.maven">JansiLog</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
@@ -1136,8 +1405,32 @@ Call <code>mvn mn:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> to display 
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/ResponseBodyMapping.html#isListWrapper()" class="member-name-link">isListWrapper()</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ResponseBodyMapping.html" title="class in io.micronaut.maven.openapi">ResponseBodyMapping</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#isMissingControlPanelArtifact(java.lang.Throwable)" class="member-name-link">isMissingControlPanelArtifact(Throwable)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">Whether a resolution failed only because Control Panel artifacts are not published, such as the testing
+panels before their first release: the module is left out.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#isProjectArtifact(org.apache.maven.project.MavenProject,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">isProjectArtifact(MavenProject, String, String, String)</a> - Static method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Whether an artifact is a project's, at the version the project builds.</div>
+</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html#isShared()" class="member-name-link">isShared()</a> - Method in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html" title="class in io.micronaut.maven.testresources">TestResourcesConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#isSuppliedOutput(org.eclipse.aether.artifact.Artifact,java.util.List)" class="member-name-link">isSuppliedOutput(Artifact, List)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Whether the manifest supplies the output an artifact of the classpath holds: the main artifact of a reloadable
+project.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#isSuppliedOutput(org.eclipse.aether.artifact.Artifact,java.util.List)" class="member-name-link">isSuppliedOutput(Artifact, List)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block">The test-jars of the reactor projects whose test outputs the manifest supplies leave the classpath too, whatever
+their classifier.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#isSupportedPlatform(java.lang.String)" class="member-name-link">isSupportedPlatform(String)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">Whether a Micronaut platform version is <a href="io/micronaut/maven/dev/ControlPanel.html#MINIMUM_PLATFORM_VERSION">"5.2.4"</a> or later, compared as Maven compares
+versions, so that <code>5.2.10</code> is later and <code>5.2.4-SNAPSHOT</code> earlier.</div>
+</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html#isTestResourcesEnabled()" class="member-name-link">isTestResourcesEnabled()</a> - Method in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html" title="class in io.micronaut.maven.testresources">TestResourcesConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/ParameterMapping.html#isValidated()" class="member-name-link">isValidated()</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ParameterMapping.html" title="class in io.micronaut.maven.openapi">ParameterMapping</a></dt>
@@ -1254,6 +1547,8 @@ Jib goal used to build Docker images for <code>docker</code> packaging.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/Packaging.html#K8S" class="member-name-link">K8S</a> - Enum constant in enum class io.micronaut.maven.<a href="io/micronaut/maven/Packaging.html" title="enum class in io.micronaut.maven">Packaging</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#KAFKA" class="member-name-link">KAFKA</a> - Enum constant in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
 </dl>
 <h2 class="title" id="I:L">L</h2>
 <dl class="index">
@@ -1285,6 +1580,43 @@ Jib goal used to build Docker images for <code>docker</code> packaging.</div>
 </dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#LATEST_TAG" class="member-name-link">LATEST_TAG</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#LAUNCHER_GROUP" class="member-name-link">LAUNCHER_GROUP</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The group of the launcher and its modules.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#LAUNCHER_MAIN_CLASS" class="member-name-link">LAUNCHER_MAIN_CLASS</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The launcher's main class.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#launcherArtifacts()" class="member-name-link">launcherArtifacts()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The artifacts the launcher's JVM runs with beside the runtime classpath, versioned by the dependency
+management when they name no version.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#launcherArtifacts()" class="member-name-link">launcherArtifacts()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#launcherBindsServer()" class="member-name-link">launcherBindsServer()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Whether the launcher binds the application's HTTP server, which the <code>bindLoopback</code> parameter applies to.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#launcherBindsServer()" class="member-name-link">launcherBindsServer()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block">The tests start their own servers, as they do in the build: the launcher binds none.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#liveReloadInjectScript()" class="member-name-link">liveReloadInjectScript()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-liveReloadInjectScript"><code>liveReloadInjectScript</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#liveReloadPort()" class="member-name-link">liveReloadPort()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-liveReloadPort"><code>liveReloadPort</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#liveReloadPort()" class="member-name-link">liveReloadPort()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The port the LiveReload server listens on.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#liveReloadPort()" class="member-name-link">liveReloadPort()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jdkaotcache/TrainingMode.html#LOAD" class="member-name-link">LOAD</a> - Enum constant in enum class io.micronaut.maven.jdkaotcache.<a href="io/micronaut/maven/jdkaotcache/TrainingMode.html" title="enum class in io.micronaut.maven.jdkaotcache">TrainingMode</a></dt>
 <dd>
 <div class="block">The application loads its bean definitions and the classes they name, creates no bean and exits.</div>
@@ -1296,6 +1628,11 @@ Jib goal used to build Docker images for <code>docker</code> packaging.</div>
 <dt><a href="io/micronaut/maven/services/DockerService.html#loadDockerfileAsResource(java.lang.String,java.lang.String)" class="member-name-link">loadDockerfileAsResource(String, String)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DockerService.html" title="class in io.micronaut.maven.services">DockerService</a></dt>
 <dd>
 <div class="block">Loads the given Dockerfile as classpath resource and copies it into a temporary location in the target directory.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/OutputLock.html#lock(java.util.Collection,java.util.function.Consumer)" class="member-name-link">lock(Collection, Consumer)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/OutputLock.html" title="class in io.micronaut.maven.dev">OutputLock</a></dt>
+<dd>
+<div class="block">Takes the locks, in the order of their paths so that two processes taking several do not deadlock, waiting for
+another process or thread that holds one.</div>
 </dd>
 <dt><a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#log" class="member-name-link">log</a> - Variable in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html" title="class in io.micronaut.maven.testresources">AbstractTestResourcesMojo</a></dt>
 <dd>
@@ -1330,10 +1667,38 @@ generated Dockerfile ends it.</div>
 <div class="block">The main class of the application, as defined in the
 <a href="https://www.mojohaus.org/exec-maven-plugin/java-mojo.html#mainClass">Exec Maven Plugin</a>.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#mainClass()" class="member-name-link">mainClass()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-mainClass"><code>mainClass</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#managed()" class="member-name-link">managed()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#param-managed"><code>managed</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#managementKey(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">managementKey(String, String, String, String)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The key the dependency management versions a dependency by.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#managementKey(org.eclipse.aether.graph.Dependency)" class="member-name-link">managementKey(Dependency)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The key the dependency management versions a processor path entry by: its group, artifact, type and classifier
+as the path declares them, as Maven keys a managed dependency.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#manifestDirectory()" class="member-name-link">manifestDirectory()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The directory the manifest and its argument files are written to.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#manifestDirectory()" class="member-name-link">manifestDirectory()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/CompilerService.html#MAVEN_JAR_PLUGIN" class="member-name-link">MAVEN_JAR_PLUGIN</a> - Static variable in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/CompilerService.html" title="class in io.micronaut.maven.services">CompilerService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#mavenDependencyToAetherArtifact(org.apache.maven.model.Dependency)" class="member-name-link">mavenDependencyToAetherArtifact(Dependency)</a> - Static method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#mavenDependencyToAetherArtifact(org.apache.maven.model.Dependency,org.eclipse.aether.artifact.ArtifactTypeRegistry)" class="member-name-link">mavenDependencyToAetherArtifact(Dependency, ArtifactTypeRegistry)</a> - Static method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
+<dd>
+<div class="block">A Maven dependency as the resolver has it, its type mapped by the given registry, as Maven maps it: the
+<code>test-jar</code> type is the JAR with the <code>tests</code> classifier.</div>
+</dd>
 <dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#mavenDependencyToAetherDependency(org.apache.maven.model.Dependency)" class="member-name-link">mavenDependencyToAetherDependency(Dependency)</a> - Static method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#mavenDependencyToTestResourcesDependency(org.apache.maven.model.Dependency)" class="member-name-link">mavenDependencyToTestResourcesDependency(Dependency)</a> - Static method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
@@ -1362,6 +1727,15 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">The packaging kind of the application.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#MINIMUM_PLATFORM_VERSION" class="member-name-link">MINIMUM_PLATFORM_VERSION</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The oldest Micronaut platform <code>mn:dev</code> adds Control Panel for: Control Panel requires Micronaut Platform
+5.2.4 or later.</div>
+</dd>
+<dt><a href="io/micronaut/maven/core/MojoUtils.html#MN_APP_ARGS" class="member-name-link">MN_APP_ARGS</a> - Static variable in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
+<dd>
+<div class="block">The user property that holds the arguments passed to the application.</div>
+</dd>
 <dt><a href="io/micronaut/maven/RunMojo.html#MN_APP_ARGS" class="member-name-link">MN_APP_ARGS</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/RunMojo.html" title="class in io.micronaut.maven">RunMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#modelNameMapping" class="member-name-link">modelNameMapping</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
@@ -1379,6 +1753,15 @@ generated Dockerfile ends it.</div>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#modelPackageName" class="member-name-link">modelPackageName</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">The package name for the model classes.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#modules(java.util.Collection)" class="member-name-link">modules(Collection)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The modules to add for a runtime classpath: the base modules, then the panels its modules enable, in the order
+of <a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev"><code>ControlPanel.Feature</code></a>.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#MOJO_NAME" class="member-name-link">MOJO_NAME</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The name of the goal.</div>
 </dd>
 <dt><a href="io/micronaut/maven/ImportFactoryMojo.html#MOJO_NAME" class="member-name-link">MOJO_NAME</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/ImportFactoryMojo.html" title="class in io.micronaut.maven">ImportFactoryMojo</a></dt>
 <dd>
@@ -1398,6 +1781,10 @@ generated Dockerfile ends it.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/OpenApiServerMojo.html#MOJO_NAME" class="member-name-link">MOJO_NAME</a> - Static variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/OpenApiServerMojo.html" title="class in io.micronaut.maven.openapi">OpenApiServerMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#MOJO_NAME" class="member-name-link">MOJO_NAME</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block">The name of the goal.</div>
+</dd>
 <dt><a href="io/micronaut/maven/core/MojoUtils.html" class="type-name-link" title="class in io.micronaut.maven.core">MojoUtils</a> - Class in <a href="io/micronaut/maven/core/package-summary.html">io.micronaut.maven.core</a></dt>
 <dd>
 <div class="block">Shared utility methods for Micronaut Maven plugin modules.</div>
@@ -1451,6 +1838,10 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Networking mode for the RUN instructions during build.</div>
 </dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#newInstance()" class="member-name-link">newInstance()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#newInstance()" class="member-name-link">newInstance()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/core/MicronautRuntime.html#NONE" class="member-name-link">NONE</a> - Enum constant in enum class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MicronautRuntime.html" title="enum class in io.micronaut.maven.core">MicronautRuntime</a></dt>
 <dd>
 <div class="block">No specific runtime specified.</div>
@@ -1458,10 +1849,24 @@ generated Dockerfile ends it.</div>
 </dl>
 <h2 class="title" id="I:O">O</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#OBJECT_STORAGE" class="member-name-link">OBJECT_STORAGE</a> - Enum constant in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/aot/internal/AotPackaging.html#of(java.lang.String)" class="member-name-link">of(String)</a> - Static method in enum class io.micronaut.maven.aot.internal.<a href="io/micronaut/maven/aot/internal/AotPackaging.html" title="enum class in io.micronaut.maven.aot.internal">AotPackaging</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/Packaging.html#of(java.lang.String)" class="member-name-link">of(String)</a> - Static method in enum class io.micronaut.maven.<a href="io/micronaut/maven/Packaging.html" title="enum class in io.micronaut.maven">Packaging</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#of(org.apache.maven.project.MavenProject,java.util.List,io.micronaut.maven.dev.DevManifest.Settings,java.util.List,java.util.List,java.util.List,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator,java.nio.file.Path)" class="member-name-link">of(MavenProject, List, DevManifest.Settings, List, List, List, ExpressionEvaluator, Path)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">Builds the manifest of a project.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#once()" class="member-name-link">once()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-once"><code>once</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#oneOf(java.lang.String,java.lang.String,java.util.List)" class="member-name-link">oneOf(String, String, List)</a> - Static method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The valid value a setting names, as the launcher reads it: ignoring surrounding space and case, with <code>_</code> for <code>-</code>.</div>
+</dd>
 <dt><a href="io/micronaut/maven/aot/AbstractAotAnalysisMojo.html#onSuccess(java.io.File)" class="member-name-link">onSuccess(File)</a> - Method in class io.micronaut.maven.aot.<a href="io/micronaut/maven/aot/AbstractAotAnalysisMojo.html" title="class in io.micronaut.maven.aot">AbstractAotAnalysisMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/aot/AbstractAotSampleMojo.html#onSuccess(java.io.File)" class="member-name-link">onSuccess(File)</a> - Method in class io.micronaut.maven.aot.<a href="io/micronaut/maven/aot/AbstractAotSampleMojo.html" title="class in io.micronaut.maven.aot">AbstractAotSampleMojo</a></dt>
@@ -1532,6 +1937,18 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Comma-separated values of output kinds to generate.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/OutputLock.html" class="type-name-link" title="class in io.micronaut.maven.dev">OutputLock</a> - Class in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">The lock of a project's class outputs that Micronaut Core's development launcher takes, <code>io.micronaut.dev.compile.OutputLock</code>:
+<code>mn:dev</code> and <code>mn:test</code> run at once on one project both write <code>target/classes</code>, and the launcher
+of each compiles, and reads the outputs, holding a <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/FileChannel.html#lock()" title="class or interface in java.nio.channels" class="external-link"><code>file lock</code></a> on
+<code>target/classes.micronaut-dev.lock</code>, the first of the application's class outputs with
+<a href="io/micronaut/maven/dev/OutputLock.html#SUFFIX">".micronaut-dev.lock"</a> appended.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/OutputLock.Hold.html" class="type-name-link" title="interface in io.micronaut.maven.dev">OutputLock.Hold</a> - Interface in <a href="io/micronaut/maven/dev/package-summary.html">io.micronaut.maven.dev</a></dt>
+<dd>
+<div class="block">A hold of the locks, released when closed, once.</div>
+</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.html#outputPaths()" class="member-name-link">outputPaths()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.html#param-outputPaths"><code>outputPaths</code></a> record component.</div>
@@ -1569,11 +1986,19 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Define parameter mappings that allow using custom types for parameter binding.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#parameters()" class="member-name-link">parameters()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-parameters"><code>parameters</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/core/MojoUtils.html#parseConfigurationFilesDirectoriesArg(java.lang.String)" class="member-name-link">parseConfigurationFilesDirectoriesArg(String)</a> - Static method in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html#password()" class="member-name-link">password()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.AuthConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.AuthConfiguration.html#param-password"><code>password</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#PLATFORM_GROUP" class="member-name-link">PLATFORM_GROUP</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The group of the Micronaut platform BOM and of the <code>micronaut-parent</code> POM.</div>
 </dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.PlatformConfiguration.html#%3Cinit%3E(java.util.Optional,java.util.Optional)" class="member-name-link">PlatformConfiguration(Optional, Optional)</a> - Constructor for record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.PlatformConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.PlatformConfiguration</a></dt>
 <dd>
@@ -1582,6 +2007,13 @@ generated Dockerfile ends it.</div>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.FromConfiguration.html#platforms()" class="member-name-link">platforms()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.FromConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.FromConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.FromConfiguration.html#param-platforms"><code>platforms</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#platformVersion(org.apache.maven.project.MavenProject)" class="member-name-link">platformVersion(MavenProject)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The version of the Micronaut platform a project builds with: that of <code>micronaut-parent</code> in the project's
+effective dependency management, which every <code>micronaut-platform</code> BOM manages at its own version, whether
+the project inherits it from <code>micronaut-parent</code> or imports it, from a profile or with an interpolated
+version; else that of <code>micronaut-parent</code> or of the <code>micronaut-platform</code> BOM among its parents.</div>
 </dd>
 <dt><a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#pluginContext" class="member-name-link">pluginContext</a> - Variable in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/AbstractTestResourcesMojo.html" title="class in io.micronaut.maven.testresources">AbstractTestResourcesMojo</a></dt>
 <dd>
@@ -1595,6 +2027,17 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Add form or body parameters to the beginning of the parameter list.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#processorPaths(org.apache.maven.project.MavenProject,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator,org.eclipse.aether.artifact.ArtifactTypeRegistry)" class="member-name-link">processorPaths(MavenProject, ExpressionEvaluator, ArtifactTypeRegistry)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The annotation processor path the compiler plugin is configured with: every <code>&lt;path&gt;</code> of
+<code>annotationProcessorPaths</code>, as dependencies to resolve with the exclusions the path declares,
+versioned by the dependency management when <code>annotationProcessorPathsUseDepMgmt</code> is set or the
+path names no version.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#%3Cinit%3E(java.util.List,boolean)" class="member-name-link">ProcessorPaths(List, boolean)</a> - Constructor for record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ProcessorPaths</code> record class.</div>
+</dd>
 <dt><a href="io/micronaut/maven/jsonschema/ValidateConfigurationMojo.html#project" class="member-name-link">project</a> - Variable in class io.micronaut.maven.jsonschema.<a href="io/micronaut/maven/jsonschema/ValidateConfigurationMojo.html" title="class in io.micronaut.maven.jsonschema">ValidateConfigurationMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jsonschema/ValidateDevConfigurationMojo.html#project" class="member-name-link">project</a> - Variable in class io.micronaut.maven.jsonschema.<a href="io/micronaut/maven/jsonschema/ValidateDevConfigurationMojo.html" title="class in io.micronaut.maven.jsonschema">ValidateDevConfigurationMojo</a></dt>
@@ -1606,6 +2049,14 @@ generated Dockerfile ends it.</div>
 <dt><a href="io/micronaut/maven/openapi/OpenApiGenericMojo.html#properties" class="member-name-link">properties</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/OpenApiGenericMojo.html" title="class in io.micronaut.maven.openapi">OpenApiGenericMojo</a></dt>
 <dd>
 <div class="block">The configuration properties that will be passed on to the custom generator options builder.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#properties(java.util.Collection)" class="member-name-link">properties(Collection)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The settings for a runtime classpath: with Micronaut Security, none that opens the panels to anonymous users.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#PROPERTIES_RESOURCE" class="member-name-link">PROPERTIES_RESOURCE</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The resource Control Panel reads its defaults from, at the lowest precedence.</div>
 </dd>
 <dt><a href="io/micronaut/maven/core/MicronautRuntime.html#PROPERTY" class="member-name-link">PROPERTY</a> - Static variable in enum class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MicronautRuntime.html" title="enum class in io.micronaut.maven.core">MicronautRuntime</a></dt>
 <dd>&nbsp;</dd>
@@ -1619,6 +2070,11 @@ generated Dockerfile ends it.</div>
 </dl>
 <h2 class="title" id="I:R">R</h2>
 <dl class="index">
+<dt><a href="io/micronaut/maven/DevMojo.html#reactorDependencies()" class="member-name-link">reactorDependencies()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The projects whose outputs are reloadable: the runnable one and the projects of the session it depends on,
+transitively, at the version it resolved.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#rejectUnsupportedKotlinLanguage(java.lang.String)" class="member-name-link">rejectUnsupportedKotlinLanguage(String)</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/DockerService.html#removeContainer(java.lang.String)" class="member-name-link">removeContainer(String)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DockerService.html" title="class in io.micronaut.maven.services">DockerService</a></dt>
@@ -1637,12 +2093,26 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Character to use as a delimiter for the prefix.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#reportPath()" class="member-name-link">reportPath()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-reportPath"><code>reportPath</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#reports()" class="member-name-link">reports()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-reports"><code>reports</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#requireConfiguredToImageForJibRegistryBuild()" class="member-name-link">requireConfiguredToImageForJibRegistryBuild()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#requiredPropertiesInConstructor" class="member-name-link">requiredPropertiesInConstructor</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Generate or not required properties constructor.</div>
 </dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#requiresMainClass()" class="member-name-link">requiresMainClass()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Whether the launch needs the application's main class.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#requiresMainClass()" class="member-name-link">requiresMainClass()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jdkaotcache/TrainingRun.html#resolve(io.micronaut.maven.jdkaotcache.TrainingMode,java.util.List,java.util.Collection)" class="member-name-link">resolve(TrainingMode, List, Collection)</a> - Static method in class io.micronaut.maven.jdkaotcache.<a href="io/micronaut/maven/jdkaotcache/TrainingRun.html" title="class in io.micronaut.maven.jdkaotcache">TrainingRun</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfigurationService.html#resolveCredentialForImage(java.lang.String,org.slf4j.Logger)" class="member-name-link">resolveCredentialForImage(String, Logger)</a> - Method in class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfigurationService.html" title="class in io.micronaut.maven.jib">JibConfigurationService</a></dt>
@@ -1657,8 +2127,18 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Resolves project dependencies for given scopes.</div>
 </dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#resolveProcessorPath(io.micronaut.maven.dev.DevManifest.ProcessorPaths)" class="member-name-link">resolveProcessorPath(DevManifest.ProcessorPaths)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Resolves the processor path as Maven does: each path with the exclusions it declares, a path without a
+version versioned by the runnable project's dependency management.</div>
+</dd>
 <dt><a href="io/micronaut/maven/RunMojo.html#RESOURCES_DIR" class="member-name-link">RESOURCES_DIR</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/RunMojo.html" title="class in io.micronaut.maven">RunMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#RESOURCES_DIRECTORY_NAME" class="member-name-link">RESOURCES_DIRECTORY_NAME</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The name of the directory beside the development manifest holding <a href="io/micronaut/maven/dev/ControlPanel.html#PROPERTIES_RESOURCE"><code>ControlPanel.PROPERTIES_RESOURCE</code></a>, which the
+runtime classpath holds.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/ResponseBodyMapping.html" class="type-name-link" title="class in io.micronaut.maven.openapi">ResponseBodyMapping</a> - Class in <a href="io/micronaut/maven/openapi/package-summary.html">io.micronaut.maven.openapi</a></dt>
 <dd>
 <div class="block">A class used to specify parameter mapping.</div>
@@ -1668,6 +2148,10 @@ generated Dockerfile ends it.</div>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#responseBodyMappings" class="member-name-link">responseBodyMappings</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Define parameter mappings that allow using custom types for parameter binding.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#retain()" class="member-name-link">retain()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-retain"><code>retain</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/maven/DockerCracMojo.html#RUN_SCRIPT_NAME" class="member-name-link">RUN_SCRIPT_NAME</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/DockerCracMojo.html" title="class in io.micronaut.maven">DockerCracMojo</a></dt>
 <dd>&nbsp;</dd>
@@ -1684,7 +2168,22 @@ generated Dockerfile ends it.</div>
 <div class="block">Executes a Micronaut application in development mode.</div>
 </dd>
 <dt><a href="io/micronaut/maven/RunMojo.html#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService)" class="member-name-link">RunMojo(MavenSession, BuildPluginManager, ProjectBuilder, ToolchainManager, CompilerService, ExecutorService, DependencyResolutionService)</a> - Constructor for class io.micronaut.maven.<a href="io/micronaut/maven/RunMojo.html" title="class in io.micronaut.maven">RunMojo</a></dt>
+<dd>
+<div class="block">The constructor of earlier versions.</div>
+</dd>
+<dt><a href="io/micronaut/maven/RunMojo.html#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.plugin.BuildPluginManager,org.apache.maven.project.ProjectBuilder,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,io.micronaut.maven.services.DependencyResolutionService,org.codehaus.plexus.component.configurator.ComponentConfigurator)" class="member-name-link">RunMojo(MavenSession, BuildPluginManager, ProjectBuilder, ToolchainManager, CompilerService, ExecutorService, DependencyResolutionService, ComponentConfigurator)</a> - Constructor for class io.micronaut.maven.<a href="io/micronaut/maven/RunMojo.html" title="class in io.micronaut.maven">RunMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#runnableEvaluator()" class="member-name-link">runnableEvaluator()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">An evaluator of the runnable project's configuration: its expressions resolve against it, not against
+the reactor root an aggregator invocation started from.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#runnableProject()" class="member-name-link">runnableProject()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#runner()" class="member-name-link">runner()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-runner"><code>runner</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/services/DockerService.html#runPrivilegedImageAndWait(java.lang.String,java.lang.Integer,java.lang.String,java.lang.String...)" class="member-name-link">runPrivilegedImageAndWait(String, Integer, String, String...)</a> - Method in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DockerService.html" title="class in io.micronaut.maven.services">DockerService</a></dt>
 <dd>
 <div class="block">Creates a container based on a given image, and runs it.</div>
@@ -1693,6 +2192,16 @@ generated Dockerfile ends it.</div>
 <dd>
 <div class="block">Micronaut AOT runtime.</div>
 </dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#runtimeDependencies()" class="member-name-link">runtimeDependencies()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The runtime classpath without the reloadable projects, whose outputs the launcher reads from the reloadable tier.</div>
+</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#runtimeScopes()" class="member-name-link">runtimeScopes()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The dependency scopes of the runtime classpath, which the launcher's JVM runs with.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#runtimeScopes()" class="member-name-link">runtimeScopes()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 </dl>
 <h2 class="title" id="I:S">S</h2>
 <dl class="index">
@@ -1710,6 +2219,19 @@ generated Dockerfile ends it.</div>
 </dd>
 <dt><a href="io/micronaut/maven/jdkaotcache/TrainingRun.html#scriptArgument()" class="member-name-link">scriptArgument()</a> - Method in class io.micronaut.maven.jdkaotcache.<a href="io/micronaut/maven/jdkaotcache/TrainingRun.html" title="class in io.micronaut.maven.jdkaotcache">TrainingRun</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#SECURED_PROPERTIES" class="member-name-link">SECURED_PROPERTIES</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The settings of the development runtime of an application that depends on Micronaut Security: no access
+setting, so that the application's security decides who opens the panels.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#SECURITY_MODULE" class="member-name-link">SECURITY_MODULE</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">The module whose presence on the runtime classpath leaves the access to Control Panel to the application.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#selection()" class="member-name-link">selection()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.TestSettings.html#param-selection"><code>selection</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#serializationFramework" class="member-name-link">serializationFramework</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Configure the serialization library.</div>
@@ -1805,6 +2327,10 @@ get any request.</div>
 <dd>
 <div class="block">Whether to enable or disable Micronaut test resources support.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,boolean,java.util.List,int,boolean)" class="member-name-link">Settings(String, String, String, boolean, List, int, boolean)</a> - Constructor for record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>Settings</code> record class.</div>
+</dd>
 <dt><a href="io/micronaut/maven/openapi/ParameterMapping.html#setValidated(boolean)" class="member-name-link">setValidated(boolean)</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ParameterMapping.html" title="class in io.micronaut.maven.openapi">ParameterMapping</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/ResponseBodyMapping.html#setValidated(boolean)" class="member-name-link">setValidated(boolean)</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/ResponseBodyMapping.html" title="class in io.micronaut.maven.openapi">ResponseBodyMapping</a></dt>
@@ -1854,9 +2380,18 @@ get any request.</div>
 <dd>
 <div class="block">Sort method arguments to place required parameters before optional parameters.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#sourceRoots(org.apache.maven.project.MavenProject)" class="member-name-link">sourceRoots(MavenProject)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The source and resource roots of a project as configured: the compile source roots, a build-helper's
+included, the resource directories, and <code>src/main/groovy</code>.</div>
+</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesHelper.html#start()" class="member-name-link">start()</a> - Method in class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/TestResourcesHelper.html" title="class in io.micronaut.maven.testresources">TestResourcesHelper</a></dt>
 <dd>
 <div class="block">Starts the Test Resources Service.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/BuildToolWatcher.html#start(java.util.List,long,java.lang.Runnable)" class="member-name-link">start(List, long, Runnable)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/BuildToolWatcher.html" title="class in io.micronaut.maven.dev">BuildToolWatcher</a></dt>
+<dd>
+<div class="block">Starts watching.</div>
 </dd>
 <dt><a href="io/micronaut/maven/jdkaotcache/TrainingMode.html#START" class="member-name-link">START</a> - Enum constant in enum class io.micronaut.maven.jdkaotcache.<a href="io/micronaut/maven/jdkaotcache/TrainingMode.html" title="enum class in io.micronaut.maven.jdkaotcache">TrainingMode</a></dt>
 <dd>
@@ -1892,6 +2427,14 @@ get any request.</div>
 </dd>
 <dt><a href="io/micronaut/maven/testresources/StopTestResourcesServerMojo.html#%3Cinit%3E(org.apache.maven.project.MavenProject,org.apache.maven.execution.MavenSession,io.micronaut.maven.services.DependencyResolutionService,org.apache.maven.toolchain.ToolchainManager)" class="member-name-link">StopTestResourcesServerMojo(MavenProject, MavenSession, DependencyResolutionService, ToolchainManager)</a> - Constructor for class io.micronaut.maven.testresources.<a href="io/micronaut/maven/testresources/StopTestResourcesServerMojo.html" title="class in io.micronaut.maven.testresources">StopTestResourcesServerMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#strategy()" class="member-name-link">strategy()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/maven/dev/DevManifest.Settings.html#param-strategy"><code>strategy</code></a> record component.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/OutputLock.html#SUFFIX" class="member-name-link">SUFFIX</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/OutputLock.html" title="class in io.micronaut.maven.dev">OutputLock</a></dt>
+<dd>
+<div class="block">The suffix of the lock file beside a class output, as the launcher names it.</div>
+</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#SUPPORTED_JIB_BUILD_GOALS" class="member-name-link">SUPPORTED_JIB_BUILD_GOALS</a> - Static variable in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/AbstractDockerMojo.html#supportsSharedArena()" class="member-name-link">supportsSharedArena()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/AbstractDockerMojo.html" title="class in io.micronaut.maven">AbstractDockerMojo</a></dt>
@@ -1915,6 +2458,22 @@ get any request.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/services/DependencyResolutionService.html#TEST_RESOURCES_GROUP" class="member-name-link">TEST_RESOURCES_GROUP</a> - Static variable in class io.micronaut.maven.services.<a href="io/micronaut/maven/services/DependencyResolutionService.html" title="class in io.micronaut.maven.services">DependencyResolutionService</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html" class="type-name-link" title="class in io.micronaut.maven">TestMojo</a> - Class in <a href="io/micronaut/maven/package-summary.html">io.micronaut.maven</a></dt>
+<dd>
+<div class="block">Runs the project's tests continuously through <code>io.micronaut.dev.MicronautDevMain</code> in test mode: the
+launcher watches the sources, compiles a change inside its JVM, and runs the tests the change can affect on a
+new generation, so the libraries, the compilers and the JIT stay warm from one run to the next.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#%3Cinit%3E(org.apache.maven.execution.MavenSession,org.apache.maven.toolchain.ToolchainManager,io.micronaut.maven.services.CompilerService,io.micronaut.maven.services.ExecutorService,org.eclipse.aether.RepositorySystem,org.codehaus.plexus.component.configurator.ComponentConfigurator)" class="member-name-link">TestMojo(MavenSession, ToolchainManager, CompilerService, ExecutorService, RepositorySystem, ComponentConfigurator)</a> - Constructor for class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>
+<div class="block">Constructor.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#testProcessorPaths(org.apache.maven.project.MavenProject,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator,org.eclipse.aether.artifact.ArtifactTypeRegistry)" class="member-name-link">testProcessorPaths(MavenProject, ExpressionEvaluator, ArtifactTypeRegistry)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The annotation processor path the tests compile with, as the compiler plugin's <code>testCompile</code> reads it:
+<code>annotationProcessorPaths</code>, with the <code>default-testCompile</code> execution's configuration merged over
+the plugin's, where a build declares processors for its tests only.</div>
+</dd>
 <dt><a href="io/micronaut/maven/testresources/TestResourcesConfiguration.html" class="type-name-link" title="class in io.micronaut.maven.testresources">TestResourcesConfiguration</a> - Class in <a href="io/micronaut/maven/testresources/package-summary.html">io.micronaut.maven.testresources</a></dt>
 <dd>
 <div class="block">Base configuration class for Test Resources.</div>
@@ -1955,6 +2514,15 @@ be stopped when the build is complete.</div>
 <dd>
 <div class="block">Micronaut Test Resources version.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#%3Cinit%3E(java.lang.String,java.lang.String,boolean,boolean,java.nio.file.Path,java.nio.file.Path,java.lang.String,java.util.List,java.util.Map)" class="member-name-link">TestSettings(String, String, boolean, boolean, Path, Path, String, List, Map)</a> - Constructor for record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>TestSettings</code> record class.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#testSourceRoots(org.apache.maven.project.MavenProject)" class="member-name-link">testSourceRoots(MavenProject)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The test source and resource roots of a project as configured: the test compile source roots, the test
+resource directories, and <code>src/test/groovy</code>.</div>
+</dd>
 <dt><a href="io/micronaut/maven/core/MojoUtils.html#THIS_PLUGIN" class="member-name-link">THIS_PLUGIN</a> - Static variable in class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MojoUtils.html" title="class in io.micronaut.maven.core">MojoUtils</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.html#to()" class="member-name-link">to()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration</a></dt>
@@ -1972,6 +2540,18 @@ be stopped when the build is complete.</div>
 <dt><a href="io/micronaut/maven/core/MicronautRuntime.html#TOMCAT" class="member-name-link">TOMCAT</a> - Enum constant in enum class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MicronautRuntime.html" title="enum class in io.micronaut.maven.core">MicronautRuntime</a></dt>
 <dd>
 <div class="block">Tomcat server.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.ProcessorPaths.html" title="class in io.micronaut.maven.dev">DevManifest.ProcessorPaths</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.Settings.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.Settings.html" title="class in io.micronaut.maven.dev">DevManifest.Settings</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.TestSettings.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.TestSettings.html" title="class in io.micronaut.maven.dev">DevManifest.TestSettings</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="io/micronaut/maven/enforcer/CheckSnakeYaml.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.maven.enforcer.<a href="io/micronaut/maven/enforcer/CheckSnakeYaml.html" title="class in io.micronaut.maven.enforcer">CheckSnakeYaml</a></dt>
 <dd>&nbsp;</dd>
@@ -2020,6 +2600,12 @@ training run.</div>
 <dd>
 <div class="block">The JDK AOT cache training run of an application: the mode, and what ends the run.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#TRIGGER_FILE_NAME" class="member-name-link">TRIGGER_FILE_NAME</a> - Static variable in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">The name of the trigger file the launcher watches in build-tool mode.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#triggers()" class="member-name-link">triggers()</a> - Method in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html#typeMapping" class="member-name-link">typeMapping</a> - Variable in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/AbstractOpenApiMojo.html" title="class in io.micronaut.maven.openapi">AbstractOpenApiMojo</a></dt>
 <dd>
 <div class="block">Add the type mappings.</div>
@@ -2110,6 +2696,14 @@ training run.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/openapi/OpenApiServerMojo.html#validateLanguage()" class="member-name-link">validateLanguage()</a> - Method in class io.micronaut.maven.openapi.<a href="io/micronaut/maven/openapi/OpenApiServerMojo.html" title="class in io.micronaut.maven.openapi">OpenApiServerMojo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#validateSettings()" class="member-name-link">validateSettings()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">Checks the settings the launcher reads as enumerations before anything starts, the launcher's stack trace
+being all a typo would otherwise get, and holds them as the launcher names them: it reads them ignoring case, so
+that <code>BUILD_TOOL</code> would have it wait for a trigger this goal does not touch.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#validateSettings()" class="member-name-link">validateSettings()</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/jsonschema/ValidateTestConfigurationMojo.html" class="type-name-link" title="class in io.micronaut.maven.jsonschema">ValidateTestConfigurationMojo</a> - Class in <a href="io/micronaut/maven/jsonschema/package-summary.html">io.micronaut.maven.jsonschema</a></dt>
 <dd>
 <div class="block">Validates Micronaut configuration for tests.</div>
@@ -2139,6 +2733,10 @@ training run.</div>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
 <dt><a href="io/micronaut/maven/core/MicronautRuntime.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class io.micronaut.maven.core.<a href="io/micronaut/maven/core/MicronautRuntime.html" title="enum class in io.micronaut.maven.core">MicronautRuntime</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
@@ -2174,6 +2772,11 @@ the order they are declared.</div>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.Feature.html#values()" class="member-name-link">values()</a> - Static method in enum class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.Feature.html" title="enum class in io.micronaut.maven.dev">ControlPanel.Feature</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
 <dt><a href="io/micronaut/maven/jdkaotcache/TrainingMode.html#values()" class="member-name-link">values()</a> - Static method in enum class io.micronaut.maven.jdkaotcache.<a href="io/micronaut/maven/jdkaotcache/TrainingMode.html" title="enum class in io.micronaut.maven.jdkaotcache">TrainingMode</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
@@ -2202,6 +2805,22 @@ the order they are declared.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/maven/JansiLog.html#warn(java.lang.Throwable)" class="member-name-link">warn(Throwable)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/JansiLog.html" title="class in io.micronaut.maven">JansiLog</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/DevMojo.html#watchedRoots(org.apache.maven.project.MavenProject)" class="member-name-link">watchedRoots(MavenProject)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/DevMojo.html" title="class in io.micronaut.maven">DevMojo</a></dt>
+<dd>
+<div class="block">The roots watched in build-tool mode for a reactor project.</div>
+</dd>
+<dt><a href="io/micronaut/maven/TestMojo.html#watchedRoots(org.apache.maven.project.MavenProject)" class="member-name-link">watchedRoots(MavenProject)</a> - Method in class io.micronaut.maven.<a href="io/micronaut/maven/TestMojo.html" title="class in io.micronaut.maven">TestMojo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#withBindLoopback(boolean)" class="member-name-link">withBindLoopback(boolean)</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">Sets whether the launcher binds the application's HTTP server to <code>localhost</code> by default: it applies
+<code>micronaut.server.host=localhost</code> as the property source of the lowest precedence, so that a host the
+application configures wins.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#withTests(org.apache.maven.project.MavenProject,io.micronaut.maven.dev.DevManifest.TestSettings,java.util.List,java.util.List,java.util.List,org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator)" class="member-name-link">withTests(MavenProject, DevManifest.TestSettings, List, List, List, ExpressionEvaluator)</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">Switches the manifest to test mode: the runtime runs the project's tests instead of its application.</div>
+</dd>
 <dt><a href="io/micronaut/maven/jib/JibConfiguration.ContainerConfiguration.html#workingDirectory()" class="member-name-link">workingDirectory()</a> - Method in record class io.micronaut.maven.jib.<a href="io/micronaut/maven/jib/JibConfiguration.ContainerConfiguration.html" title="class in io.micronaut.maven.jib">JibConfiguration.ContainerConfiguration</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/maven/jib/JibConfiguration.ContainerConfiguration.html#param-workingDirectory"><code>workingDirectory</code></a> record component.</div>
@@ -2210,6 +2829,15 @@ the order they are declared.</div>
 <dd>
 <div class="block">Writes the application JAR, the class path argument file and the training script to <code>jdk-aot-cache</code> in the
 build context.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/ControlPanel.html#writeResources(java.nio.file.Path,java.util.Collection)" class="member-name-link">writeResources(Path, Collection)</a> - Static method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/ControlPanel.html" title="class in io.micronaut.maven.dev">ControlPanel</a></dt>
+<dd>
+<div class="block">Writes <a href="io/micronaut/maven/dev/ControlPanel.html#PROPERTIES_RESOURCE"><code>ControlPanel.PROPERTIES_RESOURCE</code></a> with the <a href="io/micronaut/maven/dev/ControlPanel.html#properties(java.util.Collection)"><code>settings</code></a> of a runtime classpath
+under a directory.</div>
+</dd>
+<dt><a href="io/micronaut/maven/dev/DevManifest.html#writeTo(java.nio.file.Path)" class="member-name-link">writeTo(Path)</a> - Method in class io.micronaut.maven.dev.<a href="io/micronaut/maven/dev/DevManifest.html" title="class in io.micronaut.maven.dev">DevManifest</a></dt>
+<dd>
+<div class="block">Writes the manifest and its argument files.</div>
 </dd>
 </dl>
 <h2 class="title" id="I:X">X</h2>

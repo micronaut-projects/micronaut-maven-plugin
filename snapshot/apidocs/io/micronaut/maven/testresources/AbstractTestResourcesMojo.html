@@ -105,7 +105,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <dl class="notes">
 <dt>Direct Known Subclasses:</dt>
-<dd><code><a href="../RunMojo.html" title="class in io.micronaut.maven">RunMojo</a>, <a href="StartTestResourcesServerMojo.html" title="class in io.micronaut.maven.testresources">StartTestResourcesServerMojo</a>, <a href="StopTestResourcesServerMojo.html" title="class in io.micronaut.maven.testresources">StopTestResourcesServerMojo</a></code></dd>
+<dd><code><a href="../DevMojo.html" title="class in io.micronaut.maven">DevMojo</a>, <a href="../RunMojo.html" title="class in io.micronaut.maven">RunMojo</a>, <a href="StartTestResourcesServerMojo.html" title="class in io.micronaut.maven.testresources">StartTestResourcesServerMojo</a>, <a href="StopTestResourcesServerMojo.html" title="class in io.micronaut.maven.testresources">StopTestResourcesServerMojo</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -281,11 +281,11 @@ the inference doesn't produce the desired result.</div>
 <section class="detail" id="testResourcesVersion">
 <h3>testResourcesVersion</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Parameter(property="micronaut.test.resources.version",
-           required=true)
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-56">testResourcesVersion</a></span></div>
+<div class="member-signature"><span class="annotations">@Parameter(property="micronaut.test.resources.version")
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-57">testResourcesVersion</a></span></div>
 <div class="block">Micronaut Test Resources version. Should be defined by the Micronaut BOM, but this parameter can be used to
-define a different version.</div>
+define a different version. It is required once Test Resources is enabled, which an aggregator goal knows
+only after it selected the application from the reactor.</div>
 </div>
 </section>
 </li>
@@ -294,7 +294,7 @@ define a different version.</div>
 <h3>classpathInference</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Parameter(defaultValue="true")
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-64">classpathInference</a></span></div>
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-65">classpathInference</a></span></div>
 <div class="block">If set to true, Micronaut will attempt to infer which dependencies should be added to the Test Resources server
 classpath, based on the project dependencies. In general the result will consist of modules from the
 test-resources project, but it may consist of additional entries, for example database drivers.</div>
@@ -306,7 +306,7 @@ test-resources project, but it may consist of additional entries, for example da
 <h3>testResourcesDependencies</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Parameter
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.model.Dependency&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-71">testResourcesDependencies</a></span></div>
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.apache.maven.model.Dependency&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-72">testResourcesDependencies</a></span></div>
 <div class="block">Additional dependencies to add to the Test Resources server classpath when not using classpath inference, or when
 the inference doesn't produce the desired result.</div>
 </div>
@@ -317,7 +317,7 @@ the inference doesn't produce the desired result.</div>
 <h3>explicitPort</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Parameter(property="micronaut.test.resources.port")
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-78">explicitPort</a></span></div>
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-79">explicitPort</a></span></div>
 <div class="block">By default, the Test Resources server will be started on a random (available) port, but it can be set a fixed port
 by using this parameter.</div>
 </div>
@@ -329,7 +329,7 @@ by using this parameter.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Parameter(property="micronaut.test.resources.client-timeout",
            defaultValue="60")
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-85">clientTimeout</a></span></div>
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-86">clientTimeout</a></span></div>
 <div class="block">Configures the maximum amount of time to wait for the server to start a test resource. Some containers may take
 a long amount of time to start with slow internet connections.</div>
 </div>
@@ -340,7 +340,7 @@ a long amount of time to start with slow internet connections.</div>
 <h3>serverIdleTimeoutMinutes</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Parameter(property="micronaut.test.resources.server-idle-timeout-minutes")
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-94">serverIdleTimeoutMinutes</a></span></div>
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-95">serverIdleTimeoutMinutes</a></span></div>
 <div class="block">Configures the duration after which the test resources service will automatically shut down if it doesn't
 get any request.</div>
 <dl class="notes">
@@ -355,7 +355,7 @@ get any request.</div>
 <h3>testResourcesSystemProperties</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Parameter
-</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-106">testResourcesSystemProperties</a></span></div>
+</span><span class="modifiers">protected</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-107">testResourcesSystemProperties</a></span></div>
 <div class="block">System properties that will be passed to the Test Resources service, e.g.
 <pre>
 &lt;testResourcesSystemProperties&gt;
@@ -397,7 +397,7 @@ get any request.</div>
 <section class="detail" id="serverSettingsDirectoryOf(java.nio.file.Path)">
 <h3>serverSettingsDirectoryOf</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-109">serverSettingsDirectoryOf</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;buildDir)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-110">serverSettingsDirectoryOf</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;buildDir)</span></div>
 </div>
 </section>
 </li>
@@ -405,7 +405,7 @@ get any request.</div>
 <section class="detail" id="setLog(org.apache.maven.plugin.logging.Log)">
 <h3>setLog</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-113">setLog</a></span><wbr><span class="parameters">(org.apache.maven.plugin.logging.Log&nbsp;log)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-114">setLog</a></span><wbr><span class="parameters">(org.apache.maven.plugin.logging.Log&nbsp;log)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code>setLog</code>&nbsp;in interface&nbsp;<code>org.apache.maven.plugin.Mojo</code></dd>
@@ -417,7 +417,7 @@ get any request.</div>
 <section class="detail" id="getLog()">
 <h3>getLog</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.plugin.logging.Log</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-118">getLog</a></span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">org.apache.maven.plugin.logging.Log</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-119">getLog</a></span>()</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code>getLog</code>&nbsp;in interface&nbsp;<code>org.apache.maven.plugin.Mojo</code></dd>
@@ -429,7 +429,7 @@ get any request.</div>
 <section class="detail" id="getPluginContext()">
 <h3>getPluginContext</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;?,<wbr>?&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-126">getPluginContext</a></span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;?,<wbr>?&gt;</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-127">getPluginContext</a></span>()</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code>getPluginContext</code>&nbsp;in interface&nbsp;<code>org.apache.maven.plugin.ContextEnabled</code></dd>
@@ -441,7 +441,7 @@ get any request.</div>
 <section class="detail" id="setPluginContext(java.util.Map)">
 <h3>setPluginContext</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-131">setPluginContext</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&nbsp;pluginContext)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name"><a href="../../../../src-html/io/micronaut/maven/testresources/AbstractTestResourcesMojo.html#line-132">setPluginContext</a></span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&nbsp;pluginContext)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code>setPluginContext</code>&nbsp;in interface&nbsp;<code>org.apache.maven.plugin.ContextEnabled</code></dd>

@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ControlPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Micronaut Maven Plugin - Plugin</a> &gt; <a href="index.source.html" class="el_package">io.micronaut.maven.dev</a> &gt; <span class="el_source">ControlPanel.java</span></div><h1>ControlPanel.java</h1><pre class="source lang-java linenums">/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.maven.dev;
+
+import org.apache.maven.artifact.versioning.ComparableVersion;
+import org.apache.maven.model.Dependency;
+import org.apache.maven.model.DependencyManagement;
+import org.apache.maven.project.MavenProject;
+import org.eclipse.aether.resolution.ArtifactResolutionException;
+import org.eclipse.aether.resolution.ArtifactResult;
+import org.eclipse.aether.transfer.ArtifactNotFoundException;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * The Micronaut Control Panel {@code mn:dev} adds to the development runtime: the UI, the management panels and the
+ * testing panels of continuous testing, and the optional panels whose library the application already depends on,
+ * as Pyronaut infers them. What the application declares itself is never added again.
+ *
+ * &lt;p&gt;Its settings are written as {@value #PROPERTIES_RESOURCE} into a directory of the development runtime's
+ * classpath: Control Panel's {@code ControlPanelContextConfigurer} loads every such resource as the property source of
+ * lowest precedence, so that whatever the application configures, in a configuration file, a system property or an
+ * environment variable, wins.&lt;/p&gt;
+ *
+ * @since 5.2.0
+ */
+public final class ControlPanel {
+
+    /**
+     * The group of every Control Panel module.
+     */
+    public static final String GROUP = &quot;io.micronaut.controlpanel&quot;;
+
+    /**
+     * The modules added to every development runtime: the UI, the management panels, and the testing panels.
+     */
+<span class="fc" id="L66">    public static final List&lt;String&gt; BASE_MODULES = List.of(</span>
+        &quot;micronaut-control-panel-ui&quot;,
+        &quot;micronaut-control-panel-management&quot;,
+        &quot;micronaut-control-panel-testing&quot;
+    );
+
+    /**
+     * The name of the directory beside the development manifest holding {@link #PROPERTIES_RESOURCE}, which the
+     * runtime classpath holds.
+     */
+    public static final String RESOURCES_DIRECTORY_NAME = &quot;control-panel&quot;;
+
+    /**
+     * The resource Control Panel reads its defaults from, at the lowest precedence.
+     */
+    public static final String PROPERTIES_RESOURCE = &quot;micronaut-control-panel/micronaut-control-panel.properties&quot;;
+
+    /**
+     * The settings of the development runtime, defaults the application's own configuration overrides: those of an
+     * application without Micronaut Security, which is how Control Panel is open in the development environment
+     * anyway.
+     */
+    public static final Map&lt;String, String&gt; DEFAULT_PROPERTIES;
+
+    /**
+     * The settings of the development runtime of an application that depends on Micronaut Security: no access
+     * setting, so that the application's security decides who opens the panels.
+     */
+    public static final Map&lt;String, String&gt; SECURED_PROPERTIES;
+
+    /**
+     * The module whose presence on the runtime classpath leaves the access to Control Panel to the application.
+     */
+    public static final String SECURITY_MODULE = &quot;io.micronaut.security:micronaut-security&quot;;
+
+    /**
+     * The group of the Micronaut platform BOM and of the {@code micronaut-parent} POM.
+     */
+    public static final String PLATFORM_GROUP = &quot;io.micronaut.platform&quot;;
+
+    /**
+     * The oldest Micronaut platform {@code mn:dev} adds Control Panel for: Control Panel requires Micronaut Platform
+     * 5.2.4 or later.
+     */
+    public static final String MINIMUM_PLATFORM_VERSION = &quot;5.2.4&quot;;
+
+<span class="fc" id="L112">    private static final List&lt;String&gt; PLATFORM_ARTIFACTS = List.of(&quot;micronaut-parent&quot;, &quot;micronaut-platform&quot;);</span>
+
+    static {
+<span class="fc" id="L115">        Map&lt;String, String&gt; secured = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L116">        secured.put(&quot;micronaut.control-panel.enabled&quot;, &quot;true&quot;);</span>
+<span class="fc" id="L117">        secured.put(&quot;micronaut.control-panel.path&quot;, &quot;/control-panel&quot;);</span>
+<span class="fc" id="L118">        SECURED_PROPERTIES = Collections.unmodifiableMap(secured);</span>
+<span class="fc" id="L119">        Map&lt;String, String&gt; properties = new LinkedHashMap&lt;&gt;(secured);</span>
+<span class="fc" id="L120">        properties.put(&quot;micronaut.control-panel.security.access&quot;, &quot;ANONYMOUS&quot;);</span>
+<span class="fc" id="L121">        DEFAULT_PROPERTIES = Collections.unmodifiableMap(properties);</span>
+<span class="fc" id="L122">    }</span>
+
+    private ControlPanel() {
+    }
+
+    /**
+     * The identity of an artifact on a classpath, without its version: group, artifact, extension and classifier, so
+     * that a dependency's {@code tests} JAR and its main JAR are two artifacts.
+     *
+     * @param artifact the artifact
+     * @return the key
+     */
+    public static String artifactKey(org.eclipse.aether.artifact.Artifact artifact) {
+<span class="fc" id="L135">        return artifactKey(artifact.getGroupId(), artifact.getArtifactId(), artifact.getExtension(), artifact.getClassifier());</span>
+    }
+
+    /**
+     * The identity of an artifact on a classpath, without its version.
+     *
+     * @param groupId the group
+     * @param artifactId the artifact id
+     * @param extension the extension, {@code jar} when absent
+     * @param classifier the classifier, if any
+     * @return the key
+     */
+    public static String artifactKey(String groupId, String artifactId, String extension, String classifier) {
+<span class="pc bpc" id="L148" title="3 of 6 branches missed.">        return groupId + &quot;:&quot; + artifactId + &quot;:&quot; + (extension == null || extension.isEmpty() ? &quot;jar&quot; : extension) + &quot;:&quot; + (classifier == null ? &quot;&quot; : classifier);</span>
+    }
+
+    /**
+     * The optional panels, each added when the application depends on one of the modules the panel inspects. Kept
+     * in line with Pyronaut's {@code ControlPanelFeature} and the Gradle plugin.
+     */
+<span class="fc" id="L155">    public enum Feature {</span>
+<span class="fc" id="L156">        DATASOURCE(&quot;micronaut-control-panel-datasource&quot;, List.of(&quot;io.micronaut.sql:micronaut-jdbc&quot;)),</span>
+<span class="fc" id="L157">        HIBERNATE(&quot;micronaut-control-panel-hibernate&quot;, List.of(&quot;org.hibernate.orm:hibernate-core&quot;)),</span>
+<span class="fc" id="L158">        KAFKA(&quot;micronaut-control-panel-kafka&quot;, List.of(&quot;io.micronaut.kafka:micronaut-kafka&quot;)),</span>
+<span class="fc" id="L159">        OBJECT_STORAGE(&quot;micronaut-control-panel-object-storage&quot;, List.of(&quot;io.micronaut.objectstorage:micronaut-object-storage-core&quot;)),</span>
+<span class="fc" id="L160">        CACHE(&quot;micronaut-control-panel-cache&quot;, List.of(</span>
+            &quot;io.micronaut.cache:micronaut-cache-caffeine&quot;,
+            &quot;io.micronaut.cache:micronaut-cache-ehcache&quot;,
+            &quot;io.micronaut.cache:micronaut-cache-hazelcast&quot;,
+            &quot;io.micronaut.cache:micronaut-cache-infinispan&quot;
+        ));
+
+        private final String artifactId;
+        private final List&lt;String&gt; triggers;
+
+<span class="fc" id="L170">        Feature(String artifactId, List&lt;String&gt; triggers) {</span>
+<span class="fc" id="L171">            this.artifactId = artifactId;</span>
+<span class="fc" id="L172">            this.triggers = triggers;</span>
+<span class="fc" id="L173">        }</span>
+
+        /**
+         * @return the panel's artifact id
+         */
+        public String artifactId() {
+<span class="fc" id="L179">            return artifactId;</span>
+        }
+
+        /**
+         * @return the {@code group:artifact} keys whose presence adds the panel
+         */
+        public List&lt;String&gt; triggers() {
+<span class="fc" id="L186">            return triggers;</span>
+        }
+    }
+
+    /**
+     * The version of the Micronaut platform a project builds with: that of {@code micronaut-parent} in the project's
+     * effective dependency management, which every {@code micronaut-platform} BOM manages at its own version, whether
+     * the project inherits it from {@code micronaut-parent} or imports it, from a profile or with an interpolated
+     * version; else that of {@code micronaut-parent} or of the {@code micronaut-platform} BOM among its parents.
+     *
+     * @param project the project
+     * @return the version, if the project builds with the Micronaut platform
+     */
+    public static Optional&lt;String&gt; platformVersion(MavenProject project) {
+<span class="fc" id="L200">        DependencyManagement management = project.getDependencyManagement();</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        if (management != null) {</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">            for (Dependency dependency : management.getDependencies()) {</span>
+<span class="pc bpc" id="L203" title="1 of 4 branches missed.">                if (PLATFORM_GROUP.equals(dependency.getGroupId()) &amp;&amp; &quot;micronaut-parent&quot;.equals(dependency.getArtifactId())</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">                    &amp;&amp; dependency.getVersion() != null) {</span>
+<span class="fc" id="L205">                    return Optional.of(dependency.getVersion());</span>
+                }
+<span class="fc" id="L207">            }</span>
+        }
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        for (MavenProject current = project; current != null; current = current.getParent()) {</span>
+<span class="pc bpc" id="L210" title="1 of 4 branches missed.">            if (PLATFORM_GROUP.equals(current.getGroupId()) &amp;&amp; PLATFORM_ARTIFACTS.contains(current.getArtifactId())) {</span>
+<span class="fc" id="L211">                return Optional.ofNullable(current.getVersion());</span>
+            }
+        }
+<span class="fc" id="L214">        return Optional.empty();</span>
+    }
+
+    /**
+     * Whether a Micronaut platform version is {@value #MINIMUM_PLATFORM_VERSION} or later, compared as Maven compares
+     * versions, so that {@code 5.2.10} is later and {@code 5.2.4-SNAPSHOT} earlier.
+     *
+     * @param version the version of the platform
+     * @return whether Control Panel is added for it
+     */
+    public static boolean isSupportedPlatform(String version) {
+<span class="fc bfc" id="L225" title="All 4 branches covered.">        return version != null &amp;&amp; !version.isBlank()</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">            &amp;&amp; new ComparableVersion(version.trim()).compareTo(new ComparableVersion(MINIMUM_PLATFORM_VERSION)) &gt;= 0;</span>
+    }
+
+    /**
+     * The modules to add for a runtime classpath: the base modules, then the panels its modules enable, in the order
+     * of {@link Feature}.
+     *
+     * @param moduleKeys the {@code group:artifact} keys of the runtime classpath
+     * @return the artifact ids, in group {@link #GROUP}
+     */
+    public static List&lt;String&gt; modules(Collection&lt;String&gt; moduleKeys) {
+<span class="fc" id="L237">        List&lt;String&gt; modules = new ArrayList&lt;&gt;(BASE_MODULES);</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        for (Feature feature : Feature.values()) {</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">            if (feature.triggers.stream().anyMatch(moduleKeys::contains)) {</span>
+<span class="fc" id="L240">                modules.add(feature.artifactId);</span>
+            }
+        }
+<span class="fc" id="L243">        return modules;</span>
+    }
+
+    /**
+     * The settings for a runtime classpath: with Micronaut Security, none that opens the panels to anonymous users.
+     *
+     * @param moduleKeys the {@code group:artifact} keys of the runtime classpath
+     * @return {@link #SECURED_PROPERTIES} or {@link #DEFAULT_PROPERTIES}
+     */
+    public static Map&lt;String, String&gt; properties(Collection&lt;String&gt; moduleKeys) {
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        return moduleKeys.contains(SECURITY_MODULE) ? SECURED_PROPERTIES : DEFAULT_PROPERTIES;</span>
+    }
+
+    /**
+     * Writes {@link #PROPERTIES_RESOURCE} with the {@link #properties(Collection) settings} of a runtime classpath
+     * under a directory.
+     *
+     * @param directory the directory, which the runtime classpath holds
+     * @param moduleKeys the {@code group:artifact} keys of the runtime classpath
+     * @throws IOException if it cannot be written
+     */
+    public static void writeResources(Path directory, Collection&lt;String&gt; moduleKeys) throws IOException {
+<span class="fc" id="L265">        Path file = directory.resolve(PROPERTIES_RESOURCE);</span>
+<span class="fc" id="L266">        Files.createDirectories(file.getParent());</span>
+<span class="fc" id="L267">        Properties properties = new Properties();</span>
+<span class="fc" id="L268">        properties.putAll(properties(moduleKeys));</span>
+<span class="fc" id="L269">        try (OutputStream out = Files.newOutputStream(file)) {</span>
+<span class="fc" id="L270">            properties.store(out, &quot;Written by the Micronaut Maven Plugin for mn:dev: defaults the application's configuration overrides&quot;);</span>
+        }
+<span class="fc" id="L272">    }</span>
+
+    /**
+     * Deletes the directory {@link #writeResources(Path, Collection)} wrote, when the Control Panel is off.
+     *
+     * @param directory the directory
+     * @throws IOException if it cannot be deleted
+     */
+    public static void deleteResources(Path directory) throws IOException {
+<span class="fc bfc" id="L281" title="All 2 branches covered.">        if (!Files.exists(directory)) {</span>
+<span class="fc" id="L282">            return;</span>
+        }
+<span class="fc" id="L284">        try (Stream&lt;Path&gt; paths = Files.walk(directory)) {</span>
+<span class="fc bfc" id="L285" title="All 2 branches covered.">            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {</span>
+<span class="fc" id="L286">                Files.delete(path);</span>
+<span class="fc" id="L287">            }</span>
+        }
+<span class="fc" id="L289">    }</span>
+
+    /**
+     * Whether a resolution failed only because Control Panel artifacts are not published, such as the testing
+     * panels before their first release: the module is left out. Any other failure, an artifact of another group or a
+     * repository error, is not tolerated.
+     *
+     * @param failure the failure
+     * @return true when every artifact that failed is a missing one of {@link #GROUP}
+     */
+    public static boolean isMissingControlPanelArtifact(Throwable failure) {
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">            if (cause instanceof ArtifactResolutionException resolution) {</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">                List&lt;ArtifactResult&gt; failed = resolution.getResults().stream().filter(result -&gt; !result.isResolved()).toList();</span>
+<span class="fc bfc" id="L303" title="All 4 branches covered.">                return !failed.isEmpty() &amp;&amp; failed.stream().allMatch(ControlPanel::isMissing);</span>
+            }
+        }
+<span class="fc" id="L306">        return false;</span>
+    }
+
+    private static boolean isMissing(ArtifactResult result) {
+<span class="fc" id="L310">        org.eclipse.aether.artifact.Artifact artifact = result.getRequest().getArtifact();</span>
+<span class="pc bpc" id="L311" title="1 of 4 branches missed.">        return artifact != null &amp;&amp; GROUP.equals(artifact.getGroupId())</span>
+<span class="fc bfc" id="L312" title="All 2 branches covered.">            &amp;&amp; !result.getExceptions().isEmpty()</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">            &amp;&amp; result.getExceptions().stream().allMatch(ArtifactNotFoundException.class::isInstance);</span>
+    }
+
+    /**
+     * What Control Panel adds to a runtime classpath as its modules are resolved: the files the classpath does not
+     * hold, so that the application's versions win, and of those the first of each module, as several panels bring
+     * the same ones.
+     */
+    public static final class Additions {
+        private final Collection&lt;String&gt; present;
+<span class="fc" id="L323">        private final Set&lt;String&gt; resolved = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L324">        private final List&lt;File&gt; files = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L325">        private final List&lt;String&gt; added = new ArrayList&lt;&gt;();</span>
+        private boolean active;
+
+        /**
+         * @param present the {@link #artifactKey(org.eclipse.aether.artifact.Artifact) keys} of the artifacts of the
+         *                runtime classpath
+         */
+<span class="fc" id="L332">        public Additions(Collection&lt;String&gt; present) {</span>
+<span class="fc" id="L333">            this.present = present;</span>
+<span class="fc" id="L334">        }</span>
+
+        /**
+         * Whether the runtime classpath holds a module already, as the application declares it: it is not resolved
+         * again, and the runtime has a Control Panel.
+         *
+         * @param module the artifact id, in group {@link #GROUP}
+         * @return whether the runtime classpath holds it
+         */
+        public boolean holds(String module) {
+<span class="fc" id="L344">            boolean holds = present.contains(artifactKey(GROUP, module, &quot;jar&quot;, &quot;&quot;));</span>
+<span class="fc" id="L345">            active |= holds;</span>
+<span class="fc" id="L346">            return holds;</span>
+        }
+
+        /**
+         * Adds the files of what a module resolved to. The results lack the module itself when the dependency
+         * management does not version it.
+         *
+         * @param module the artifact id, in group {@link #GROUP}
+         * @param results what it resolved to
+         * @return whether the results hold the module
+         */
+        public boolean add(String module, List&lt;ArtifactResult&gt; results) {
+<span class="fc" id="L358">            String key = artifactKey(GROUP, module, &quot;jar&quot;, &quot;&quot;);</span>
+<span class="fc" id="L359">            boolean found = false;</span>
+<span class="fc bfc" id="L360" title="All 2 branches covered.">            for (ArtifactResult result : results) {</span>
+<span class="fc" id="L361">                org.eclipse.aether.artifact.Artifact artifact = result.getArtifact();</span>
+<span class="fc bfc" id="L362" title="All 4 branches covered.">                if (artifact != null &amp;&amp; artifact.getFile() != null) {</span>
+<span class="fc" id="L363">                    String resolvedKey = artifactKey(artifact);</span>
+<span class="fc" id="L364">                    found |= resolvedKey.equals(key);</span>
+<span class="fc bfc" id="L365" title="All 4 branches covered.">                    if (!present.contains(resolvedKey) &amp;&amp; resolved.add(resolvedKey)) {</span>
+<span class="fc" id="L366">                        files.add(artifact.getFile());</span>
+                    }
+                }
+<span class="fc" id="L369">            }</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">            if (found) {</span>
+<span class="fc" id="L371">                added.add(module);</span>
+<span class="fc" id="L372">                active = true;</span>
+            }
+<span class="fc" id="L374">            return found;</span>
+        }
+
+        /**
+         * @return the files to add to the runtime classpath, in the order the modules were resolved
+         */
+        public List&lt;File&gt; files() {
+<span class="fc" id="L381">            return List.copyOf(files);</span>
+        }
+
+        /**
+         * @return the artifact ids of the modules added, without those the runtime classpath holds
+         */
+        public List&lt;String&gt; added() {
+<span class="fc" id="L388">            return List.copyOf(added);</span>
+        }
+
+        /**
+         * @return whether the runtime has a Control Panel, added or held already
+         */
+        public boolean active() {
+<span class="fc" id="L395">            return active;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
