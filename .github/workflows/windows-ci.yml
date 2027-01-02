@@ -9,6 +9,8 @@ on:
     branches:
       - master
       - '[1-9]+.[0-9]+.x'
+    # A draft pull request is not built. ready_for_review builds it when it leaves draft.
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     types: [checks_requested]
 
@@ -23,6 +25,7 @@ permissions:
 jobs:
   build:
     name: "build"
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: windows-latest
     env:
       NATIVE_IMAGE_OPTIONS: "-H:+ReportExceptionStackTraces"
