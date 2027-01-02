@@ -13,6 +13,24 @@ import re
 from pathlib import Path
 
 
+# Measured seconds for the scenarios that the patterns in test_weight misjudge by more than 40 seconds: the median of
+# ten successful pull request runs on ubuntu-latest in December 2026. This only balances the shards. A scenario that
+# is missing here, or no longer exists, is still assigned correctly.
+MEASURED_WEIGHTS = {
+    "dockerfile-docker-crac": 8,
+    "dockerfile-docker-native-lambda": 285,
+    "dockerfile-docker-native-netty-custom-base": 138,
+    "dockerfile-docker-native-netty-custom-builder-base": 11,
+    "dockerfile-docker-native-netty-custom-builder-base-jib-precedence": 13,
+    "dockerfile-docker-native-static": 11,
+    "issue582": 251,
+    "package-docker-native-docker-down": 6,
+    "package-docker-native-lambda": 297,
+    "package-native-image-jib-missing-executable": 7,
+    "package-native-image-jib-tar": 6,
+}
+
+
 def setup_project_names(harness_pom: Path) -> set[str]:
     """Return setup project names declared by maven-invoker-plugin."""
     if not harness_pom.exists():
@@ -29,13 +47,16 @@ def invoker_project_names(projects_dir: Path) -> list[str]:
 
 
 def test_weight(name: str, projects_dir: Path) -> int:
-    """Estimate runtime cost without hard-coding individual test names.
+    """Estimate runtime cost in seconds.
 
-    The weights intentionally use broad feature patterns rather than specific
+    MEASURED_WEIGHTS wins when it has the scenario. The other weights intentionally use broad feature patterns rather than specific
     scenario names. They keep native-image and Docker-heavy scenarios spread
     across shards, while still allowing newly added ITs to be assigned
     automatically.
     """
+    if name in MEASURED_WEIGHTS:
+        return MEASURED_WEIGHTS[name]
+
     properties = projects_dir / name / "invoker.properties"
     props = properties.read_text(encoding="utf-8") if properties.exists() else ""
     haystack = f"{name}\n{props}".lower()
