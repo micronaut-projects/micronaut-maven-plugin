@@ -11,8 +11,9 @@ on:
       - '.mvn/wrapper/**'
       - 'mvnw'
       - 'mvnw.cmd'
-    # A draft pull request is not built. ready_for_review builds it when it leaves draft.
-    types: [opened, synchronize, reopened, ready_for_review]
+    # A draft pull request is not built. ready_for_review builds it when it leaves draft, and converted_to_draft starts
+    # a run without jobs that cancels the one in progress.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   merge_group:
     types: [checks_requested]
     paths:
