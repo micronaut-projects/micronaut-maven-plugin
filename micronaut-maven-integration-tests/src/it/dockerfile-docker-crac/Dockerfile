@@ -1,7 +1,7 @@
 ARG CHECKPOINT_IMAGE
 FROM ${CHECKPOINT_IMAGE} AS crac-checkpoint
 
-FROM ubuntu:18.04
+FROM ubuntu:26.04
 
 WORKDIR /home/app
 
